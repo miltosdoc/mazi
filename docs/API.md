@@ -6,6 +6,19 @@ Generated from the routers by `node scripts/list-routes.mjs`. Do not edit by han
 
 Errors are JSON: `{ "message": "…" }` with a 4xx or 5xx status. An unknown `/api` path is a 404 in the same form.
 
+## account
+
+`server/routers/account.ts` — 6 endpoints
+
+| Method | Path | Who may call |
+|---|---|---|
+| `GET` | `/api/user` | anyone |
+| `PUT` | `/api/user/locale` | member |
+| `PUT` | `/api/user/theme` | member |
+| `PUT` | `/api/user/name` | member |
+| `PUT` | `/api/user/username` | member |
+| `DELETE` | `/api/user` | anyone |
+
 ## admin
 
 `server/routers/admin.ts` — 4 endpoints
@@ -276,6 +289,17 @@ Errors are JSON: `{ "message": "…" }` with a 4xx or 5xx status. An unknown `/a
 | `GET` | `/api/notification-preferences` | member |
 | `PATCH` | `/api/notification-preferences` | member |
 
+## password-reset
+
+`server/routers/password-reset.ts` — 4 endpoints
+
+| Method | Path | Who may call |
+|---|---|---|
+| `POST` | `/api/admin/accounts/:userId/reset-link` | platform admin |
+| `POST` | `/api/password-reset/request` | anyone |
+| `POST` | `/api/password-reset/check` | anyone |
+| `POST` | `/api/password-reset` | anyone |
+
 ## platform
 
 `server/routers/platform.ts` — 4 endpoints
@@ -348,6 +372,28 @@ Errors are JSON: `{ "message": "…" }` with a 4xx or 5xx status. An unknown `/a
 | `POST` | `/api/push/subscribe` | member |
 | `DELETE` | `/api/push/subscribe` | member |
 
+## registration
+
+`server/routers/registration.ts` — 3 endpoints
+
+| Method | Path | Who may call |
+|---|---|---|
+| `POST` | `/api/register` | anyone |
+| `POST` | `/api/email-verification/verify` | anyone |
+| `POST` | `/api/email-verification/resend` | member |
+
+## session
+
+`server/routers/session.ts` — 5 endpoints
+
+| Method | Path | Who may call |
+|---|---|---|
+| `POST` | `/api/login` | anyone |
+| `POST` | `/api/logout` | anyone |
+| `GET` | `/auth/google` | anyone |
+| `GET` | `/auth/google/callback` | anyone |
+| `POST` | `/api/auth/mobile-exchange` | anyone |
+
 ## sortition
 
 `server/routers/sortition.ts` — 7 endpoints
@@ -403,28 +449,3 @@ Errors are JSON: `{ "message": "…" }` with a 4xx or 5xx status. An unknown `/a
 | `POST` | `/api/user/erasure-request` | member |
 | `GET` | `/api/admin/erasure-requests` | platform admin |
 | `POST` | `/api/admin/erasure-requests/:id/process` | platform admin |
-
-## auth
-
-`server/auth.ts` — 18 endpoints
-
-| Method | Path | Who may call |
-|---|---|---|
-| `POST` | `/api/register` | anyone |
-| `POST` | `/api/email-verification/verify` | anyone |
-| `POST` | `/api/email-verification/resend` | member |
-| `PUT` | `/api/user/locale` | member |
-| `PUT` | `/api/user/theme` | member |
-| `PUT` | `/api/user/name` | member |
-| `PUT` | `/api/user/username` | member |
-| `POST` | `/api/admin/accounts/:userId/reset-link` | platform admin |
-| `POST` | `/api/password-reset/request` | anyone |
-| `POST` | `/api/password-reset/check` | anyone |
-| `POST` | `/api/password-reset` | anyone |
-| `POST` | `/api/login` | anyone |
-| `POST` | `/api/logout` | anyone |
-| `GET` | `/api/user` | anyone |
-| `DELETE` | `/api/user` | anyone |
-| `GET` | `/auth/google` | anyone |
-| `GET` | `/auth/google/callback` | anyone |
-| `POST` | `/api/auth/mobile-exchange` | anyone |

@@ -128,7 +128,7 @@ for (const f of offenders) {
 }
 if (offenders.length === 0) console.log("\n✓ none of the " + routerFiles.length + " routers queries the database directly");
 
-// server/auth.ts registers the sign-in and account routes. It keeps the
+// server/auth.ts sets up sessions and sign-in. It keeps the
 // connection pool for the session store, and nothing else of the database.
 {
   const src = fs.readFileSync(path.join(__dirname, "..", "server", "auth.ts"), "utf8");

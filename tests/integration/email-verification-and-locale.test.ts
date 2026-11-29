@@ -27,7 +27,7 @@ import { SELF_RESET_TTL_MS } from '../../server/utils/password-reset';
 const root = join(__dirname, '../..');
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
 
-const auth = read('server/auth.ts');
+const auth = ['server/auth.ts', 'server/utils/auth-rate-limits.ts', 'server/routers/registration.ts', 'server/routers/account.ts', 'server/routers/password-reset.ts', 'server/routers/session.ts'].map(read).join('\n');
 const schema = schemaSource();
 const migration = read('migrations/0044_user_locale_and_email_verification.sql');
 const service = read('server/utils/email-service.ts');

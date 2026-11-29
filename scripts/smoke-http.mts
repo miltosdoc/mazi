@@ -213,8 +213,23 @@ step('delete own account', await C('DELETE', '/api/user'), (r) => r.status === 2
 step('a deleted account is signed out', await C('GET', '/api/user'), (r) => r.status === 401);
 step('the freed handle cannot sign in', await client()('POST', '/api/login', { username: `dora${stamp}`, password: 'Correct-Horse-Battery-9!' }), (r) => r.status === 401);
 
+// The member's own account, and getting back into it.
+step('account: choose a language', await B('PUT', '/api/user/locale', { locale: 'en' }), (r) => r.status === 200 && r.json?.locale === 'en');
+step('account: an unknown language is refused', await B('PUT', '/api/user/locale', { locale: 'xx' }), (r) => r.status === 400);
+step('account: change the display name', await B('PUT', '/api/user/name', { name: 'Boris M.' }), (r) => r.status === 200);
+step('account: a handle someone else has is refused', await B('PUT', '/api/user/username', { username: `ANNA${stamp}` }), (r) => r.status === 409);
+step('account: change the handle', await B('PUT', '/api/user/username', { username: `boris2${stamp}` }), (r) => r.status === 200);
+step('account: a second change must wait', await B('PUT', '/api/user/username', { username: `boris3${stamp}` }), (r) => r.status === 429);
+step('recovery: asking for a reset link gives the same answer for any address', await client()('POST', '/api/password-reset/request', { email: `nobody${stamp}@example.org` }), (r) => r.status === 200);
+step('recovery: a made-up link is not valid', await client()('POST', '/api/password-reset/check', { token: 'not-a-real-token' }), (r) => r.status === 200 && r.json?.valid === false);
+step('recovery: and cannot set a password', await client()('POST', '/api/password-reset', { token: 'not-a-real-token', password: 'Another-Correct-Horse-7!' }), (r) => r.status === 400);
 step('logout', await B('POST', '/api/logout'));
 step('after logout, private data is refused', await B('GET', '/api/user'), (r) => r.status === 401);
+step('sign in: a wrong password is refused', await B('POST', '/api/login', { username: `boris2${stamp}`, password: 'wrong-password' }), (r) => r.status === 401);
+step('sign in: with the new handle and the right password', await B('POST', '/api/login', { username: `boris2${stamp}`, password: 'Correct-Horse-Battery-9!' }), (r) => r.status === 200);
+step('sign in: also by email address', await client()('POST', '/api/login', { username: `boris${stamp}@example.org`, password: 'Correct-Horse-Battery-9!' }), (r) => r.status === 200);
+step('sign in: the session is back', await B('GET', '/api/user'), (r) => r.status === 200 && r.json?.name === 'Boris M.' && r.json?.locale === 'en');
+
 // The run above queued background work (notices to members, score
 // recalculations, jury draws). Give the worker a moment, then ask the server
 // how the queue stands: nothing may have failed for good.

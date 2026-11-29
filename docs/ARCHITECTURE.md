@@ -11,7 +11,7 @@ client (React)  ──HTTP──▶  routers  ──▶  storage  ──▶  Pos
                            utils ──────────┘        shared/ (types and rules used by both sides)
 ```
 
-- **`server/routers/`** — HTTP only: parse the request, check who is asking, call the domain, shape the answer. One file per domain, registered in `server/routes.ts`.
+- **`server/routers/`** — HTTP only: parse the request, check who is asking, call the domain, shape the answer. One file per domain, registered in `server/routes.ts`. Sign-in itself (sessions, the password and Google strategies, the `requireAuth` / `requireAdmin` / `requireConsent` guards) is `server/auth.ts`; its routes are the `registration`, `account`, `password-reset` and `session` routers, and their rate limits are in `server/utils/auth-rate-limits.ts`.
 - **`server/storage/`** — where the database is queried (the ballot box in `server/voting/` aside). One module per domain, each a class with methods named for what they return. `server/storage.ts` exports one instance of each. A write that spans several rows (registering a member with their consent, drawing a jury, using a reset link, editing a draft poll) is one method and one transaction.
 - **`server/utils/`** — domain logic that is not a query: the proposal state machine, sortition, the amendment merger, notifications, the job queue, the AI clients.
 - **`server/voting/`** — the ballot box behind the `VotingBackend` interface, including the hash chain every ballot is appended to (`vote-chain.ts`). It owns the ballot tables and queries them itself; the deliberation side never touches how a vote is secured.
@@ -25,7 +25,7 @@ client (React)  ──HTTP──▶  routers  ──▶  storage  ──▶  Pos
 - a router does not import another domain's storage or utilities;
 - nothing under `utils`, `storage`, `voting` or `economy` imports from a router.
 
-Still to do, and not about the database: `server/auth.ts` holds its 18 routes in one file of about 1,300 lines instead of living in `server/routers/`, and the proposals and communities routers are over 1,100 lines each.
+Still to do, and not about the database: the proposals router (about 1,500 lines) and the communities router (about 1,050) are long files that would read better as several.
 
 ## The database
 

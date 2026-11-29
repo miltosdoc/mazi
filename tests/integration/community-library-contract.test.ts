@@ -83,7 +83,7 @@ describe('library feed visibility contract', () => {
 });
 
 describe('General community activation', () => {
-  const auth = read('server/auth.ts');
+  const auth = ['server/auth.ts', 'server/utils/auth-rate-limits.ts', 'server/routers/registration.ts', 'server/routers/account.ts', 'server/routers/password-reset.ts', 'server/routers/session.ts'].map(read).join('\n');
 
   it('local registration auto-enrolls into the General community', () => {
     const registerBlock = auth.slice(auth.indexOf('app.post("/api/register"'));

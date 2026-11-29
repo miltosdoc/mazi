@@ -33,7 +33,7 @@ import {
 const root = join(__dirname, '../..');
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
 
-const auth = read('server/auth.ts');
+const auth = ['server/auth.ts', 'server/utils/auth-rate-limits.ts', 'server/routers/registration.ts', 'server/routers/account.ts', 'server/routers/password-reset.ts', 'server/routers/session.ts'].map(read).join('\n');
 const migration = read('migrations/0042_self_service_password_reset.sql');
 const mailer = read('server/utils/mailer.ts');
 const service = read('server/utils/email-service.ts');
