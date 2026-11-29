@@ -114,3 +114,48 @@ describe('documentation', () => {
     expect(dead).toEqual([]);
   });
 });
+
+describe('async handlers', () => {
+  it('a rejected handler reaches the error handler instead of hanging', async () => {
+    const { forwardRejection } = await import('../../server/utils/async-routes');
+    const failure = new Error('connection terminated');
+    const next = vi.fn();
+    forwardRejection(async () => { throw failure; })({} as any, {} as any, next);
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(next).toHaveBeenCalledWith(failure);
+  });
+
+  it('a handler that throws synchronously reaches it too, and error handlers are left alone', async () => {
+    const { forwardRejection } = await import('../../server/utils/async-routes');
+    const failure = new Error('boom');
+    const next = vi.fn();
+    forwardRejection(() => { throw failure; })({} as any, {} as any, next);
+    expect(next).toHaveBeenCalledWith(failure);
+    const errorHandler = (_e: unknown, _q: unknown, _s: unknown, _n: unknown) => {};
+    expect(forwardRejection(errorHandler)).toBe(errorHandler);
+    expect(forwardRejection('/api/x')).toBe('/api/x');
+  });
+
+  it('every routing method of the app is wrapped before routes are registered', () => {
+    const index = read('server/index.ts');
+    expect(index.indexOf('forwardAsyncErrors(app)')).toBeGreaterThan(-1);
+    expect(index.indexOf('forwardAsyncErrors(app)')).toBeLessThan(index.indexOf('registerRoutes(app)'));
+    expect(index).toMatch(/app\.use\(answerUnhandledError\)/);
+  });
+
+  it('a 500 never carries the error text; a client error keeps its own', async () => {
+    const { answerUnhandledError } = await import('../../server/utils/async-routes');
+    const answer = (err: unknown, path = '/api/surveys/1') => {
+      const res: any = { headersSent: false, status: vi.fn(), json: vi.fn() };
+      res.status.mockReturnValue(res);
+      answerUnhandledError(err, { method: 'GET', path } as any, res, vi.fn());
+      return res;
+    };
+    const internal = answer(new Error('duplicate key value (choice)=(yes)'));
+    expect(internal.status).toHaveBeenCalledWith(500);
+    expect(internal.json).toHaveBeenCalledWith({ message: 'Internal Server Error' });
+    const tooLarge = answer(Object.assign(new Error('request entity too large'), { status: 413 }));
+    expect(tooLarge.status).toHaveBeenCalledWith(413);
+    expect(tooLarge.json).toHaveBeenCalledWith({ message: 'request entity too large' });
+  });
+});

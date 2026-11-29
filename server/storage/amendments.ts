@@ -5,8 +5,8 @@
  */
 
 import { db } from '../db';
-import { proposalAmendments, type ProposalAmendment, type InsertProposalAmendment } from '../../shared/schema';
-import { eq, and, desc, sql, count, isNull } from 'drizzle-orm';
+import { proposalAmendments, amendmentComments, amendmentRejectionVotes, users, type ProposalAmendment, type InsertProposalAmendment } from '../../shared/schema';
+import { eq, and, asc, desc, sql, count, isNull, inArray } from 'drizzle-orm';
 
 export class AmendmentRepository {
 
@@ -55,5 +55,41 @@ async countAmendmentsForProposal(proposalId: number): Promise<number> {
       .from(proposalAmendments)
       .where(and(eq(proposalAmendments.proposalId, proposalId), isNull(proposalAmendments.authorDecision)));
     return row?.n ?? 0;
+  }
+
+  /** How this member voted on rejecting each of these amendments. */
+  async rejectionVotesOf(userId: number, amendmentIds: number[]): Promise<Map<number, number>> {
+    if (amendmentIds.length === 0) return new Map();
+    const rows = await db
+      .select({ amendmentId: amendmentRejectionVotes.amendmentId, vote: amendmentRejectionVotes.vote })
+      .from(amendmentRejectionVotes)
+      .where(and(eq(amendmentRejectionVotes.userId, userId), inArray(amendmentRejectionVotes.amendmentId, amendmentIds)));
+    return new Map(rows.map((r) => [r.amendmentId, r.vote]));
+  }
+
+  /** Every comment on every amendment of one proposal, oldest first, with the author's name. */
+  async listCommentsForProposal(proposalId: number) {
+    return db
+      .select({
+        id: amendmentComments.id,
+        amendmentId: amendmentComments.amendmentId,
+        authorId: amendmentComments.authorId,
+        authorName: users.name,
+        content: amendmentComments.content,
+        createdAt: amendmentComments.createdAt,
+      })
+      .from(amendmentComments)
+      .innerJoin(proposalAmendments, eq(proposalAmendments.id, amendmentComments.amendmentId))
+      .innerJoin(users, eq(users.id, amendmentComments.authorId))
+      .where(eq(proposalAmendments.proposalId, proposalId))
+      .orderBy(asc(amendmentComments.createdAt));
+  }
+
+  async addComment(amendmentId: number, authorId: number, content: string) {
+    const [created] = await db
+      .insert(amendmentComments)
+      .values({ amendmentId, authorId, content })
+      .returning();
+    return created;
   }
 }

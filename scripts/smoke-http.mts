@@ -7,6 +7,10 @@
  *
  * It creates real accounts and a real community on that server, so point it
  * at a scratch database. Exits 1 if any step fails.
+ *
+ * With SMOKE_PROMOTE_ADMIN=1 and DATABASE_URL set it also makes its own first
+ * account an administrator, directly in the database, and runs the polling
+ * flow that only an administrator can start.
  */
 const BASE = process.env.SMOKE_BASE_URL ?? "http://127.0.0.1:3000";
 function client() {
@@ -91,6 +95,36 @@ step('notifications', await B('GET', '/api/sortition-notifications'));
 step('unread count', await B('GET', '/api/sortition-notifications/unread-count'));
 step('participation points', await B('GET', '/api/me/points'));
 step('surveys list', await B('GET', '/api/surveys'));
+// The administrator's polling flow needs an administrator. There is no HTTP
+// path that makes one (on purpose), so this part runs only when the script is
+// allowed to promote its own scratch account in the database.
+if (process.env.SMOKE_PROMOTE_ADMIN === '1' && process.env.DATABASE_URL) {
+  const pg = (await import('pg')).default;
+  const sql = new pg.Client({ connectionString: process.env.DATABASE_URL });
+  await sql.connect();
+  await sql.query('UPDATE users SET is_admin = true WHERE username = $1', [`anna${stamp}`]);
+  await sql.end();
+  const code = `smoke_${stamp}`;
+  step('poll: add a question to the bank', await A('POST', '/api/admin/question-bank', { code, text: 'How satisfied are you with the building?', itemType: 'single_choice', options: ['Very', 'Somewhat', 'Not at all'] }));
+  step('poll: a reworded question is a new version', await A('POST', '/api/admin/question-bank', { code, text: 'How satisfied are you with the building today?', itemType: 'single_choice', options: ['Very', 'Somewhat', 'Not at all'] }), (r) => r.status === 201 && r.json?.version === 2);
+  step('poll: list the bank', await A('GET', '/api/admin/question-bank'), (r) => r.status === 200 && r.json.length >= 2);
+  const poll = step('poll: create from the bank plus one own question', await A('POST', '/api/admin/surveys', { title: 'Building satisfaction', topicTag: 'building', bankCodes: [code], items: [{ text: 'Should the courtyard be repaved?', itemType: 'single_choice', options: ['Yes', 'No'], randomizeOptions: false, required: true }] }), (r) => r.status === 201 && r.json?.items?.length === 2);
+  const pid = poll.json?.poll?.id;
+  const own = poll.json?.items?.find((i) => !i.questionBankId);
+  step('poll: a draft is hidden from other members', await B('GET', `/api/surveys/${pid}`), (r) => r.status === 404);
+  step('poll: edit the draft', await A('PATCH', `/api/surveys/${pid}`, { title: 'Building satisfaction 2026', items: [{ id: own?.id, text: 'Should the courtyard be repaved this year?', options: ['Yes', 'No', 'Not sure'] }] }), (r) => r.status === 200 && r.json?.poll?.title === 'Building satisfaction 2026' && r.json?.items?.some((i) => i.options?.length === 3));
+  step('poll: open it', await A('POST', `/api/surveys/${pid}/field`, {}), (r) => r.status === 200 && r.json?.poll?.status === 'live');
+  step('poll: an open poll cannot be edited', await A('PATCH', `/api/surveys/${pid}`, { title: 'Changed after opening' }), (r) => r.status === 409);
+  step('poll: now visible to members', await B('GET', `/api/surveys/${pid}`), (r) => r.status === 200);
+  step('poll: answering needs a panel token', await B('GET', `/api/surveys/${pid}/instrument`), (r) => r.status === 401);
+  step('poll: results stay closed to others while it runs', await B('GET', `/api/surveys/${pid}/results`), (r) => r.status === 403);
+  step('poll: a made-up reward code is refused', await B('POST', `/api/surveys/${pid}/claim`, { claimCode: 'not-a-real-code' }), (r) => r.status === 404);
+  step('poll: close it', await A('POST', `/api/surveys/${pid}/close`, {}), (r) => r.status === 200 && r.json?.poll?.status === 'closed');
+  step('poll: results below the anonymity floor are suppressed', await B('GET', `/api/surveys/${pid}/results`), (r) => r.status === 200 && r.json?.suppressed === true);
+  step('poll: methodology is published', await B('GET', `/api/surveys/${pid}/methodology`), (r) => r.status === 200);
+  step('poll: trend of the bank question', await A('GET', `/api/admin/surveys/trends?code=${code}`), (r) => r.status === 200);
+  step('poll: admin routes are refused to members', await B('GET', '/api/admin/question-bank'), (r) => r.status === 401 || r.status === 403);
+}
 step('my data export', await B('GET', '/api/user/data-export'));
 step('logout', await B('POST', '/api/logout'));
 step('after logout, private data is refused', await B('GET', '/api/user'), (r) => r.status === 401);

@@ -9,15 +9,6 @@ import {  communityRepo, proposalRepo, sortitionRepo, userRepo , storage } from 
 
 import { requireAuth } from '../auth';
 import { awardPoints } from '../economy/points';
-import { eq, and, desc, sql, inArray, or } from 'drizzle-orm';
-import {
-  sortitionMembers,
-  sortitionBodies,
-  sortitionNotifications,
-  communityMembers,
-  proposals,
-  castProposalVoteSchema,
-} from '@shared/schema';
 import { reportRouteError } from '../utils/route-error';
 
 export function registerSortitionRoutes(app: Express): void {

@@ -18,14 +18,9 @@
  */
 import type { Express, Request, Response } from 'express';
 import { createHash } from 'node:crypto';
-import { and, asc, desc, eq, inArray } from 'drizzle-orm';
-import { db, voteDb } from '../db';
+import { surveyRepo, userRepo } from '../storage';
 import { requireAuth, requireAdmin } from '../auth';
-import {
-  surveyPolls, surveyItems, surveyResponses, surveyResults,
-  panelEnrollments, questionBank, userConsents,
-  type SurveyPoll,
-} from '@shared/schema';
+import type { SurveyPoll } from '@shared/schema';
 import {
   POLLING_CONSENT_VERSION, POLLING_CONSENT_TEXT,
   K_ANONYMITY_FLOOR, compiledSurveySchema,
@@ -62,11 +57,9 @@ export function registerSurveysRoutes(app: Express): void {
   app.get('/api/panel/enroll/key', requireAuth, async (req: any, res) => {
     try {
       const publicKey = await ensureEnrollmentKey();
-      const [existing] = await db.select().from(panelEnrollments)
-        .where(eq(panelEnrollments.userId, req.user.id)).limit(1);
       res.json({
         publicKey,
-        alreadyEnrolled: !!existing,
+        alreadyEnrolled: await surveyRepo.isEnrolled(req.user.id),
         consentVersion: POLLING_CONSENT_VERSION,
         consentText: POLLING_CONSENT_TEXT,
       });
@@ -89,15 +82,11 @@ export function registerSurveysRoutes(app: Express): void {
         return res.status(400).json({ message: 'Polling consent required (stale or missing version)' });
       }
 
-      const inserted = await db.insert(panelEnrollments)
-        .values({ userId: req.user.id, sourceChannel: 'organic' })
-        .onConflictDoNothing({ target: [panelEnrollments.userId] })
-        .returning({ id: panelEnrollments.id });
-      if (inserted.length === 0) {
+      if (!await surveyRepo.enroll(req.user.id, 'organic')) {
         return res.status(409).json({ message: 'Already enrolled in the panel' });
       }
 
-      await db.insert(userConsents).values({
+      await userRepo.recordConsent({
         userId: req.user.id,
         consentVersion: `polling-${POLLING_CONSENT_VERSION}`,
         consentTextHash: createHash('sha256').update(POLLING_CONSENT_TEXT[locale]).digest('hex'),
@@ -169,7 +158,7 @@ export function registerSurveysRoutes(app: Express): void {
       reportRouteError(req, err);
       if (err instanceof CompilerRefusedError) {
         // Keep an audit row for refused push-poll attempts.
-        await db.insert(surveyPolls).values({
+        await surveyRepo.createPoll({
           tier: 'community',
           title: intent.slice(0, 180),
           topicTag: 'απορρίφθηκε',
@@ -184,7 +173,7 @@ export function registerSurveysRoutes(app: Express): void {
       return res.status(500).json({ message: 'Compilation failed' });
     }
 
-    const [poll] = await db.insert(surveyPolls).values({
+    const poll = await surveyRepo.createPoll({
       tier: 'community',
       title: compiled.survey.title,
       topicTag: compiled.survey.topicTag,
@@ -196,7 +185,7 @@ export function registerSurveysRoutes(app: Express): void {
       targetN: Number.isInteger(req.body?.targetN) ? req.body.targetN : null,
       compilerMeta: compiled.meta,
       gatekeeperVerdict: compiled.verdict,
-    }).returning();
+    });
 
     // Host items + the mechanically inserted attention check.
     const check = planAttentionCheck(compiled.survey.items.length);
@@ -220,10 +209,9 @@ export function registerSurveysRoutes(app: Express): void {
       isAttentionCheck: true,
       attentionExpected: check.expected,
     } as any);
-    await db.insert(surveyItems).values(rows);
+    await surveyRepo.insertItems(rows);
 
-    const items = await db.select().from(surveyItems)
-      .where(eq(surveyItems.pollId, poll.id)).orderBy(asc(surveyItems.position));
+    const items = await surveyRepo.listItems(poll.id);
     res.status(201).json({ poll, items, verdict: compiled.verdict });
   });
 
@@ -231,7 +219,7 @@ export function registerSurveysRoutes(app: Express): void {
   app.get('/api/surveys', async (req: any, res) => {
     const userId: number | null = req.user?.id ?? null;
     const mine = req.query?.mine === '1' && userId !== null;
-    const polls = await db.select().from(surveyPolls).orderBy(desc(surveyPolls.id)).limit(200);
+    const polls = await surveyRepo.listRecent(200);
     const visible = polls.filter((p) =>
       mine ? p.creatorId === userId
         : p.status === 'live' || p.status === 'closed',
@@ -251,8 +239,7 @@ export function registerSurveysRoutes(app: Express): void {
     if (!poll || !pollVisible(poll, req.user?.id ?? null, !!req.user?.isAdmin)) {
       return res.status(404).json({ message: 'Not found' });
     }
-    const items = await db.select().from(surveyItems)
-      .where(eq(surveyItems.pollId, id)).orderBy(asc(surveyItems.position));
+    const items = await surveyRepo.listItems(id);
     res.json({ poll, items, completion: await completionStats(id) });
   });
 
@@ -270,7 +257,7 @@ export function registerSurveysRoutes(app: Express): void {
     if (poll.status !== 'draft') return res.status(409).json({ message: 'Only drafts are editable' });
 
     const { title, topicTag, items: itemEdits, deleteItemIds } = req.body ?? {};
-    const existing = await db.select().from(surveyItems).where(eq(surveyItems.pollId, id));
+    const existing = await surveyRepo.listItems(id);
     const byId = new Map(existing.map((i) => [i.id, i]));
 
     const editable = (itemId: number) => {
@@ -318,12 +305,6 @@ export function registerSurveysRoutes(app: Express): void {
       }
     }
 
-    for (const u of updates) {
-      await db.update(surveyItems).set({ text: u.text, options: u.options }).where(eq(surveyItems.id, u.id));
-    }
-    if (deletions.length > 0) {
-      await db.delete(surveyItems).where(inArray(surveyItems.id, deletions));
-    }
     const pollPatch: Record<string, unknown> = {
       compilerMeta: { ...(poll.compilerMeta as object ?? {}), creatorEdited: true },
     };
@@ -333,10 +314,9 @@ export function registerSurveysRoutes(app: Express): void {
     if (typeof topicTag === 'string' && topicTag.trim().length >= 2 && topicTag.trim().length <= 60) {
       pollPatch.topicTag = topicTag.trim();
     }
-    const [updated] = await db.update(surveyPolls).set(pollPatch).where(eq(surveyPolls.id, id)).returning();
+    const updated = await surveyRepo.applyDraftEdit(id, { updates, deletions, pollPatch });
 
-    const items = await db.select().from(surveyItems)
-      .where(eq(surveyItems.pollId, id)).orderBy(asc(surveyItems.position));
+    const items = await surveyRepo.listItems(id);
     res.json({ poll: updated, items });
   });
 
@@ -352,11 +332,11 @@ export function registerSurveysRoutes(app: Express): void {
 
     await materializeModuleItems(poll.id);
     const closesAt = req.body?.closesAt ? new Date(req.body.closesAt) : null;
-    const [updated] = await db.update(surveyPolls).set({
+    const updated = await surveyRepo.updatePoll(poll.id, {
       status: 'live',
       opensAt: new Date(),
       closesAt: closesAt && !isNaN(closesAt.getTime()) ? closesAt : null,
-    }).where(eq(surveyPolls.id, poll.id)).returning();
+    });
     res.json({ poll: updated });
   });
 
@@ -373,11 +353,11 @@ export function registerSurveysRoutes(app: Express): void {
     const published = await computeAndStoreResults(poll, 'published');
     await computeAndStoreResults(poll, 'all');
     const methodology = buildMethodology(poll, published);
-    const [updated] = await db.update(surveyPolls).set({
+    const updated = await surveyRepo.updatePoll(poll.id, {
       status: 'closed',
       closedAt: new Date(),
       methodology,
-    }).where(eq(surveyPolls.id, poll.id)).returning();
+    });
     res.json({ poll: updated, results: published });
   });
 
@@ -415,14 +395,9 @@ export function registerSurveysRoutes(app: Express): void {
       return res.status(400).json({ message: 'claimCode required' });
     }
     const codeHash = hashClaimCode(code);
-    const [response] = await voteDb.select().from(surveyResponses)
-      .where(and(eq(surveyResponses.pollId, id), eq(surveyResponses.claimCodeHash, codeHash)))
-      .limit(1);
-    if (!response || response.claimedAt) {
+    if (!await surveyRepo.burnClaimCode(id, codeHash)) {
       return res.status(404).json({ message: 'Invalid or already-used claim code' });
     }
-    await voteDb.update(surveyResponses).set({ claimedAt: new Date() })
-      .where(eq(surveyResponses.id, response.id));
     const award = await awardPoints({
       userId: req.user.id,
       actionKey: 'survey_complete',
@@ -483,7 +458,7 @@ export function registerSurveysRoutes(app: Express): void {
       return res.status(400).json({ message: 'title and topicTag required' });
     }
 
-    const [poll] = await db.insert(surveyPolls).values({
+    const poll = await surveyRepo.createPoll({
       tier: 'certified',
       title,
       topicTag,
@@ -491,17 +466,15 @@ export function registerSurveysRoutes(app: Express): void {
       creatorId: req.user.id,
       targetN: Number.isInteger(targetN) ? targetN : null,
       compilerMeta: { generator: 'methodologist', reviewer: 'methodologist', model: null, generatorRounds: 0 },
-    }).returning();
+    });
 
     let position = HOST_POSITION_BASE;
     // Bank-backed items: canonical wording, character-identical across waves.
     if (Array.isArray(bankCodes) && bankCodes.length > 0) {
       for (const code of bankCodes) {
-        const [bank] = await db.select().from(questionBank)
-          .where(and(eq(questionBank.code, String(code)), eq(questionBank.active, true)))
-          .orderBy(desc(questionBank.version)).limit(1);
+        const bank = await surveyRepo.latestActiveBankQuestion(String(code));
         if (!bank) return res.status(400).json({ message: `Unknown question bank code: ${code}` });
-        await db.insert(surveyItems).values({
+        await surveyRepo.insertItems([{
           pollId: poll.id,
           questionBankId: bank.id,
           position: position++,
@@ -510,14 +483,14 @@ export function registerSurveysRoutes(app: Express): void {
           options: bank.options,
           randomizeOptions: bank.randomizeOptions,
           required: true,
-        });
+        }]);
       }
     }
     if (Array.isArray(rawItems) && rawItems.length > 0) {
       const parsed = compiledSurveySchema.shape.items.safeParse(rawItems);
       if (!parsed.success) return res.status(400).json({ message: 'Invalid items: ' + parsed.error.issues.map(i => i.message).join('; ') });
       for (const item of parsed.data) {
-        await db.insert(surveyItems).values({
+        await surveyRepo.insertItems([{
           pollId: poll.id,
           position: position++,
           text: item.text,
@@ -525,19 +498,18 @@ export function registerSurveysRoutes(app: Express): void {
           options: item.options ?? null,
           randomizeOptions: item.randomizeOptions,
           required: item.required,
-        });
+        }]);
       }
     }
 
-    const items = await db.select().from(surveyItems)
-      .where(eq(surveyItems.pollId, poll.id)).orderBy(asc(surveyItems.position));
+    const items = await surveyRepo.listItems(poll.id);
     if (items.length === 0) return res.status(400).json({ message: 'A poll needs at least one item (bankCodes or items)' });
     res.status(201).json({ poll, items });
   });
 
   // Question bank: list (admin) + add new item / new version of a code.
   app.get('/api/admin/question-bank', requireAdmin, async (_req, res) => {
-    res.json(await db.select().from(questionBank).orderBy(asc(questionBank.code), desc(questionBank.version)));
+    res.json(await surveyRepo.listQuestionBank());
   });
 
   app.post('/api/admin/question-bank', requireAdmin, async (req: any, res) => {
@@ -546,18 +518,15 @@ export function registerSurveysRoutes(app: Express): void {
       return res.status(400).json({ message: 'code (snake_case) and text required' });
     }
     // Wording changes are NEW VERSIONS, never edits — version = max+1.
-    const existing = await db.select().from(questionBank)
-      .where(eq(questionBank.code, code)).orderBy(desc(questionBank.version)).limit(1);
-    const version = existing.length > 0 ? existing[0].version + 1 : 1;
-    const [row] = await db.insert(questionBank).values({
-      code, version, text,
+    const row = await surveyRepo.addBankVersion({
+      code, text,
       itemType: typeof itemType === 'string' ? itemType : 'single_choice',
       options: Array.isArray(options) ? options : null,
       randomizeOptions: !!randomizeOptions,
       category: typeof category === 'string' ? category : 'one_off',
       benchmarkKey: typeof benchmarkKey === 'string' ? benchmarkKey : null,
       populationValue: populationValue ?? null,
-    }).returning();
+    });
     res.status(201).json(row);
   });
 
@@ -568,19 +537,17 @@ export function registerSurveysRoutes(app: Express): void {
   app.get('/api/admin/surveys/trends', requireAdmin, async (req: any, res) => {
     const code = String(req.query?.code ?? '');
     if (!code) return res.status(400).json({ message: 'code required' });
-    const bankRows = await db.select().from(questionBank).where(eq(questionBank.code, code));
+    const bankRows = await surveyRepo.bankVersions(code);
     if (bankRows.length === 0) return res.status(404).json({ message: 'Unknown code' });
     const bankIds = bankRows.map((b) => b.id);
     const versionById = new Map(bankRows.map((b) => [b.id, b.version]));
 
-    const itemRows = await db.select().from(surveyItems).where(inArray(surveyItems.questionBankId, bankIds));
+    const itemRows = await surveyRepo.itemsForBankQuestions(bankIds);
     const pollIds = [...new Set(itemRows.map((i) => i.pollId))];
     if (pollIds.length === 0) return res.json({ code, waves: [] });
 
-    const polls = await db.select().from(surveyPolls)
-      .where(and(inArray(surveyPolls.id, pollIds), eq(surveyPolls.status, 'closed')));
-    const stored = await db.select().from(surveyResults)
-      .where(and(inArray(surveyResults.pollId, polls.map((p) => p.id)), eq(surveyResults.cohort, 'published')));
+    const polls = await surveyRepo.closedAmong(pollIds);
+    const stored = await surveyRepo.publishedResultsFor(polls.map((p) => p.id));
     const resultByPoll = new Map(stored.map((r) => [r.pollId, r]));
 
     const waves = polls
@@ -615,9 +582,7 @@ function publicPoll(poll: SurveyPoll) {
 }
 
 async function loadStoredResults(pollId: number) {
-  const [row] = await db.select().from(surveyResults)
-    .where(and(eq(surveyResults.pollId, pollId), eq(surveyResults.cohort, 'published')))
-    .limit(1);
+  const row = await surveyRepo.getPublishedResult(pollId);
   if (!row) return null;
   return {
     pollId,

@@ -117,29 +117,21 @@ for (const [domain, config] of Object.entries(DOMAINS)) {
 }
 
 // ── Routers and the database ─────────────────────────────────────────────
-// A router should ask a storage module for data, not query the database
-// itself: that is what keeps a domain's queries in one place, where they can
-// be indexed, cached or moved. Eight routers still import the database
-// client directly (fourteen when this check was added). They are listed here so the list can only shrink: a new
-// router that does it fails the check, and so does a listed router that no
-// longer needs to be listed.
-const ROUTERS_WITH_DIRECT_DB = [
-  "surveys.ts",
-];
+// A router asks a storage module for data; it does not query the database
+// itself. That keeps a domain's queries in one place, where they can be
+// indexed, cached or moved. No router is exempt.
 const routersDir = path.join(__dirname, "..", "server", "routers");
-const importsDb = (file) => /from\s+['"]\.\.\/db['"]/.test(fs.readFileSync(path.join(routersDir, file), "utf8"));
 const routerFiles = fs.readdirSync(routersDir).filter((f) => f.endsWith(".ts"));
-const newOffenders = routerFiles.filter((f) => importsDb(f) && !ROUTERS_WITH_DIRECT_DB.includes(f));
-const cleaned = ROUTERS_WITH_DIRECT_DB.filter((f) => !routerFiles.includes(f) || !importsDb(f));
-for (const f of newOffenders) {
-  console.log("\n❌ routers/" + f + " imports the database client directly; go through a storage module");
+const reachesDb = (file) => {
+  const src = fs.readFileSync(path.join(routersDir, file), "utf8");
+  return /from\s+['"]\.\.\/db['"]/.test(src) || /import\(\s*['"]\.\.\/db['"]\s*\)/.test(src) || /from\s+['"]drizzle-orm['"]/.test(src);
+};
+const offenders = routerFiles.filter(reachesDb);
+for (const f of offenders) {
+  console.log("\n❌ routers/" + f + " imports the database client or the query builder; go through a storage module");
   totalViolations += 1;
 }
-for (const f of cleaned) {
-  console.log("\n❌ routers/" + f + " no longer imports the database client; remove it from ROUTERS_WITH_DIRECT_DB");
-  totalViolations += 1;
-}
-console.log("\n" + (ROUTERS_WITH_DIRECT_DB.length - cleaned.length) + " of " + routerFiles.length + " routers still query the database directly (allowed list, may only shrink)");
+if (offenders.length === 0) console.log("\n✓ none of the " + routerFiles.length + " routers queries the database directly");
 
 console.log("\n" + (totalViolations === 0 ? "✓ All domains pass boundary checks" : "❌ " + totalViolations + " violations found"));
 process.exit(totalViolations > 0 ? 1 : 0);

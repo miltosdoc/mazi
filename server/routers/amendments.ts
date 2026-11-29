@@ -5,7 +5,7 @@
  */
 
 import type { Express, Request, Response } from 'express';
-import { amendmentRepo, communityRepo, proposalRepo } from '../storage';
+import { amendmentRepo, communityRepo, proposalRepo, sortitionRepo, userRepo } from '../storage';
 import { requireAuth, requireConsent } from '../auth';
 import { awardPoints } from '../economy/points';
 import { requireProposalContentAccess } from '../utils/community-visibility';
@@ -22,19 +22,7 @@ import { reportRouteError } from '../utils/route-error';
 
 /** True if `userId` belongs to a sortition body assigned to `proposalId`. */
 async function isSortitionMember(proposalId: number, userId: number): Promise<boolean> {
-  const { db } = await import('../db');
-  const { sortitionBodies, sortitionMembers } = await import('@shared/schema');
-  const { and, eq } = await import('drizzle-orm');
-  const rows = await db
-    .select({ id: sortitionMembers.id })
-    .from(sortitionMembers)
-    .innerJoin(sortitionBodies, eq(sortitionBodies.id, sortitionMembers.bodyId))
-    .where(and(
-      eq(sortitionBodies.proposalId, proposalId),
-      eq(sortitionMembers.userId, userId),
-    ))
-    .limit(1);
-  return rows.length > 0;
+  return !!(await sortitionRepo.findSeatForProposal(proposalId, userId));
 }
 
 export function registerAmendmentsRoutes(app: Express): void {
@@ -44,17 +32,7 @@ export function registerAmendmentsRoutes(app: Express): void {
       const userId = req.user?.id;
       let userVotes = new Map<number, number>();
       if (userId && amendments.length > 0) {
-        const { db } = await import('../db');
-        const { amendmentRejectionVotes } = await import('@shared/schema');
-        const { inArray, and, eq } = await import('drizzle-orm');
-        const rows = await db
-          .select({ amendmentId: amendmentRejectionVotes.amendmentId, vote: amendmentRejectionVotes.vote })
-          .from(amendmentRejectionVotes)
-          .where(and(
-            eq(amendmentRejectionVotes.userId, userId),
-            inArray(amendmentRejectionVotes.amendmentId, amendments.map((a: any) => a.id)),
-          ));
-        userVotes = new Map(rows.map(r => [r.amendmentId, r.vote]));
+        userVotes = await amendmentRepo.rejectionVotesOf(userId, amendments.map((a: any) => a.id));
       }
       const enriched = amendments.map((a: any) => {
         const up = a.rejectionUpvotes ?? 0;
@@ -261,23 +239,7 @@ export function registerAmendmentsRoutes(app: Express): void {
   app.get("/api/proposals/:id/amendment-comments", requireProposalContentAccess(), async (req, res) => {
     try {
       const proposalId = parseInt(req.params.id, 10);
-      const { db } = await import('../db');
-      const { amendmentComments, proposalAmendments, users } = await import('@shared/schema');
-      const { eq, asc } = await import('drizzle-orm');
-      const rows = await db
-        .select({
-          id: amendmentComments.id,
-          amendmentId: amendmentComments.amendmentId,
-          authorId: amendmentComments.authorId,
-          authorName: users.name,
-          content: amendmentComments.content,
-          createdAt: amendmentComments.createdAt,
-        })
-        .from(amendmentComments)
-        .innerJoin(proposalAmendments, eq(proposalAmendments.id, amendmentComments.amendmentId))
-        .innerJoin(users, eq(users.id, amendmentComments.authorId))
-        .where(eq(proposalAmendments.proposalId, proposalId))
-        .orderBy(asc(amendmentComments.createdAt));
+      const rows = await amendmentRepo.listCommentsForProposal(proposalId);
 
       const grouped: Record<number, typeof rows> = {};
       for (const row of rows) {
@@ -302,13 +264,7 @@ export function registerAmendmentsRoutes(app: Express): void {
         return res.status(400).json({ message: "Το σχόλιο δεν μπορεί να ξεπερνά τους 2000 χαρακτήρες." });
       }
 
-      const { db } = await import('../db');
-      const { amendmentComments, proposalAmendments } = await import('@shared/schema');
-      const { eq } = await import('drizzle-orm');
-      const [amendment] = await db
-        .select({ proposalId: proposalAmendments.proposalId })
-        .from(proposalAmendments)
-        .where(eq(proposalAmendments.id, amendmentId));
+      const amendment = await amendmentRepo.getAmendment(amendmentId);
       if (!amendment) return res.status(404).json({ message: "Amendment not found" });
 
       const proposal = await proposalRepo.getProposal(amendment.proposalId);
@@ -326,13 +282,10 @@ export function registerAmendmentsRoutes(app: Express): void {
         });
       }
 
-      const [created] = await db
-        .insert(amendmentComments)
-        .values({ amendmentId, authorId: req.user!.id, content })
-        .returning();
+      const created = await amendmentRepo.addComment(amendmentId, req.user!.id, content);
       res.status(201).json({ ...created, authorName: req.user!.name });
     } catch (error) {
-      console.error('amendment comment failed:', error);
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to post comment" });
     }
   });
@@ -427,14 +380,8 @@ export function registerAmendmentsRoutes(app: Express): void {
       const all = await amendmentRepo.getAmendments(proposalId);
       const revisions = all.filter((a: any) => a.type === 'sortition_revision');
       if (revisions.length === 0) return res.json([]);
-      const { db } = await import('../db');
-      const { users } = await import('@shared/schema');
-      const { inArray } = await import('drizzle-orm');
       const authorIds = Array.from(new Set(revisions.map((a: any) => a.authorId)));
-      const authors = await db
-        .select({ id: users.id, name: users.name })
-        .from(users)
-        .where(inArray(users.id, authorIds));
+      const authors = await userRepo.getPublicNames(authorIds as number[]);
       const nameById = new Map(authors.map((u) => [u.id, u.name]));
       res.json(
         revisions

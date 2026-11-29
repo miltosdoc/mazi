@@ -19,7 +19,7 @@ client (React)  ──HTTP──▶  routers  ──▶  storage  ──▶  Pos
 
 ### The boundary, and where it is not yet kept
 
-`scripts/check-modularity.cjs` runs in CI and enforces two things: a router does not import another domain's storage or utilities, and a router does not import the database client. The second rule has an allow-list with one router left that still queries the database directly (`surveys`). The list can only shrink: a new offender fails the check, and so does a listed router that no longer offends. About half of `server/utils/` also queries the database directly; that is not checked yet.
+`scripts/check-modularity.cjs` runs in CI and enforces two things: a router does not import another domain's storage or utilities, and a router does not import the database client. The second rule has no exceptions: none of the routers imports the database client or the query builder. Two places still fall outside it. `server/auth.ts` registers its own 18 routes (sign-up, sign-in, OAuth, account) and queries the database itself; it is not in `server/routers/` and the check does not see it. About half of `server/utils/` also queries the database directly; that is not checked yet either.
 
 ## The database
 
@@ -67,6 +67,7 @@ Shared through PostgreSQL: sessions, the job queue, periodic-job claims, live no
 ## Failure and shutdown
 
 - A handler that answers 500 first calls `reportRouteError` (`server/utils/route-error.ts`): logged with method, path and stack, and sent to Sentry when configured. A test fails if one does not.
+- A handler that does not catch its own errors still answers. Express 4 drops a rejected async handler and leaves the request without a response; `forwardAsyncErrors` (`server/utils/async-routes.ts`) wraps every route so the rejection reaches the final error handler, which answers 500 with a fixed message and reports it the same way. The error's own text goes to the log, never to the caller.
 - `GET /api/health` is liveness; `GET /api/ready` is readiness and answers 503 while stopping, when the database is unreachable, or when it lacks a required rule.
 - `SIGTERM` and `SIGINT` start an orderly stop (`server/utils/lifecycle.ts`): refuse new requests, finish those in flight, stop the timers and the notification listener, close the pools; exit regardless after `SHUTDOWN_GRACE_MS`.
 

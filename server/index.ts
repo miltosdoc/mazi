@@ -5,6 +5,7 @@ import { logger } from './utils/logger';
 import { csrfBootstrap, csrfMiddleware } from './utils/csrf';
 import { initSentry } from './utils/sentry';
 import { registerRoutes } from "./routes";
+import { answerUnhandledError, forwardAsyncErrors } from "./utils/async-routes";
 import { serveStatic, log } from "./static";
 import { validateRuntimeConfig } from "./config";
 import { startJobQueue } from "./utils/job-handlers";
@@ -26,6 +27,9 @@ process.on('uncaughtException', (err) => {
 });
 
 const app = express();
+// Before any route: a rejected async handler must reach the error handler
+// below instead of leaving the request without an answer.
+forwardAsyncErrors(app);
 
 // Inline CORS middleware (replaces the 'cors' package for dev)
 const corsAllowlist = (process.env.CORS_ALLOWED_ORIGINS ?? '')
@@ -124,16 +128,7 @@ app.get('/health', (_req, res) => {
 });
 
 
-  app.use((err: any, req: Request, res: Response, _next: NextFunction) => {
-    const status = err.status || err.statusCode || 500;
-    const message = err.message || "Internal Server Error";
-
-    logger.error(`${req.method} ${req.path} ${status}: ${err.message || err}`, { method: req.method, path: req.path, status, stack: err.stack });
-
-    if (!res.headersSent) {
-      res.status(status).json({ message });
-    }
-  });
+  app.use(answerUnhandledError);
 
   // importantly only setup vite in development and after
   // setting up all the other routes so the catch-all route
