@@ -5,7 +5,7 @@
  */
 
 import { db } from '../db';
-import { sortitionBodies, sortitionMembers, sortitionAttendance, communityMembers, type SortitionBody, type InsertSortitionBody, type SortitionMember, type SortitionAttendance } from '../../shared/schema';
+import { sortitionBodies, sortitionMembers, sortitionAttendance, communityMembers, users, type SortitionBody, type InsertSortitionBody, type SortitionMember, type SortitionAttendance } from '../../shared/schema';
 import { eq, and, desc, inArray } from 'drizzle-orm';
 
 export class SortitionRepository {
@@ -235,5 +235,42 @@ private async bodyIdsForProposal(proposalId: number): Promise<number[]> {
       .from(sortitionBodies)
       .where(eq(sortitionBodies.communityId, communityId))
       .orderBy(desc(sortitionBodies.createdAt));
+  }
+
+  /** The sortition bodies drawn for one proposal, newest first. */
+  async listBodiesForProposal(proposalId: number): Promise<SortitionBody[]> {
+    return db
+      .select()
+      .from(sortitionBodies)
+      .where(eq(sortitionBodies.proposalId, proposalId))
+      .orderBy(desc(sortitionBodies.createdAt));
+  }
+
+  /** This member's seat on any of the proposal's bodies, if they hold one. */
+  async findSeatForProposal(proposalId: number, userId: number): Promise<SortitionMember | undefined> {
+    const [row] = await db
+      .select({ member: sortitionMembers })
+      .from(sortitionMembers)
+      .innerJoin(sortitionBodies, eq(sortitionBodies.id, sortitionMembers.bodyId))
+      .where(and(eq(sortitionBodies.proposalId, proposalId), eq(sortitionMembers.userId, userId)))
+      .limit(1);
+    return row?.member;
+  }
+
+  /** A body's seats with each holder's public profile. */
+  async listSeatsWithProfile(bodyId: number) {
+    return db
+      .select({
+        memberId: sortitionMembers.id,
+        userId: sortitionMembers.userId,
+        responded: sortitionMembers.responded,
+        scoredAt: sortitionMembers.scoredAt,
+        username: users.username,
+        name: users.name,
+        profilePicture: users.profilePicture,
+      })
+      .from(sortitionMembers)
+      .innerJoin(users, eq(users.id, sortitionMembers.userId))
+      .where(eq(sortitionMembers.bodyId, bodyId));
   }
 }

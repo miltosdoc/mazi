@@ -6,7 +6,7 @@
 
 import { db } from '../db';
 import { proposalAmendments, type ProposalAmendment, type InsertProposalAmendment } from '../../shared/schema';
-import { eq, and, desc, sql } from 'drizzle-orm';
+import { eq, and, desc, sql, count, isNull } from 'drizzle-orm';
 
 export class AmendmentRepository {
 
@@ -48,4 +48,12 @@ async countAmendmentsForProposal(proposalId: number): Promise<number> {
   return result[0]?.count ?? 0;
 }
 
+  /** Amendments the author has not yet accepted or rejected. */
+  async countUndecided(proposalId: number): Promise<number> {
+    const [row] = await db
+      .select({ n: count() })
+      .from(proposalAmendments)
+      .where(and(eq(proposalAmendments.proposalId, proposalId), isNull(proposalAmendments.authorDecision)));
+    return row?.n ?? 0;
+  }
 }

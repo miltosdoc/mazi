@@ -602,4 +602,9 @@ export class CommunityRepository {
       ));
     return row || undefined;
   }
+
+  /** How many members one community has. */
+  async countMembers(communityId: number): Promise<number> {
+    return (await this.memberCounts([communityId])).get(communityId) ?? 0;
+  }
 }

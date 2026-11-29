@@ -5,11 +5,11 @@
  * support/oppose voting, and category management.
  */
 
-import { db } from '../db';
-import { proposals, proposalSupport, proposalVotes, communities, users, type Proposal, type InsertProposal, type ProposalSupport, type ProposalVote } from '../../shared/schema';
+import { db, voteDb } from '../db';
+import { proposals, proposalSupport, proposalVotes, communities, users, validationResults, blindSigIssuance, proposalAmendments, debateThreads, debateArguments, type Proposal, type InsertProposal, type ProposalSupport, type ProposalVote } from '../../shared/schema';
 import { eq, ne, or, and, desc, ilike, isNull, sql, count, inArray, notInArray } from 'drizzle-orm';
 import { isProposalState } from '../../shared/proposal-lifecycle';
-import { castProposalVoteWithChain, type VoteReceipt } from '../utils/vote-chain';
+import { castProposalVoteWithChain, castAnonymousVoteWithChain, type VoteReceipt } from '../utils/vote-chain';
 
 export class ProposalRepository {
 
@@ -298,5 +298,92 @@ export class ProposalRepository {
       .where(and(eq(proposalSupport.type, 'support'), inArray(proposalSupport.proposalId, proposalIds)))
       .groupBy(proposalSupport.proposalId);
     return new Map(rows.map((r) => [r.proposalId, r.supporters]));
+  }
+
+  /** Keep the validator's full verdict for the audit trail. */
+  async recordValidation(result: { proposalId: number; score: number; feedback: string; details: unknown; category: string }): Promise<void> {
+    await db.insert(validationResults).values({
+      proposalId: result.proposalId,
+      score: Math.round(result.score),
+      feedback: result.feedback,
+      details: result.details as any,
+      category: result.category,
+    });
+  }
+
+  /**
+   * Record that this member drew their one blind signature for this proposal
+   * and sign in the same transaction, so a failed signature leaves no record
+   * and the member can ask again. A second request violates the unique index
+   * and surfaces as a unique violation.
+   *
+   * `sign` must not touch the database: it runs while the transaction holds
+   * a connection, and waiting for a second one is how the pool ran dry.
+   */
+  async issueBlindSignature(proposalId: number, userId: number, sign: () => string | Promise<string>): Promise<string> {
+    return db.transaction(async (tx) => {
+      await tx.insert(blindSigIssuance).values({ proposalId, userId });
+      return sign();
+    });
+  }
+
+  /**
+   * Cast an anonymous ballot on the vote connection: a database role that
+   * cannot read identity tables when VOTE_DATABASE_URL is set.
+   */
+  async castAnonymousBallot(proposalId: number, voteToken: string, choice: string) {
+    return castAnonymousVoteWithChain({ proposalId, voteToken, choice, database: voteDb });
+  }
+
+  /** Whether a ballot with this row hash is in the proposal's chain. Never the choice. */
+  async findBallotByRowHash(proposalId: number, rowHash: string): Promise<{ castAt: Date | null } | undefined> {
+    const [row] = await db
+      .select({ castAt: proposalVotes.castAt })
+      .from(proposalVotes)
+      .where(and(eq(proposalVotes.proposalId, proposalId), eq(proposalVotes.rowHash, rowHash)))
+      .limit(1);
+    return row || undefined;
+  }
+
+  /** Whether a ballot cast with this token is in the proposal's chain. Never the choice. */
+  async findBallotByToken(proposalId: number, voteToken: string): Promise<{ castAt: Date | null; rowHash: string | null } | undefined> {
+    const [row] = await db
+      .select({ castAt: proposalVotes.castAt, rowHash: proposalVotes.rowHash })
+      .from(proposalVotes)
+      .where(and(eq(proposalVotes.proposalId, proposalId), eq(proposalVotes.voteToken, voteToken)))
+      .limit(1);
+    return row || undefined;
+  }
+
+  /**
+   * How much other people have put into this proposal: amendments, signals,
+   * ballots and debate. Zero across the board means it is still only its
+   * author's and may be deleted.
+   */
+  async engagement(proposalId: number): Promise<{ amendments: number; support: number; votes: number; debate: number }> {
+    const countIn = async (table: any, column: any) => {
+      const [row] = await db.select({ c: count() }).from(table).where(eq(column, proposalId));
+      return row?.c ?? 0;
+    };
+    const [amendments, support, votes, threads, args] = await Promise.all([
+      countIn(proposalAmendments, proposalAmendments.proposalId),
+      countIn(proposalSupport, proposalSupport.proposalId),
+      countIn(proposalVotes, proposalVotes.proposalId),
+      countIn(debateThreads, debateThreads.proposalId),
+      countIn(debateArguments, debateArguments.proposalId),
+    ]);
+    return { amendments, support, votes, debate: threads + args };
+  }
+
+  /**
+   * Whether anyone has begun to vote: a ballot recorded, or an anonymous
+   * ballot signed and waiting out its delay.
+   */
+  async votingHasBegun(proposalId: number): Promise<boolean> {
+    const [[votes], [issued]] = await Promise.all([
+      db.select({ c: count() }).from(proposalVotes).where(eq(proposalVotes.proposalId, proposalId)),
+      db.select({ c: count() }).from(blindSigIssuance).where(eq(blindSigIssuance.proposalId, proposalId)),
+    ]);
+    return (votes?.c ?? 0) + (issued?.c ?? 0) > 0;
   }
 }

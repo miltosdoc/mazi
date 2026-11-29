@@ -6,29 +6,12 @@
 
 import type { Express, Request, Response } from 'express';
 import express from 'express';
-import {  communityRepo, proposalRepo, sortitionRepo , storage } from '../storage';
+import { amendmentRepo, communityRepo, proposalRepo, sortitionRepo, storage, userRepo } from '../storage';
 import { requireAuth, requireConsent } from '../auth';
 import { isThumbnailKey } from '../../shared/thumbnails';
 import { canSubmitProposal, effectiveProposalPolicy } from '../../shared/community-settings';
-import { db, voteDb } from '../db';
 import { awardPoints } from '../economy/points';
-import { eq, and, desc, sql, inArray, or, count } from 'drizzle-orm';
-import {
-  sortitionMembers,
-  sortitionBodies,
-  sortitionNotifications,
-  communityMembers,
-  communities,
-  proposals,
-  proposalAmendments,
-  proposalSupport,
-  proposalVotes,
-  debateThreads,
-  debateArguments,
-  users,
-  castProposalVoteSchema,
-  blindSigIssuance,
-} from '@shared/schema';
+import { castProposalVoteSchema } from '@shared/schema';
 import { INITIAL_PROPOSAL_STATE, isProposalState, PROPOSAL_TRACKS } from '@shared/proposal-lifecycle';
 import {
   DEFAULT_PROPOSAL_KIND, MAX_COLLECTED_OPTIONS, QUESTION_MAX_CHARS, TEXT_MAX_CHARS, isBindingKind,
@@ -97,10 +80,7 @@ export async function computeVoteResults(
   view: VoterView,
 ) {
   const kind = proposalKindOf(proposal.kind);
-  const [community] = await db
-    .select()
-    .from(communities)
-    .where(eq(communities.id, proposal.communityId));
+  const community = await communityRepo.getCommunity(proposal.communityId);
   // The community's terms for this kind of vote. Quorum is stored as a
   // percentage of members (0–100) and compared as a share: comparing the
   // raw 40 against a turnout of 0.4 meant no vote in such a community could
@@ -111,11 +91,7 @@ export async function computeVoteResults(
   const [num, den] = majorityFraction(majority);
   const votePassThreshold = num / den;
 
-  const [memberRow] = await db
-    .select({ c: count() })
-    .from(communityMembers)
-    .where(eq(communityMembers.communityId, proposal.communityId));
-  const memberCount = memberRow?.c ?? 0;
+  const memberCount = await communityRepo.countMembers(proposal.communityId);
 
   const participants = view.ballotCount;
   const participationPct = memberCount > 0 ? participants / memberCount : 0;
@@ -229,9 +205,7 @@ export function registerProposalsRoutes(app: Express): void {
     if (rows.length === 0) return [];
     const ids = [...new Set(rows.map((r) => r.authorId).filter((id) => typeof id === 'number'))];
     if (ids.length === 0) return rows.map((r) => ({ ...r, authorName: null, authorUsername: null }));
-    const found = await db.select({ id: users.id, name: users.name, username: users.username })
-      .from(users)
-      .where(inArray(users.id, ids));
+    const found = await userRepo.getPublicNames(ids);
     const byId = new Map(found.map((u) => [u.id, u]));
     // Both: the name is the label, the handle disambiguates two members who
     // share one. The client decides how much of that a given surface shows.
@@ -638,14 +612,7 @@ export function registerProposalsRoutes(app: Express): void {
         // validation job's job; it is this route's now that it is the only
         // validator on the submit path.
         try {
-          const { validationResults } = await import('@shared/schema');
-          await db.insert(validationResults).values({
-            proposalId,
-            score: Math.round(result.score),
-            feedback: result.feedback,
-            details: result.details,
-            category: result.category,
-          });
+          await proposalRepo.recordValidation({ proposalId, ...result });
         } catch (histErr: any) {
           console.warn(`[validation] history insert failed for proposal ${proposalId}: ${histErr?.message}`);
         }
@@ -770,8 +737,7 @@ export function registerProposalsRoutes(app: Express): void {
       const proposalId = parseInt(req.params.id);
       const proposal = await proposalRepo.getProposal(proposalId);
       if (!proposal) return res.status(404).json({ message: "Proposal not found" });
-      const { proposalAmendments: pa } = await import('@shared/schema');
-      const rows = await db.select().from(pa).where(eq(pa.proposalId, proposalId));
+      const rows = await amendmentRepo.getAmendments(proposalId);
       const alternatives = rows
         .filter(a => a.type === 'counter_proposal' && a.restyledText)
         .map(a => ({ id: a.id, optionId: `counter_${a.id}`, text: a.restyledText }));
@@ -950,7 +916,6 @@ export function registerProposalsRoutes(app: Express): void {
       // Ensure key exists FIRST (outside the tx). Then in a single tx:
       // claim issuance + sign. If signing throws, the tx rolls back and
       // the user keeps their one-shot.
-      const { blindSigIssuance } = await import('@shared/schema');
       const { ensureKey, loadPrivateKey } = await import('../utils/blind-sig-vault');
       const { signBlinded } = await import('@shared/blind-sig');
       const pub = await ensureKey(proposalId);
@@ -962,10 +927,7 @@ export function registerProposalsRoutes(app: Express): void {
         // waiting for a second one (the read): with as many voters at once as
         // the pool has connections, each held one and none could get another.
         const priv = await loadPrivateKey(proposalId);
-        signature = await db.transaction(async (tx) => {
-          await tx.insert(blindSigIssuance).values({ proposalId, userId: req.user.id });
-          return signBlinded(blinded, priv);
-        });
+        signature = await proposalRepo.issueBlindSignature(proposalId, req.user.id, () => signBlinded(blinded, priv));
       } catch (err: any) {
         if (isUniqueViolation(err)) {
           return res.status(409).json({ message: "You have already requested a signature for this proposal" });
@@ -1034,17 +996,11 @@ export function registerProposalsRoutes(app: Express): void {
         });
       }
 
-      const { castAnonymousVoteWithChain } = await import('../utils/vote-chain');
       try {
         // B3: Use the vote-path DB connection (mazi_vote role) that
         // physically cannot read identity tables. Separation enforced by
         // PostgreSQL grants, not code convention.
-        const result = await castAnonymousVoteWithChain({
-          proposalId,
-          voteToken: token,
-          choice,
-          database: voteDb,
-        });
+        const result = await proposalRepo.castAnonymousBallot(proposalId, token, choice);
         res.status(201).json({
           voteId: result.id,
           rowHash: result.receipt.rowHash,
@@ -1081,13 +1037,7 @@ export function registerProposalsRoutes(app: Express): void {
       if (!Number.isFinite(proposalId) || !/^[0-9a-f]{16,128}$/i.test(rowHash)) {
         return res.status(400).json({ message: "proposal id + rowHash required" });
       }
-      const { proposalVotes: pvTable } = await import('@shared/schema');
-      const { eq, and } = await import('drizzle-orm');
-      const [row] = await db
-        .select({ castAt: pvTable.castAt })
-        .from(pvTable)
-        .where(and(eq(pvTable.proposalId, proposalId), eq(pvTable.rowHash, rowHash)))
-        .limit(1);
+      const row = await proposalRepo.findBallotByRowHash(proposalId, rowHash);
       res.json(row ? { found: true, castAt: row.castAt } : { found: false });
     } catch (error) {
       reportRouteError(req, error);
@@ -1102,13 +1052,7 @@ export function registerProposalsRoutes(app: Express): void {
       if (!Number.isFinite(proposalId) || !token) {
         return res.status(400).json({ message: "proposal id + token required" });
       }
-      const { proposalVotes: pvTable } = await import('@shared/schema');
-      const { eq, and } = await import('drizzle-orm');
-      const [row] = await db
-        .select({ castAt: pvTable.castAt, rowHash: pvTable.rowHash })
-        .from(pvTable)
-        .where(and(eq(pvTable.proposalId, proposalId), eq(pvTable.voteToken, token)))
-        .limit(1);
+      const row = await proposalRepo.findBallotByToken(proposalId, token);
       if (!row) return res.json({ found: false });
       // Never the choice: the token sits on the voter's device, and a
       // token → choice lookup would let a coercer demand the token and
@@ -1325,13 +1269,8 @@ export function registerProposalsRoutes(app: Express): void {
         const deadlinePassed = (proposal as any).phaseDeadline
           && new Date((proposal as any).phaseDeadline).getTime() <= Date.now();
         if (!deadlinePassed) {
-          const { proposalAmendments: pa } = await import('@shared/schema');
-          const { isNull } = await import('drizzle-orm');
-          const [pending] = await db
-            .select({ n: count() })
-            .from(pa)
-            .where(and(eq(pa.proposalId, proposalId), isNull(pa.authorDecision)));
-          if ((pending?.n ?? 0) > 0) {
+          const pending = { n: await amendmentRepo.countUndecided(proposalId) };
+          if (pending.n > 0) {
             return res.status(409).json({
               message: `Υπάρχουν ${pending.n} τροπολογίες που εκκρεμούν για κρίση. Η πρόταση δεν μπορεί να προχωρήσει σε ψηφοφορία πριν κριθούν ή πριν λήξει η προθεσμία της φάσης.`,
               rejection_reason: 'pending_amendments',
@@ -1371,23 +1310,13 @@ export function registerProposalsRoutes(app: Express): void {
       const summary = await sortitionRepo.getAttendanceSummary(proposalId);
       // Find the current user's sortition member id (if any) for this proposal
       const userId = req.user.id;
-      const bodies = await db
-        .select()
-        .from(sortitionBodies)
-        .where(eq(sortitionBodies.proposalId, proposalId));
+      const bodies = await sortitionRepo.listBodiesForProposal(proposalId);
       let userMemberId: number | null = null;
       let userAttendance: any = null;
-      for (const body of bodies) {
-        const [member] = await db
-          .select()
-          .from(sortitionMembers)
-          .where(and(eq(sortitionMembers.bodyId, body.id), eq(sortitionMembers.userId, userId)))
-          .limit(1);
-        if (member) {
-          userMemberId = member.id;
-          userAttendance = await sortitionRepo.getAttendance(proposalId, member.id) ?? null;
-          break;
-        }
+      const seat = await sortitionRepo.findSeatForProposal(proposalId, userId);
+      if (seat) {
+        userMemberId = seat.id;
+        userAttendance = await sortitionRepo.getAttendance(proposalId, seat.id) ?? null;
       }
       const responseDeadline = bodies[0]?.selectedAt
         ? new Date(new Date(bodies[0].selectedAt).getTime() + (bodies[0].responseHours ?? 72) * 60 * 60 * 1000).toISOString()
@@ -1409,32 +1338,14 @@ export function registerProposalsRoutes(app: Express): void {
       // Resolve member id from current user if not supplied
       let resolvedMemberId = Number(memberId);
       if (!Number.isFinite(resolvedMemberId)) {
-        const userId = req.user.id;
-        const bodies = await db
-          .select()
-          .from(sortitionBodies)
-          .where(eq(sortitionBodies.proposalId, proposalId));
-        for (const body of bodies) {
-          const [member] = await db
-            .select()
-            .from(sortitionMembers)
-            .where(and(eq(sortitionMembers.bodyId, body.id), eq(sortitionMembers.userId, userId)))
-            .limit(1);
-          if (member) {
-            resolvedMemberId = member.id;
-            break;
-          }
-        }
+        const seat = await sortitionRepo.findSeatForProposal(proposalId, req.user.id);
+        if (seat) resolvedMemberId = seat.id;
       }
       if (!Number.isFinite(resolvedMemberId)) {
         return res.status(403).json({ message: "Not a member of this proposal's sortition body" });
       }
       // Verify this member belongs to the requesting user
-      const [memberRow] = await db
-        .select()
-        .from(sortitionMembers)
-        .where(eq(sortitionMembers.id, resolvedMemberId))
-        .limit(1);
+      const memberRow = await sortitionRepo.getSortitionMemberById(resolvedMemberId);
       if (!memberRow || memberRow.userId !== req.user.id) {
         return res.status(403).json({ message: "Not your assignment" });
       }
@@ -1475,28 +1386,12 @@ export function registerProposalsRoutes(app: Express): void {
       }
       const proposal = await proposalRepo.getProposal(proposalId);
       if (!proposal) return res.status(404).json({ message: "Proposal not found" });
-      const bodies = await db
-        .select()
-        .from(sortitionBodies)
-        .where(eq(sortitionBodies.proposalId, proposalId))
-        .orderBy(desc(sortitionBodies.createdAt));
+      const bodies = await sortitionRepo.listBodiesForProposal(proposalId);
       if (bodies.length === 0) {
         return res.json({ body: null, members: [], userIsMember: false, deadline: null, baseline: null });
       }
       const body = bodies[0];
-      const memberRows = await db
-        .select({
-          memberId: sortitionMembers.id,
-          userId: sortitionMembers.userId,
-          responded: sortitionMembers.responded,
-          scoredAt: sortitionMembers.scoredAt,
-          username: users.username,
-          name: users.name,
-          profilePicture: users.profilePicture,
-        })
-        .from(sortitionMembers)
-        .innerJoin(users, eq(users.id, sortitionMembers.userId))
-        .where(eq(sortitionMembers.bodyId, body.id));
+      const memberRows = await sortitionRepo.listSeatsWithProfile(body.id);
       const userId = req.user?.id;
       const userIsMember = userId ? memberRows.some(m => m.userId === userId) : false;
       const deadline = body.selectedAt
@@ -1577,19 +1472,7 @@ export function registerProposalsRoutes(app: Express): void {
    * community record — withdraw (archive) instead.
    */
   async function proposalEngagement(proposalId: number) {
-    const [[am], [su], [vo], [th], [ar]] = await Promise.all([
-      db.select({ c: count() }).from(proposalAmendments).where(eq(proposalAmendments.proposalId, proposalId)),
-      db.select({ c: count() }).from(proposalSupport).where(eq(proposalSupport.proposalId, proposalId)),
-      db.select({ c: count() }).from(proposalVotes).where(eq(proposalVotes.proposalId, proposalId)),
-      db.select({ c: count() }).from(debateThreads).where(eq(debateThreads.proposalId, proposalId)),
-      db.select({ c: count() }).from(debateArguments).where(eq(debateArguments.proposalId, proposalId)),
-    ]);
-    return {
-      amendments: am?.c ?? 0,
-      support: su?.c ?? 0,
-      votes: vo?.c ?? 0,
-      debate: (th?.c ?? 0) + (ar?.c ?? 0),
-    };
+    return proposalRepo.engagement(proposalId);
   }
 
   /**
@@ -1598,11 +1481,7 @@ export function registerProposalsRoutes(app: Express): void {
    * mistake its author may still take back; from then on it is a record.
    */
   async function votingHasBegun(proposalId: number): Promise<boolean> {
-    const [[votes], [issued]] = await Promise.all([
-      db.select({ c: count() }).from(proposalVotes).where(eq(proposalVotes.proposalId, proposalId)),
-      db.select({ c: count() }).from(blindSigIssuance).where(eq(blindSigIssuance.proposalId, proposalId)),
-    ]);
-    return (votes?.c ?? 0) + (issued?.c ?? 0) > 0;
+    return proposalRepo.votingHasBegun(proposalId);
   }
 
   app.delete("/api/proposals/:id", requireAuth, async (req: any, res) => {
@@ -1679,15 +1558,8 @@ export function registerProposalsRoutes(app: Express): void {
         return res.status(403).json({ message: "Only the author can request re-validation" });
       }
       const { validateProposal } = await import('../utils/llm-validation');
-      const { validationResults } = await import('@shared/schema');
       const result = await validateProposal(proposal.question, proposal.solution);
-      await db.insert(validationResults).values({
-        proposalId,
-        score: Math.round(result.score),
-        feedback: result.feedback,
-        details: result.details,
-        category: result.category,
-      });
+      await proposalRepo.recordValidation({ proposalId, ...result });
       const updated = await proposalRepo.updateProposal(proposalId, {
         llmScore: String(result.score),
         llmFeedback: result.feedback,
