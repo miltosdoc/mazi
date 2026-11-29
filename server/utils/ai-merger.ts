@@ -136,7 +136,7 @@ function renderAmendmentList(
   return kept.length > 0 ? kept.join('\n\n') : '(καμία)';
 }
 
-const MERGE_PROMPT = `Είσαι ειδικός στη σύνταξη πολιτικών κειμένων.
+const MERGE_PROMPT = `Είσαι ειδικός στη σύνταξη κειμένων που ψηφίζει μια κοινότητα: προτάσεων, κανονισμών και καταστατικών.
 Έχεις μια αρχική πρόταση και μια λίστα αποδεκτών τροπολογιών.
 Ενσωμάτωσε ΟΛΕΣ τις τροπολογίες στην αρχική πρόταση, παράγοντας ένα ενιαίο, συνεκτικό κείμενο.
 
@@ -181,7 +181,7 @@ async function llmMerge(
   try {
     const response = await chatCompletion({
       messages: [
-        { role: 'system', content: 'Είσαι ειδικός στη σύνταξη και επεξεργασία πολιτικών κειμένων. Ενσωματώνεις τροπολογίες σε προτάσεις με φυσικό και συνεκτικό τρόπο.' },
+        { role: 'system', content: 'Είσαι ειδικός στη σύνταξη και επεξεργασία κειμένων που ψηφίζει μια κοινότητα: προτάσεων, κανονισμών και καταστατικών. Ενσωματώνεις τροπολογίες σε προτάσεις με φυσικό και συνεκτικό τρόπο.' },
         { role: 'user', content: prompt },
       ],
       // The merged text is the original plus every amendment, so the answer
@@ -605,7 +605,7 @@ function partitionAmendments(
   };
 }
 
-const RESTYLE_PROMPT = `Είσαι ειδικός στη σύνταξη πολιτικών κειμένων.
+const RESTYLE_PROMPT = `Είσαι ειδικός στη σύνταξη κειμένων που ψηφίζει μια κοινότητα: προτάσεων, κανονισμών και καταστατικών.
 Παρακάτω είναι το ΤΕΛΙΚΟ ΚΕΙΜΕΝΟ μιας πρότασης και μια ΑΝΤΙΠΡΟΤΑΣΗ που θα τεθεί σε ψηφοφορία ως εναλλακτική.
 Ξαναγράψε την αντιπρόταση ώστε να έχει την ίδια δομή, μορφή και πληρότητα με το τελικό κείμενο, ως αυτόνομη ολοκληρωμένη πρόταση.
 
@@ -641,7 +641,7 @@ async function restyleCounter(finalText: string, counterText: string, childAmend
   try {
     const response = await chatCompletion({
       messages: [
-        { role: 'system', content: 'Είσαι ειδικός στη σύνταξη πολιτικών κειμένων. Ξαναγράφεις αντιπροτάσεις ώστε να συγκρίνονται δίκαια, χωρίς ποτέ να αλλοιώνεις την ουσία τους.' },
+        { role: 'system', content: 'Είσαι ειδικός στη σύνταξη κειμένων που ψηφίζει μια κοινότητα: προτάσεων, κανονισμών και καταστατικών. Ξαναγράφεις αντιπροτάσεις ώστε να συγκρίνονται δίκαια, χωρίς ποτέ να αλλοιώνεις την ουσία τους.' },
         { role: 'user', content: RESTYLE_PROMPT.replace('{finalText}', finalText.slice(0, MAX_TEXT_CHARS)).replace('{counter}', counterText.slice(0, MAX_TEXT_CHARS)).replace('{childAmendments}', childText) },
       ],
       // The answer is the counter-proposal rewritten with its own amendments.
@@ -741,7 +741,7 @@ export async function prepareFinalReview(proposalId: number): Promise<FinalRevie
   };
 }
 
-const REFINE_PROMPT = `Είσαι ειδικός στη σύνταξη πολιτικών κειμένων.
+const REFINE_PROMPT = `Είσαι ειδικός στη σύνταξη κειμένων που ψηφίζει μια κοινότητα: προτάσεων, κανονισμών και καταστατικών.
 Ο συγγραφέας μιας πρότασης ζητά μια μικρή τροποποίηση στο ΤΕΛΙΚΟ ΚΕΙΜΕΝΟ πριν την ψηφοφορία.
 Το τελικό κείμενο έχει προκύψει από ενσωμάτωση τροπολογιών της κοινότητας — αυτές είναι ΑΠΑΡΑΒΙΑΣΤΕΣ.
 
@@ -773,7 +773,7 @@ async function runRefine(finalText: string, instruction: string, inviolable: str
   );
   const response = await chatCompletion({
     messages: [
-      { role: 'system', content: 'Είσαι ειδικός στη σύνταξη πολιτικών κειμένων. Εφαρμόζεις οδηγίες συγγραφέων χωρίς ποτέ να αποδυναμώνεις τις ενσωματωμένες τροπολογίες της κοινότητας.' },
+      { role: 'system', content: 'Είσαι ειδικός στη σύνταξη κειμένων που ψηφίζει μια κοινότητα: προτάσεων, κανονισμών και καταστατικών. Εφαρμόζεις οδηγίες συγγραφέων χωρίς ποτέ να αποδυναμώνεις τις ενσωματωμένες τροπολογίες της κοινότητας.' },
       {
         role: 'user',
         content: REFINE_PROMPT
