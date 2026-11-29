@@ -25,6 +25,8 @@ import { setupAuth } from "./auth";
 // Domain routers
 import { registerUsersRoutes } from "./routers/users";
 import { registerCommunitiesRoutes } from "./routers/communities";
+import { registerCommunityMemberRoutes } from "./routers/community-members";
+import { registerCommunityRemovalRoutes } from "./routers/community-removals";
 import { registerProposalsRoutes } from "./routers/proposals";
 import { registerProposalLifecycleRoutes } from "./routers/proposal-lifecycle";
 import { registerProposalVotingRoutes } from "./routers/proposal-voting";
@@ -62,6 +64,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Register domain routers
   registerUsersRoutes(app);
   registerCommunitiesRoutes(app);
+  registerCommunityMemberRoutes(app);
+  registerCommunityRemovalRoutes(app);
   registerProposalsRoutes(app);
   registerProposalLifecycleRoutes(app);
   registerProposalVotingRoutes(app);

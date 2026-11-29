@@ -25,7 +25,7 @@ client (React)  ──HTTP──▶  routers  ──▶  storage  ──▶  Pos
 - a router does not import another domain's storage or utilities;
 - nothing under `utils`, `storage`, `voting` or `economy` imports from a router.
 
-Still to do, and not about the database: the proposals router (about 1,500 lines) and the communities router (about 1,050) are long files that would read better as several.
+A domain's routes may be spread over several files, each about one thing: proposals are `proposals`, `proposal-lifecycle`, `proposal-voting` and `proposal-sortition`; communities are `communities`, `community-members` and `community-removals`; sign-in is `auth.ts` with `registration`, `account`, `password-reset` and `session`. The longest routers left are `media`, `livekit` and `surveys`, at 600 to 660 lines each.
 
 ## The database
 

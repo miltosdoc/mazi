@@ -62,7 +62,7 @@ Errors are JSON: `{ "message": "…" }` with a 4xx or 5xx status. An unknown `/a
 
 ## communities
 
-`server/routers/communities.ts` — 32 endpoints
+`server/routers/communities.ts` — 13 endpoints
 
 | Method | Path | Who may call |
 |---|---|---|
@@ -75,25 +75,6 @@ Errors are JSON: `{ "message": "…" }` with a 4xx or 5xx status. An unknown `/a
 | `GET` | `/api/communities/:id/setting-votes` | anyone |
 | `PUT` | `/api/communities/:id/setting-votes/:settingKey` | member |
 | `DELETE` | `/api/communities/:id/setting-votes/:settingKey` | member |
-| `GET` | `/api/communities/:id/members` | anyone |
-| `POST` | `/api/communities/:id/members` | member |
-| `GET` | `/api/communities/:id/join-requests` | member |
-| `POST` | `/api/communities/:id/join-requests/:requestId/:decision` | member |
-| `POST` | `/api/communities/:id/invites` | member |
-| `GET` | `/api/communities/:id/invites` | member |
-| `DELETE` | `/api/communities/:id/invites/:inviteId` | member |
-| `GET` | `/api/communities/:id/my-invite` | member |
-| `GET` | `/api/invites/:token` | anyone |
-| `POST` | `/api/invites/:token/accept` | member |
-| `DELETE` | `/api/communities/:id/members` | member |
-| `PATCH` | `/api/communities/:id/members/:userId` | member |
-| `GET` | `/api/communities/:id/removals` | member |
-| `POST` | `/api/communities/:id/members/:userId/remove` | member |
-| `POST` | `/api/communities/:id/removals/:removalId/lift` | member |
-| `POST` | `/api/communities/:id/removal-votes` | member |
-| `POST` | `/api/communities/:id/removal-votes/:voteId/ballot` | member |
-| `PUT` | `/api/communities/:id/removal-votes/:voteId/response` | member |
-| `DELETE` | `/api/communities/:id/removal-votes/:voteId` | member |
 | `POST` | `/api/communities/:id/sortition` | member |
 | `GET` | `/api/communities/:id/sortition/preview` | member |
 | `GET` | `/api/communities/:id/sortition` | member |
@@ -128,6 +109,39 @@ Errors are JSON: `{ "message": "…" }` with a 4xx or 5xx status. An unknown `/a
 | `GET` | `/api/communities/:id/media` | anyone |
 | `PATCH` | `/api/communities/:id/media/:mid` | member |
 | `DELETE` | `/api/communities/:id/media/:mid` | member |
+
+## community-members
+
+`server/routers/community-members.ts` — 12 endpoints
+
+| Method | Path | Who may call |
+|---|---|---|
+| `GET` | `/api/communities/:id/members` | anyone |
+| `POST` | `/api/communities/:id/members` | member |
+| `GET` | `/api/communities/:id/join-requests` | member |
+| `POST` | `/api/communities/:id/join-requests/:requestId/:decision` | member |
+| `POST` | `/api/communities/:id/invites` | member |
+| `GET` | `/api/communities/:id/invites` | member |
+| `DELETE` | `/api/communities/:id/invites/:inviteId` | member |
+| `GET` | `/api/communities/:id/my-invite` | member |
+| `GET` | `/api/invites/:token` | anyone |
+| `POST` | `/api/invites/:token/accept` | member |
+| `DELETE` | `/api/communities/:id/members` | member |
+| `PATCH` | `/api/communities/:id/members/:userId` | member |
+
+## community-removals
+
+`server/routers/community-removals.ts` — 7 endpoints
+
+| Method | Path | Who may call |
+|---|---|---|
+| `GET` | `/api/communities/:id/removals` | member |
+| `POST` | `/api/communities/:id/members/:userId/remove` | member |
+| `POST` | `/api/communities/:id/removals/:removalId/lift` | member |
+| `POST` | `/api/communities/:id/removal-votes` | member |
+| `POST` | `/api/communities/:id/removal-votes/:voteId/ballot` | member |
+| `PUT` | `/api/communities/:id/removal-votes/:voteId/response` | member |
+| `DELETE` | `/api/communities/:id/removal-votes/:voteId` | member |
 
 ## content-notices
 

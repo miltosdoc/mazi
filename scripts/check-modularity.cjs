@@ -25,7 +25,7 @@ const DOMAINS = {
     utils: ["debate.ts"]
   },
   communities: {
-    router: "routers/communities.ts",
+    router: ["routers/communities.ts", "routers/community-members.ts", "routers/community-removals.ts"],
     storage: "storage/communities.ts",
     utils: []
   },
