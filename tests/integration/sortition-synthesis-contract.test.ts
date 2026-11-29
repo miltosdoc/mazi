@@ -106,7 +106,7 @@ describe('the draw does what the charter says', () => {
 
   it('applies one rule whether the deadline or a person closes co-drafting', () => {
     expect(source('server/utils/job-handlers.ts')).toMatch(/shouldDrawSynthesisJury\(proposal\)/);
-    expect(source('server/routers/proposals.ts')).toMatch(/shouldDrawSynthesisJury\(proposal\)/);
+    expect(source('server/routers/proposal-lifecycle.ts')).toMatch(/shouldDrawSynthesisJury\(proposal\)/);
   });
 
   it('tells the jurors they were drawn', () => {

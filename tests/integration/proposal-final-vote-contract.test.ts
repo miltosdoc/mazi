@@ -3,10 +3,10 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 
 describe('Proposal Final Vote Contract', () => {
-  const proposalsRouter = readFileSync(
-    join(__dirname, '../../server/routers/proposals.ts'),
-    'utf8'
-  );
+  // The proposal routes live in four files; the contract is about all of them.
+  const proposalsRouter = ['proposals', 'proposal-lifecycle', 'proposal-voting', 'proposal-sortition']
+    .map((name) => readFileSync(join(__dirname, `../../server/routers/${name}.ts`), 'utf8'))
+    .join('\n');
 
   const proposalStorage = readFileSync(
     join(__dirname, '../../server/storage/proposals.ts'),

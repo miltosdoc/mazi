@@ -32,7 +32,7 @@ describe('database error codes', () => {
   });
 
   it('is what the voting routes and the nomination list use, not message matching', () => {
-    const proposals = read('server/routers/proposals.ts');
+    const proposals = read('server/routers/proposal-voting.ts');
     expect(proposals.match(/isUniqueViolation\(err\)/g)?.length).toBe(2);
     expect(proposals).not.toMatch(/duplicate key\|unique/);
     expect(read('server/utils/option-collection.ts')).toMatch(/isUniqueViolation\(err\)/);

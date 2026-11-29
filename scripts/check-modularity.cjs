@@ -5,7 +5,7 @@ const path = require("path");
 // Domain boundaries - what each domain owns
 const DOMAINS = {
   proposals: {
-    router: "routers/proposals.ts",
+    router: ["routers/proposals.ts", "routers/proposal-lifecycle.ts", "routers/proposal-voting.ts", "routers/proposal-sortition.ts"],
     storage: "storage/proposals.ts",
     utils: ["proposal-state-machine.ts", "proposal-structuring.ts", "amendment-processor.ts"]
   },
@@ -94,12 +94,19 @@ let totalViolations = 0;
 
 for (const [domain, config] of Object.entries(DOMAINS)) {
   if (!config.router) continue;
-  
-  const routerPath = path.join(__dirname, "..", "server", config.router);
-  if (!fs.existsSync(routerPath)) continue;
-  
-  const violations = checkImports(routerPath, domain);
-  
+
+  // A domain's routes may be spread over several files.
+  const violations = [];
+  for (const file of [].concat(config.router)) {
+    const routerPath = path.join(__dirname, "..", "server", file);
+    if (!fs.existsSync(routerPath)) {
+      console.log("\n❌ " + domain + ": " + file + " is listed but does not exist");
+      totalViolations += 1;
+      continue;
+    }
+    violations.push(...checkImports(routerPath, domain));
+  }
+
   if (violations.length > 0) {
     console.log("\n❌ " + domain + " router has " + violations.length + " cross-domain violations:");
     for (const v of violations) {

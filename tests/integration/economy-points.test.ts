@@ -53,7 +53,7 @@ describe('Participation Points — participation hooks are wired', () => {
   const read = (p: string) => readFileSync(join(root, p), 'utf8');
 
   it('awards on a ratification vote', () => {
-    const src = read('server/routers/proposals.ts');
+    const src = read('server/routers/proposal-voting.ts');
     expect(src).toContain('awardPoints');
     expect(src).toContain("actionKey: 'ratification_vote'");
   });

@@ -311,6 +311,20 @@ Errors are JSON: `{ "message": "…" }` with a 4xx or 5xx status. An unknown `/a
 | `PATCH` | `/api/platform-settings` | platform admin |
 | `GET` | `/api/search` | member |
 
+## proposal-lifecycle
+
+`server/routers/proposal-lifecycle.ts` — 7 endpoints
+
+| Method | Path | Who may call |
+|---|---|---|
+| `POST` | `/api/proposals/:id/submit` | member |
+| `POST` | `/api/proposals/:id/final-review/accept` | member |
+| `POST` | `/api/proposals/:id/final-review/refine` | member |
+| `GET` | `/api/proposals/:id/final-review` | anyone |
+| `POST` | `/api/proposals/:id/finalize` | member |
+| `POST` | `/api/proposals/:id/transition` | member |
+| `POST` | `/api/proposals/:id/revalidate` | member |
+
 ## proposal-options
 
 `server/routers/proposal-options.ts` — 3 endpoints
@@ -321,24 +335,24 @@ Errors are JSON: `{ "message": "…" }` with a 4xx or 5xx status. An unknown `/a
 | `POST` | `/api/proposals/:id/options` | member, consent given |
 | `DELETE` | `/api/proposals/:id/options/:optionId` | member |
 
-## proposals
+## proposal-sortition
 
-`server/routers/proposals.ts` — 34 endpoints
+`server/routers/proposal-sortition.ts` — 5 endpoints
 
 | Method | Path | Who may call |
 |---|---|---|
-| `GET` | `/api/proposals` | anyone |
-| `GET` | `/api/communities/:communityId/proposals` | anyone |
-| `POST` | `/api/communities/:communityId/proposals` | member, consent given |
-| `GET` | `/api/proposals/:id` | anyone |
-| `PATCH` | `/api/proposals/:id` | member |
-| `POST` | `/api/proposals/document-text` | member |
-| `POST` | `/api/proposals/statute-structure` | member |
-| `POST` | `/api/proposals/compile` | member |
-| `POST` | `/api/proposals/:id/submit` | member |
-| `POST` | `/api/proposals/:id/final-review/accept` | member |
-| `POST` | `/api/proposals/:id/final-review/refine` | member |
-| `GET` | `/api/proposals/:id/final-review` | anyone |
+| `GET` | `/api/proposals/:id/attendance` | member |
+| `POST` | `/api/proposals/:id/attendance` | member |
+| `GET` | `/api/proposals/:id/sortition-body` | anyone |
+| `GET` | `/api/proposals/:id/merge-preview` | anyone |
+| `POST` | `/api/proposals/:id/merge` | member |
+
+## proposal-voting
+
+`server/routers/proposal-voting.ts` — 12 endpoints
+
+| Method | Path | Who may call |
+|---|---|---|
 | `POST` | `/api/proposals/:id/support` | member, consent given |
 | `GET` | `/api/proposals/:id/support` | anyone |
 | `POST` | `/api/proposals/:id/vote` | member, consent given |
@@ -351,16 +365,23 @@ Errors are JSON: `{ "message": "…" }` with a 4xx or 5xx status. An unknown `/a
 | `GET` | `/api/proposals/:id/election/anchors` | anyone |
 | `GET` | `/api/proposals/:id/election/verify` | anyone |
 | `GET` | `/api/proposals/:id/vote-results` | anyone |
-| `POST` | `/api/proposals/:id/finalize` | member |
-| `POST` | `/api/proposals/:id/transition` | member |
-| `GET` | `/api/proposals/:id/attendance` | member |
-| `POST` | `/api/proposals/:id/attendance` | member |
-| `GET` | `/api/proposals/:id/sortition-body` | anyone |
-| `GET` | `/api/proposals/:id/merge-preview` | anyone |
-| `POST` | `/api/proposals/:id/merge` | member |
+
+## proposals
+
+`server/routers/proposals.ts` — 10 endpoints
+
+| Method | Path | Who may call |
+|---|---|---|
+| `GET` | `/api/proposals` | anyone |
+| `GET` | `/api/communities/:communityId/proposals` | anyone |
+| `POST` | `/api/communities/:communityId/proposals` | member, consent given |
+| `GET` | `/api/proposals/:id` | anyone |
+| `PATCH` | `/api/proposals/:id` | member |
+| `POST` | `/api/proposals/document-text` | member |
+| `POST` | `/api/proposals/statute-structure` | member |
+| `POST` | `/api/proposals/compile` | member |
 | `DELETE` | `/api/proposals/:id` | member |
 | `POST` | `/api/proposals/:id/withdraw` | member |
-| `POST` | `/api/proposals/:id/revalidate` | member |
 
 ## push
 

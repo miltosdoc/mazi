@@ -63,7 +63,7 @@ describe('proposalVoteChoiceSchema shape', () => {
 describe('vote route wiring', () => {
   it('every vote-casting route validates against the proposal\'s ballot', () => {
     const src = readFileSync(
-      resolve(__dirname, '../../server/routers/proposals.ts'),
+      resolve(__dirname, '../../server/routers/proposal-voting.ts'),
       'utf8',
     );
     // Both casting endpoints exist…
