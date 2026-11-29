@@ -14,11 +14,9 @@
 
 import type { Express, Request, Response } from 'express';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { eq } from 'drizzle-orm';
-import { db } from '../db';
-import { users, type User } from '@shared/schema';
+import type { User } from '@shared/schema';
 import { requireAuth, storage } from '../auth';
-import { communityRepo } from '../storage';
+import { communityRepo, userRepo } from '../storage';
 import { addMember, getGeneralCommunity } from '../utils/community-manager';
 import { isContentPublic } from '../utils/community-visibility';
 import {
@@ -103,10 +101,7 @@ async function findOrCreateUser(profile: DiscordProfile): Promise<SignInResult> 
     // Often nothing to change (a Google-linked, verified account with a
     // picture), and an empty update is an error, not a no-op.
     if (Object.keys(changes).length === 0) return { user: existing };
-    const [updated] = await db.update(users)
-      .set(changes)
-      .where(eq(users.id, existing.id))
-      .returning();
+    const updated = await userRepo.updateUser(existing.id, changes);
     return { user: updated };
   }
 

@@ -63,7 +63,9 @@ describe('push router', () => {
   });
 
   it('upserts on duplicate endpoint instead of erroring', () => {
-    expect(router).toMatch(/db\.update\(pushSubscriptions\)/);
+    // The router asks the storage module; the upsert itself lives there.
+    expect(router).toMatch(/notificationRepo\.upsertPushSubscription\(/);
+    expect(read('server/storage/notifications.ts')).toMatch(/db\.update\(pushSubscriptions\)/);
   });
 
   it('requires auth on subscribe/unsubscribe', () => {

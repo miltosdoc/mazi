@@ -9,9 +9,6 @@ import { communityRepo, debateRepo, proposalRepo } from '../storage';
 import { requireAuth, requireConsent } from '../auth';
 import * as debateService from '../utils/debate';
 import { requireProposalContentAccess } from '../utils/community-visibility';
-import { db } from '../db';
-import { debateArguments, debateThreads } from '@shared/schema';
-import { eq } from 'drizzle-orm';
 import { withAuthorLabelsDeep } from '../utils/author-labels';
 import { reportRouteError } from '../utils/route-error';
 
@@ -28,16 +25,12 @@ async function debateVoteMembershipGate(
   userId: number,
   res: Response,
 ): Promise<boolean> {
-  const table = kind === 'argument' ? debateArguments : debateThreads;
-  const [row] = await db
-    .select({ proposalId: table.proposalId })
-    .from(table)
-    .where(eq(table.id, id));
-  if (!row) {
+  const proposalId = await debateRepo.getProposalIdOf(kind, id);
+  if (proposalId === undefined) {
     res.status(404).json({ message: `${kind === 'argument' ? 'Argument' : 'Thread'} not found` });
     return false;
   }
-  const proposal = await proposalRepo.getProposal(row.proposalId);
+  const proposal = await proposalRepo.getProposal(proposalId);
   if (!proposal) {
     res.status(404).json({ message: 'Proposal not found' });
     return false;

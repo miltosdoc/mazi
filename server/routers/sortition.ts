@@ -5,7 +5,6 @@
  */
 
 import type { Express, Request, Response } from 'express';
-import { db } from '../db';
 import {  communityRepo, proposalRepo, sortitionRepo, userRepo , storage } from '../storage';
 
 import { requireAuth } from '../auth';
@@ -25,19 +24,7 @@ export function registerSortitionRoutes(app: Express): void {
   app.get("/api/sortition/my-bodies", requireAuth, async (req: any, res) => {
     try {
       const userId = req.user.id;
-      const memberships = await db
-        .select({ communityId: communityMembers.communityId })
-        .from(communityMembers)
-        .where(eq(communityMembers.userId, userId));
-      if (memberships.length === 0) {
-        return res.json([]);
-      }
-      const communityIds = memberships.map(m => m.communityId);
-      const bodies = await db
-        .select()
-        .from(sortitionBodies)
-        .where(inArray(sortitionBodies.communityId, communityIds))
-        .orderBy(desc(sortitionBodies.createdAt));
+      const bodies = await sortitionRepo.getBodiesInMemberCommunities(userId);
       const enriched = await Promise.all(
         bodies.map(async (body) => {
           const members = await sortitionRepo.getSortitionMembers(body.id);
@@ -192,14 +179,10 @@ export function registerSortitionRoutes(app: Express): void {
   app.get("/api/sortition/assignments/:id", requireAuth, async (req: any, res) => {
     try {
       const memberId = parseInt(req.params.id);
-      const member = await db
-        .select()
-        .from(sortitionMembers)
-        .where(eq(sortitionMembers.id, memberId));
-      if (!member.length) {
+      const sortMember = await sortitionRepo.getSortitionMemberById(memberId);
+      if (!sortMember) {
         return res.status(404).json({ message: "Assignment not found" });
       }
-      const sortMember = member[0];
       const body = await sortitionRepo.getSortitionBody(sortMember.bodyId);
       if (!body) {
         return res.status(404).json({ message: "Sortition body not found" });
@@ -248,10 +231,7 @@ export function registerSortitionRoutes(app: Express): void {
       if (!Number.isFinite(numericScore) || numericScore < 0 || numericScore > 100) {
         return res.status(400).json({ message: "Score must be a number between 0 and 100" });
       }
-      const [sortMember] = await db
-        .select()
-        .from(sortitionMembers)
-        .where(eq(sortitionMembers.id, memberId));
+      const sortMember = await sortitionRepo.getSortitionMemberById(memberId);
       if (!sortMember) {
         return res.status(404).json({ message: "Assignment not found" });
       }

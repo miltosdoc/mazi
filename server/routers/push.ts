@@ -12,9 +12,7 @@
  */
 
 import type { Express } from 'express';
-import { db } from '../db';
-import { pushSubscriptions } from '@shared/schema';
-import { and, eq } from 'drizzle-orm';
+import { notificationRepo } from '../storage';
 import { requireAuth } from '../auth';
 import { isPushConfigured, publicVapidKey } from '../utils/push-client';
 import { logger } from '../utils/logger';
@@ -41,24 +39,8 @@ export function registerPushRoutes(app: Express): void {
       }
       const userAgent = (req.headers['user-agent'] as string | undefined)?.slice(0, 500) ?? null;
       // Upsert — same endpoint on the same browser reusing its subscription.
-      const existing = await db
-        .select()
-        .from(pushSubscriptions)
-        .where(eq(pushSubscriptions.endpoint, endpoint));
-      if (existing.length > 0) {
-        await db.update(pushSubscriptions)
-          .set({ userId, p256dh: keys.p256dh, auth: keys.auth, userAgent, lastUsedAt: new Date() })
-          .where(eq(pushSubscriptions.endpoint, endpoint));
-        return res.status(200).json({ ok: true, id: existing[0].id });
-      }
-      const [row] = await db.insert(pushSubscriptions).values({
-        userId,
-        endpoint,
-        p256dh: keys.p256dh,
-        auth: keys.auth,
-        userAgent,
-      }).returning({ id: pushSubscriptions.id });
-      res.status(201).json({ ok: true, id: row.id });
+      const saved = await notificationRepo.upsertPushSubscription({ userId, endpoint, p256dh: keys.p256dh, auth: keys.auth, userAgent });
+      res.status(saved.created ? 201 : 200).json({ ok: true, id: saved.id });
     } catch (err: any) {
       logger.error('push subscribe failed', { err: err?.message });
       res.status(500).json({ message: 'failed to subscribe' });
@@ -72,10 +54,7 @@ export function registerPushRoutes(app: Express): void {
       if (typeof endpoint !== 'string' || !endpoint) {
         return res.status(400).json({ message: 'endpoint required' });
       }
-      await db.delete(pushSubscriptions).where(and(
-        eq(pushSubscriptions.endpoint, endpoint),
-        eq(pushSubscriptions.userId, userId),
-      ));
+      await notificationRepo.deletePushSubscription(userId, endpoint);
       res.json({ ok: true });
     } catch (err: any) {
       logger.error('push unsubscribe failed', { err: err?.message });

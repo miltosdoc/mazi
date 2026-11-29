@@ -6,7 +6,7 @@
  */
 
 import { db } from '../db';
-import { pollNotifications, polls, pollOptions, votes, sortitionNotifications, type Poll } from '../../shared/schema';
+import { pollNotifications, polls, pollOptions, votes, sortitionNotifications, pushSubscriptions, type Poll } from '../../shared/schema';
 import { eq, and, desc, sql } from 'drizzle-orm';
 
 export interface NotificationListOptions {
@@ -127,4 +127,76 @@ export class NotificationRepository {
     };
   }
 
+  // ── Sortition notifications: the member's own inbox ──────────────────────
+  // Every method takes the member's id and scopes to it, so a route can never
+  // act on someone else's notification by passing an id.
+
+  async countUnreadSortitionNotifications(userId: number): Promise<number> {
+    const [row] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(sortitionNotifications)
+      .where(and(eq(sortitionNotifications.userId, userId), eq(sortitionNotifications.read, false)));
+    return row?.count ?? 0;
+  }
+
+  async markSortitionNotificationRead(notificationId: number, userId: number): Promise<'ok' | 'not_found' | 'forbidden'> {
+    const [existing] = await db
+      .select({ userId: sortitionNotifications.userId })
+      .from(sortitionNotifications)
+      .where(eq(sortitionNotifications.id, notificationId));
+    if (!existing) return 'not_found';
+    if (existing.userId !== userId) return 'forbidden';
+    await db
+      .update(sortitionNotifications)
+      .set({ read: true, readAt: new Date() })
+      .where(eq(sortitionNotifications.id, notificationId));
+    return 'ok';
+  }
+
+  async markAllSortitionNotificationsRead(userId: number): Promise<void> {
+    await db
+      .update(sortitionNotifications)
+      .set({ read: true, readAt: new Date() })
+      .where(and(eq(sortitionNotifications.userId, userId), eq(sortitionNotifications.read, false)));
+  }
+
+  /** Deletes one of the member's notifications; returns how many rows went (0 or 1). */
+  async deleteSortitionNotification(notificationId: number, userId: number): Promise<number> {
+    const removed = await db
+      .delete(sortitionNotifications)
+      .where(and(eq(sortitionNotifications.id, notificationId), eq(sortitionNotifications.userId, userId)))
+      .returning({ id: sortitionNotifications.id });
+    return removed.length;
+  }
+
+  /** Clears the member's notifications, or only the ones already read. */
+  async clearSortitionNotifications(userId: number, readOnly: boolean): Promise<number> {
+    const scope = readOnly
+      ? and(eq(sortitionNotifications.userId, userId), eq(sortitionNotifications.read, true))
+      : eq(sortitionNotifications.userId, userId);
+    const removed = await db
+      .delete(sortitionNotifications)
+      .where(scope)
+      .returning({ id: sortitionNotifications.id });
+    return removed.length;
+  }
+
+  // ── Web Push subscriptions ───────────────────────────────────────────────
+
+  /** Stores or refreshes a browser's subscription; `created` says which. */
+  async upsertPushSubscription(input: { userId: number; endpoint: string; p256dh: string; auth: string; userAgent: string | null }): Promise<{ id: number; created: boolean }> {
+    const existing = await db.select().from(pushSubscriptions).where(eq(pushSubscriptions.endpoint, input.endpoint));
+    if (existing.length > 0) {
+      await db.update(pushSubscriptions)
+        .set({ userId: input.userId, p256dh: input.p256dh, auth: input.auth, userAgent: input.userAgent, lastUsedAt: new Date() })
+        .where(eq(pushSubscriptions.endpoint, input.endpoint));
+      return { id: existing[0].id, created: false };
+    }
+    const [row] = await db.insert(pushSubscriptions).values(input).returning({ id: pushSubscriptions.id });
+    return { id: row.id, created: true };
+  }
+
+  async deletePushSubscription(userId: number, endpoint: string): Promise<void> {
+    await db.delete(pushSubscriptions).where(and(eq(pushSubscriptions.endpoint, endpoint), eq(pushSubscriptions.userId, userId)));
+  }
 }

@@ -20,9 +20,6 @@ import type { Express, Response } from 'express';
 import { discoveryRepo, communityRepo } from '../storage';
 import { isBookmarkKind, communityActivity } from '../storage/discovery';
 import { isThumbnailKey } from '../../shared/thumbnails';
-import { db } from '../db';
-import { communities } from '../../shared/schema';
-import { eq, sql } from 'drizzle-orm';
 import { requireAuth, requireConsent } from '../auth';
 import { canViewCommunityContentById } from '../utils/community-visibility';
 import { logger } from '../utils/logger';
@@ -300,11 +297,7 @@ export function registerDiscoveryRoutes(app: Express) {
           if (!USERNAME_RE.test(username)) {
             return res.status(400).json({ message: 'Handle must be 3-30 characters: a-z, 0-9, underscore' });
           }
-          const [taken] = await db
-            .select({ id: communities.id })
-            .from(communities)
-            .where(sql`lower(${communities.username}) = ${username} and ${communities.id} <> ${communityId}`);
-          if (taken) return res.status(409).json({ message: 'That handle is taken' });
+          if (await communityRepo.isHandleTaken(username, communityId)) return res.status(409).json({ message: 'That handle is taken' });
           updates.username = username;
         } else {
           updates.username = null;
@@ -315,11 +308,7 @@ export function registerDiscoveryRoutes(app: Express) {
         return res.status(400).json({ message: 'Nothing to update' });
       }
 
-      const [updated] = await db
-        .update(communities)
-        .set(updates)
-        .where(eq(communities.id, communityId))
-        .returning();
+      const updated = await communityRepo.updateCommunity(communityId, updates);
       res.json({ community: updated });
     } catch (error) {
       logger.error('[discovery] appearance update failed', { err: (error as any)?.message });
@@ -397,11 +386,7 @@ export function registerDiscoveryRoutes(app: Express) {
         const relative = path.posix.join(`c${communityId}`, filename);
 
         const previous = slot === 'avatar' ? community.avatarPath : community.coverPath;
-        const [updated] = await db
-          .update(communities)
-          .set(slot === 'avatar' ? { avatarPath: relative } : { coverPath: relative })
-          .where(eq(communities.id, communityId))
-          .returning();
+        const updated = await communityRepo.updateCommunity(communityId, slot === 'avatar' ? { avatarPath: relative } : { coverPath: relative });
 
         // Best effort: a leftover file costs disk, a failed delete must not
         // fail the upload the officer just made.
@@ -431,11 +416,7 @@ export function registerDiscoveryRoutes(app: Express) {
       }
 
       const previous = slot === 'avatar' ? community.avatarPath : community.coverPath;
-      const [updated] = await db
-        .update(communities)
-        .set(slot === 'avatar' ? { avatarPath: null } : { coverPath: null })
-        .where(eq(communities.id, communityId))
-        .returning();
+      const updated = await communityRepo.updateCommunity(communityId, slot === 'avatar' ? { avatarPath: null } : { coverPath: null });
       if (previous) unlink(path.join(MEDIA_ROOT, previous)).catch(() => {});
       res.json({ community: updated });
     } catch (error) {

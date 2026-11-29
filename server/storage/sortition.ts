@@ -5,7 +5,7 @@
  */
 
 import { db } from '../db';
-import { sortitionBodies, sortitionMembers, sortitionAttendance, type SortitionBody, type InsertSortitionBody, type SortitionMember, type SortitionAttendance } from '../../shared/schema';
+import { sortitionBodies, sortitionMembers, sortitionAttendance, communityMembers, type SortitionBody, type InsertSortitionBody, type SortitionMember, type SortitionAttendance } from '../../shared/schema';
 import { eq, and, desc, inArray } from 'drizzle-orm';
 
 export class SortitionRepository {
@@ -197,5 +197,25 @@ private async bodyIdsForProposal(proposalId: number): Promise<number[]> {
       confirmedPct: total > 0 ? confirmed / total : 0,
       rate: total > 0 ? confirmed / total : 0,
     };
+  }
+
+  /** One jury seat by its own id. */
+  async getSortitionMemberById(memberId: number): Promise<SortitionMember | undefined> {
+    const [member] = await db.select().from(sortitionMembers).where(eq(sortitionMembers.id, memberId));
+    return member || undefined;
+  }
+
+  /** Every sortition body in the communities this member belongs to, newest first. */
+  async getBodiesInMemberCommunities(userId: number): Promise<SortitionBody[]> {
+    const memberships = await db
+      .select({ communityId: communityMembers.communityId })
+      .from(communityMembers)
+      .where(eq(communityMembers.userId, userId));
+    if (memberships.length === 0) return [];
+    return db
+      .select()
+      .from(sortitionBodies)
+      .where(inArray(sortitionBodies.communityId, memberships.map((m) => m.communityId)))
+      .orderBy(desc(sortitionBodies.createdAt));
   }
 }

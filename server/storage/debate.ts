@@ -5,7 +5,7 @@
  */
 
 import { db } from '../db';
-import { debateArguments, type DebateArgument, type InsertDebateArgument } from '../../shared/schema';
+import { debateArguments, debateThreads, type DebateArgument, type InsertDebateArgument } from '../../shared/schema';
 import { eq, and, desc, sql } from 'drizzle-orm';
 
 export class DebateRepository {
@@ -45,4 +45,13 @@ async opposeDebateArgument(argumentId: number, userId: number): Promise<DebateAr
   return argument;
 }
 
+/** The proposal an argument or a thread belongs to, or undefined if there is none. */
+async getProposalIdOf(kind: 'argument' | 'thread', id: number): Promise<number | undefined> {
+  const table = kind === 'argument' ? debateArguments : debateThreads;
+  const [row] = await db
+    .select({ proposalId: table.proposalId })
+    .from(table)
+    .where(eq(table.id, id));
+  return row?.proposalId;
+}
 }

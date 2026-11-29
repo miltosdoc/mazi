@@ -8,10 +8,7 @@ import type { Express, Request, Response } from 'express';
 import { notificationRepo } from '../storage';
 import { parseNotificationListQuery } from '../storage/notifications';
 import { requireAuth } from '../auth';
-import { db } from '../db';
-import { eq, and, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { sortitionNotifications } from '@shared/schema';
 import { notificationBus, type NotificationEvent } from '../utils/notification-bus';
 import { reportRouteError } from '../utils/route-error';
 
@@ -85,11 +82,7 @@ export function registerNotificationsRoutes(app: Express): void {
   app.get("/api/sortition-notifications/unread-count", requireAuth, async (req: any, res) => {
     try {
       const userId = req.user!.id;
-      const [row] = await db
-        .select({ count: sql<number>`count(*)::int` })
-        .from(sortitionNotifications)
-        .where(and(eq(sortitionNotifications.userId, userId), eq(sortitionNotifications.read, false)));
-      res.json({ count: row?.count ?? 0 });
+      res.json({ count: await notificationRepo.countUnreadSortitionNotifications(userId) });
     } catch (error) {
       reportRouteError(req, error);
       res.status(500).json({ message: "Failed to fetch unread count" });
@@ -99,20 +92,13 @@ export function registerNotificationsRoutes(app: Express): void {
     try {
       const userId = req.user!.id;
       const notificationId = parseInt(req.params.id);
-      const [existing] = await db
-        .select({ userId: sortitionNotifications.userId })
-        .from(sortitionNotifications)
-        .where(eq(sortitionNotifications.id, notificationId));
-      if (!existing) {
+      const outcome = await notificationRepo.markSortitionNotificationRead(notificationId, userId);
+      if (outcome === 'not_found') {
         return res.status(404).json({ message: "Notification not found" });
       }
-      if (existing.userId !== userId) {
+      if (outcome === 'forbidden') {
         return res.status(403).json({ message: "Not authorized" });
       }
-      await db
-        .update(sortitionNotifications)
-        .set({ read: true, readAt: new Date() })
-        .where(eq(sortitionNotifications.id, notificationId));
       res.json({ success: true });
     } catch (error) {
       reportRouteError(req, error);
@@ -159,10 +145,7 @@ export function registerNotificationsRoutes(app: Express): void {
   app.post("/api/sortition-notifications/mark-all-read", requireAuth, async (req: any, res) => {
     try {
       const userId = req.user!.id;
-      await db
-        .update(sortitionNotifications)
-        .set({ read: true, readAt: new Date() })
-        .where(and(eq(sortitionNotifications.userId, userId), eq(sortitionNotifications.read, false)));
+      await notificationRepo.markAllSortitionNotificationsRead(userId);
       res.json({ success: true });
     } catch (error) {
       reportRouteError(req, error);
@@ -178,17 +161,11 @@ export function registerNotificationsRoutes(app: Express): void {
       if (!Number.isFinite(id)) {
         return res.status(400).json({ message: "Invalid notification id" });
       }
-      const removed = await db
-        .delete(sortitionNotifications)
-        .where(and(
-          eq(sortitionNotifications.id, id),
-          eq(sortitionNotifications.userId, req.user!.id),
-        ))
-        .returning({ id: sortitionNotifications.id });
-      if (removed.length === 0) {
+      const removed = await notificationRepo.deleteSortitionNotification(id, req.user!.id);
+      if (removed === 0) {
         return res.status(404).json({ message: "Notification not found" });
       }
-      res.json({ success: true, deleted: removed.length });
+      res.json({ success: true, deleted: removed });
     } catch (error) {
       reportRouteError(req, error);
       res.status(500).json({ message: "Failed to delete notification" });
@@ -201,14 +178,8 @@ export function registerNotificationsRoutes(app: Express): void {
     try {
       const userId = req.user!.id;
       const readOnly = req.query.readOnly === 'true';
-      const scope = readOnly
-        ? and(eq(sortitionNotifications.userId, userId), eq(sortitionNotifications.read, true))
-        : eq(sortitionNotifications.userId, userId);
-      const removed = await db
-        .delete(sortitionNotifications)
-        .where(scope)
-        .returning({ id: sortitionNotifications.id });
-      res.json({ success: true, deleted: removed.length });
+      const removed = await notificationRepo.clearSortitionNotifications(userId, readOnly);
+      res.json({ success: true, deleted: removed });
     } catch (error) {
       reportRouteError(req, error);
       res.status(500).json({ message: "Failed to clear notifications" });

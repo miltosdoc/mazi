@@ -59,6 +59,15 @@ export class CommunityRepository {
    * Update a community.
    * @returns The updated community.
    */
+  /** Whether another community already uses this handle (compared case-insensitively). */
+  async isHandleTaken(username: string, exceptCommunityId: number): Promise<boolean> {
+    const [taken] = await db
+      .select({ id: communities.id })
+      .from(communities)
+      .where(sql`lower(${communities.username}) = ${username} and ${communities.id} <> ${exceptCommunityId}`);
+    return Boolean(taken);
+  }
+
   async updateCommunity(id: number, updates: Partial<Community>): Promise<Community> {
     const [community] = await db
       .update(communities)
