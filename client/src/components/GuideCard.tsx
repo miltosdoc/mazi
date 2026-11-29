@@ -9,7 +9,7 @@ import { Link } from 'wouter';
 import { X, BarChart3, MessageSquarePlus, Vote, ArrowRight } from 'lucide-react';
 import { useTranslation } from '@/hooks/use-translation';
 
-const KEY = 'agorax-guide-dismissed-v1';
+const KEY = 'mazi-guide-dismissed-v1';
 
 export function GuideCard() {
   const { locale } = useTranslation();

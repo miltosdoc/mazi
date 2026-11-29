@@ -51,14 +51,14 @@ function StatLine({ icon, label, value }: { icon: React.ReactNode; label: string
 }
 
 /**
- * "Η Αγορά μου" — the right rail of the home feed.
+ * "Το Mazi μου" — the right rail of the home feed.
  *
- * Deliberately not another copy of the AgoraX feed: the middle column already
+ * Deliberately not another copy of the Mazi feed: the middle column already
  * is the feed, and a rail repeating it would be the same information twice.
  * This one answers the questions the feed cannot — which rooms am I in, and
  * what is about to happen in them.
  */
-export function MyAgoraRail() {
+export function MyMaziRail() {
   const { t, locale } = useTranslation();
   const { user } = useAuth();
 

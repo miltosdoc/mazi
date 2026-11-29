@@ -19,7 +19,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useTranslation } from '@/hooks/use-translation';
 import { useAuth } from '@/hooks/use-auth';
 
-const TOGGLE_KEY = 'agorax_feedback_widget';
+const TOGGLE_KEY = 'mazi_feedback_widget';
 
 export function isFeedbackWidgetEnabled(): boolean {
   try { return localStorage.getItem(TOGGLE_KEY) !== 'off'; } catch { return true; }
@@ -28,7 +28,7 @@ export function isFeedbackWidgetEnabled(): boolean {
 export function setFeedbackWidgetEnabled(on: boolean): void {
   try { localStorage.setItem(TOGGLE_KEY, on ? 'on' : 'off'); } catch { /* noop */ }
   // Let the mounted widget react immediately (e.g. toggled from Profile).
-  window.dispatchEvent(new Event('agorax-feedback-toggle'));
+  window.dispatchEvent(new Event('mazi-feedback-toggle'));
 }
 
 export function FeedbackWidget() {
@@ -43,8 +43,8 @@ export function FeedbackWidget() {
 
   useEffect(() => {
     const sync = () => setEnabled(isFeedbackWidgetEnabled());
-    window.addEventListener('agorax-feedback-toggle', sync);
-    return () => window.removeEventListener('agorax-feedback-toggle', sync);
+    window.addEventListener('mazi-feedback-toggle', sync);
+    return () => window.removeEventListener('mazi-feedback-toggle', sync);
   }, []);
 
   if (!user || !enabled) return null;
@@ -58,7 +58,7 @@ export function FeedbackWidget() {
       form.append('page', window.location.pathname + window.location.search);
       if (file) form.append('screenshot', file);
       // CSRF: mirror the cookie manually — FormData bypasses the api helper.
-      const csrf = document.cookie.split(';').map(s => s.trim()).find(s => s.startsWith('agorax_csrf='))?.split('=')[1];
+      const csrf = document.cookie.split(';').map(s => s.trim()).find(s => s.startsWith('mazi_csrf='))?.split('=')[1];
       const res = await fetch('/api/feedback', {
         method: 'POST',
         credentials: 'include',

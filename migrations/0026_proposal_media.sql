@@ -1,7 +1,7 @@
 -- Migration 0026: Proposal media (podcasts + video teasers)
 --
 -- User-uploaded MP3 podcasts and MP4 video teasers tied to a proposal.
--- AgoraX generates a Greek script from the proposal text + top arguments;
+-- Mazi generates a Greek script from the proposal text + top arguments;
 -- the user paste-creates the media externally (NotebookLM / similar) and
 -- uploads the result. Any community member can submit, but the proposal
 -- author curates: feature, hide, or delete. The featured entry surfaces

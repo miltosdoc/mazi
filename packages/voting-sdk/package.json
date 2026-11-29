@@ -1,11 +1,11 @@
 {
-  "name": "@agorax/voting",
+  "name": "@mazi/voting",
   "version": "0.0.0",
-  "description": "Verifiable, private voting SDK for AgoraX — the ElectionGuard 2.1 cryptographic protocol layer (ElGamal, ZK proofs, homomorphic tally, threshold decryption, public verifier).",
+  "description": "Verifiable, private voting SDK for Mazi — the ElectionGuard 2.1 cryptographic protocol layer (ElGamal, ZK proofs, homomorphic tally, threshold decryption, public verifier).",
   "private": true,
   "type": "module",
   "license": "CC-BY-NC-4.0",
-  "author": "The AgoraX Project contributors",
+  "author": "The Mazi Project contributors",
   "exports": {
     ".": "./src/index.ts"
   },

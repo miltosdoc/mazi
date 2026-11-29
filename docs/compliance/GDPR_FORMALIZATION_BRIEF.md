@@ -1,4 +1,4 @@
-# GDPR Formalization Brief — AgoraX (Closed Movement Instance)
+# GDPR Formalization Brief — Mazi (Closed Movement Instance)
 
 **Audience:** Hermes Agent
 **Owner:** Controller representative (platform operator)

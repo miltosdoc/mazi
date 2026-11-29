@@ -1,5 +1,5 @@
 """
-AgoraX Economy — Data Models
+Mazi Economy — Data Models
 
 Pure data classes defining the economic domain. No ORM dependency.
 Your persistence layer wraps these.

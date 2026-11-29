@@ -1,15 +1,15 @@
--- AgoraX Demo Data Seed
+-- Mazi Demo Data Seed
 -- Creates sample users, communities, and memberships for local review.
 -- Proposal/deliberation rows are intentionally not seeded: proposals should
 -- be created through the real product flow, not fake staged mockups.
 
 -- Demo Users
 INSERT INTO users (id, username, name, email, password) VALUES
-  (1, 'dimitris', 'Δημήτρης Παπαδόπουλος', 'dimitris@agorax.gr', '$2b$10$demo'),
-  (2, 'elena', 'Ελένα Παπαδοπούλου', 'elena@agorax.gr', '$2b$10$demo'),
-  (3, 'giorgos', 'Γιώργος Νικολάου', 'giorgos@agorax.gr', '$2b$10$demo'),
-  (4, 'maria', 'Μαρία Κωνσταντίνου', 'maria@agorax.gr', '$2b$10$demo'),
-  (5, 'kostas', 'Κώστας Αλεβίζος', 'kostas@agorax.gr', '$2b$10$demo')
+  (1, 'dimitris', 'Δημήτρης Παπαδόπουλος', 'dimitris@mazi.example', '$2b$10$demo'),
+  (2, 'elena', 'Ελένα Παπαδοπούλου', 'elena@mazi.example', '$2b$10$demo'),
+  (3, 'giorgos', 'Γιώργος Νικολάου', 'giorgos@mazi.example', '$2b$10$demo'),
+  (4, 'maria', 'Μαρία Κωνσταντίνου', 'maria@mazi.example', '$2b$10$demo'),
+  (5, 'kostas', 'Κώστας Αλεβίζος', 'kostas@mazi.example', '$2b$10$demo')
 ON CONFLICT DO NOTHING;
 
 -- Demo Communities

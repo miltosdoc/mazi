@@ -1,7 +1,7 @@
 """
-AgoraX Economy Service — FastAPI Application
+Mazi Economy Service — FastAPI Application
 
-Wraps the agorax_economy module with SQLAlchemy repositories,
+Wraps the mazi_economy module with SQLAlchemy repositories,
 API routes, and background jobs.
 
 Port: 8001 (ballot_service uses 8000)
@@ -10,7 +10,7 @@ Port: 8001 (ballot_service uses 8000)
 import sys
 import os
 
-# Ensure sibling agorax_economy module is importable
+# Ensure sibling mazi_economy module is importable
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from contextlib import asynccontextmanager
@@ -20,7 +20,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from config import settings
 from database import get_db, init_db
 from repositories import PointsRepo, TreasuryRepo, DeliberationRepo
-from agorax_economy import (
+from mazi_economy import (
     DEFAULT_CONFIG,
     EconomyEngine,
     PointsManager,
@@ -80,7 +80,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="AgoraX Economy Service",
+    title="Mazi Economy Service",
     description="Non-profit economic engine for democratic deliberation. "
                 "70% to citizens, 30% to operations, 0% profit.",
     version="0.1.0",

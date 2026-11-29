@@ -1,6 +1,6 @@
 /**
  * The opening scene: a scattered crowd gathers into the hemicycle, the
- * AgoraX mark, as the visitor scrolls. There is one dot per member of the
+ * Mazi mark, as the visitor scrolls. There is one dot per member of the
  * platform, counted live, so the hemicycle is the real membership. The
  * section is pinned for half a screen of scroll so the gathering completes in
  * view; under reduced motion the crowd is already seated.

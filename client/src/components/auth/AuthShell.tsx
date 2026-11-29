@@ -4,7 +4,7 @@
  *
  * Two things it has to do.
  *
- * First, look like AgoraX. These pages are reached by clicking a link in an
+ * First, look like Mazi. These pages are reached by clicking a link in an
  * email, usually in a browser with no session — the exact situation where a
  * careful person asks "is this really them?". A bare white card answers that
  * question badly. The masthead, the wordmark, the Beta badge and the type are
@@ -21,7 +21,7 @@ import type { ReactNode } from 'react';
 import { LanguageSwitcher } from '@/components/ui/language-switcher';
 import { useTranslation } from '@/hooks/use-translation';
 import { EYEBROW } from './auth-styles';
-import { AgoraLogo } from '@/components/brand/AgoraLogo';
+import { MaziLogo } from '@/components/brand/MaziLogo';
 
 interface AuthShellProps {
   title: string;
@@ -38,7 +38,7 @@ export function AuthShell({ title, subtitle, children }: AuthShellProps) {
       <header className="border-b border-line bg-paper">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
           <a href="/" className="flex items-center gap-2" aria-label={t('brand.name')}>
-            <AgoraLogo className="h-9 w-auto" />
+            <MaziLogo className="h-9 w-auto" />
             <span
               className="rounded-sm border border-kyanos/40 bg-kyanos-wash px-1 py-0.5 font-sans text-[10px] font-semibold uppercase leading-none tracking-[0.12em] text-kyanos"
               data-testid="badge-beta"

@@ -516,14 +516,14 @@ export function registerLivekitRoutes(app: Express): void {
         icsAllowed = await isSortitionMember(room.sortitionBodyId, req.user.id);
       }
       if (!icsAllowed) return res.status(403).send('members only');
-      const host = req.get('host') ?? 'agorax';
+      const host = req.get('host') ?? 'mazi';
       const proto = (req.headers['x-forwarded-proto'] as string | undefined) || req.protocol;
       const landingUrl = room.kind === 'sortition' && room.sortitionBodyId
         ? `${proto}://${host}/sortition/body/${room.sortitionBodyId}`
         : `${proto}://${host}/conference/${room.id}`;
       const start = room.scheduledAt ?? room.createdAt;
       const ics = buildIcs({
-        uid: `agorax-room-${room.id}@${host}`,
+        uid: `mazi-room-${room.id}@${host}`,
         title: room.title,
         // The organiser's own agenda if they wrote one — that's what people
         // want in the calendar entry — otherwise the generic label.
@@ -536,7 +536,7 @@ export function registerLivekitRoutes(app: Express): void {
         durationMinutes: 60,
       });
       res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
-      res.setHeader('Content-Disposition', `attachment; filename="agorax-room-${room.id}.ics"`);
+      res.setHeader('Content-Disposition', `attachment; filename="mazi-room-${room.id}.ics"`);
       res.send(ics);
     } catch (err: any) {
       logger.error('ics generation failed', { err: err?.message });

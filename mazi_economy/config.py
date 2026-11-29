@@ -1,5 +1,5 @@
 """
-AgoraX Economy — Configuration
+Mazi Economy — Configuration
 
 All tunable economic parameters. Enforces the non-profit constraint
 at initialization. Constitutional — not a suggestion.
@@ -23,7 +23,7 @@ class Phase(enum.Enum):
 @dataclass(frozen=True)
 class EconomyConfig:
     """
-    Economic parameters for the AgoraX platform.
+    Economic parameters for the Mazi platform.
 
     The non-profit constraint is enforced: profit_share must be 0.00
     and citizen_share + operations_share must equal 1.0.

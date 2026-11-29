@@ -38,7 +38,7 @@
 
 **Status:** ✅ CLOSED for new requests (2026-10-29). Lines written before then are still in the rotated nginx logs until they are deleted.
 
-**Done 2026-10-29:** `/etc/nginx/sites-available/agorax` (copy in `docs/compliance/nginx_agorax.conf`) proxies the anonymous paths through a location with `access_log off` and `error_log /dev/null emerg`: `/api/proposals/:id/{blind-key,blind-sign,anonymous-vote,verify-receipt,receipt-inclusion}`, `/api/panel/{enroll/key,enroll/sign,register,me,profile}`, `/api/surveys/:id/{instrument,respond}`. Checked with live requests: those paths returned the application's responses and were not logged; other paths were. journald for `agorax.service` over the last 30 days has no vote or panel lines.
+**Done 2026-10-29:** `/etc/nginx/sites-available/mazi` (copy in `docs/compliance/nginx_mazi.conf`) proxies the anonymous paths through a location with `access_log off` and `error_log /dev/null emerg`: `/api/proposals/:id/{blind-key,blind-sign,anonymous-vote,verify-receipt,receipt-inclusion}`, `/api/panel/{enroll/key,enroll/sign,register,me,profile}`, `/api/surveys/:id/{instrument,respond}`. Checked with live requests: those paths returned the application's responses and were not logged; other paths were. journald for `mazi.service` over the last 30 days has no vote or panel lines.
 
 **Earlier state (2026-05-31):**
 - `docs/compliance/DEPLOYMENT_HARDENING.md` — nginx/caddy configuration for vote endpoint exclusion
@@ -59,11 +59,11 @@
 **Evidence:** `docs/compliance/B3_VERIFICATION.md` — full REVOKE/GRANT statements + permission-denied output.
 
 **What was done:**
-- Created dedicated DB role `agorax_vote` for the anonymous vote path
+- Created dedicated DB role `mazi_vote` for the anonymous vote path
 - REVOKE all access on identity tables (users, blind_sig_issuance, account_activity, etc.)
 - GRANT only vote-side tables (proposal_votes, proposals read-only, blind_sig_keys read-only)
-- Vote path uses separate connection (`VOTE_DATABASE_URL`) under `agorax_vote` role
-- Verified: `SELECT * FROM blind_sig_issuance` as agorax_vote → **permission denied**
+- Vote path uses separate connection (`VOTE_DATABASE_URL`) under `mazi_vote` role
+- Verified: `SELECT * FROM blind_sig_issuance` as mazi_vote → **permission denied**
 
 **What protects us:** PostgreSQL itself refuses the read. No single DB vantage point can see both identity and vote. The blind signature protects stored data; the DB grants protect against runtime observation by a rogue admin or compromised process.
 
@@ -172,7 +172,7 @@
 - Database + logs + IP: NO — no IP logging on vote endpoints; `account_activity` only logs login/registration with 90-day TTL
 - Reverse proxy logs: NO for requests since 2026-10-29 (B2); older rotated nginx logs still hold vote-path lines until deleted
 - Full DB breach: NO — blind signatures break cryptographic linkage; operator cannot reconstruct vote↔identity
-- Runtime observation: NO — vote path runs under `agorax_vote` DB role; PostgreSQL refuses cross-table reads (B3 grant-enforced)
+- Runtime observation: NO — vote path runs under `mazi_vote` DB role; PostgreSQL refuses cross-table reads (B3 grant-enforced)
 
 **Qualification (B2 — logs):** Reverse proxy access logs not yet verified against production. App-level exclusion verified in code. Nginx config documented; script ready to run. Until run, the answer is "NO, provided reverse proxy is configured."
 
@@ -181,7 +181,7 @@
 **The system is constructively incapable of answering the question from stored data or runtime observation.** The acceptance test passes with one qualification:
 1. Cryptographic unlinkability enforced by RFC 9474 library (`@cloudflare/blindrsa-ts` v0.4.4) — vetted, reviewed, authored by RFC co-authors
 2. Metadata side channels closed in code (logging, cookies, timing)
-3. No single DB vantage point sees both identity and vote (B3 grant-enforced — `agorax_vote` role cannot read identity tables)
+3. No single DB vantage point sees both identity and vote (B3 grant-enforced — `mazi_vote` role cannot read identity tables)
 4. Network/log exclusion documented with verification script — **not yet run against production** (B2 OPEN)
 
 ---
@@ -190,7 +190,7 @@
 
 - [x] B1: Crypto replaced with vetted library (`@cloudflare/blindrsa-ts` v0.4.4, RFC 9474)
 - [x] B2: Log exclusion applied and verified against production (2026-10-29); historical lines pending deletion
-- [x] B3: DB-grant enforcement (agorax_vote role, REVOKE on identity tables, verified)
+- [x] B3: DB-grant enforcement (mazi_vote role, REVOKE on identity tables, verified)
 - [x] V1: Deprecated paths gated with hard error (501)
 - [x] V2: Time decoupling verified (90–180 seconds)
 - [x] V3: Token secret lifecycle verified (r and m never touch server)

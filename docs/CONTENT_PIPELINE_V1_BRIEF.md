@@ -1,8 +1,8 @@
-# AgoraX Content Pipeline — v1 Integration Brief
+# Mazi Content Pipeline — v1 Integration Brief
 
-You are integrating an automated content-generation pipeline into AgoraX. It produces a short
+You are integrating an automated content-generation pipeline into Mazi. It produces a short
 podcast + short video for each of three episodes in a proposal's lifecycle, and publishes them
-to AgoraX's social channels. Read this entire brief before doing anything.
+to Mazi's social channels. Read this entire brief before doing anything.
 
 ## CRITICAL: Phase 0 — Discover, do not assume (NO CODE YET)
 
@@ -122,11 +122,11 @@ no source_ref is a bug, not a stylistic choice. Shape:
   Content = result + tally + a prominent reference to the public verification URL. This is a
   TEMPLATE, not LLM generation — fill real numbers into fixed bilingual copy. Zero editorial.
   Approval gate: none. The video MUST display the real tally and the verify link, because
-  AgoraX's whole premise is "anyone can re-verify the count" — the content layer inherits that.
+  Mazi's whole premise is "anyone can re-verify the count" — the content layer inherits that.
 
 ### Render stages (abstract both behind interfaces — these vendors will change)
 
-- `TTSProvider` → first impl: **OpenAI TTS (v1/v2)**. AgoraX is a democracy platform — its core
+- `TTSProvider` → first impl: **OpenAI TTS (v1/v2)**. Mazi is a democracy platform — its core
   content is political/civic discourse. ElevenLabs, Gemini, and many commercial providers BLOCK
   political content by default. OpenAI TTS allows civic/political speech (prohibits hate speech/
   violence, not deliberation). Greek quality is good. Multi-speaker via separate calls + ffmpeg

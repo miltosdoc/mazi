@@ -439,7 +439,7 @@ export function CommunityRoomsSection({ communityId, viewerIsAdmin, viewerIsMemb
               )}
               <a
                 href={`/api/livekit/rooms/${room.id}/ics`}
-                download={`agorax-room-${room.id}.ics`}
+                download={`mazi-room-${room.id}.ics`}
                 className="inline-flex items-center p-2 rounded-md hover:bg-muted"
                 title={t('livekit.addToCalendar')}
               >

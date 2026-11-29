@@ -1,6 +1,6 @@
 # Record of Processing Activities (ROPA)
 
-**Article 30 GDPR.** Single table for the closed AgoraX instance.
+**Article 30 GDPR.** Single table for the closed Mazi instance.
 
 | Field | Value |
 |---|---|

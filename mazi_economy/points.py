@@ -1,5 +1,5 @@
 """
-AgoraX Economy — Points Manager
+Mazi Economy — Points Manager
 
 Converts deliberation participation into Democracy Points
 (ο μισθός εκκλησιαστικός). Handles accrual, conversion rates, and redemption.

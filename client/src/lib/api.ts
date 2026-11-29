@@ -1,5 +1,5 @@
 /**
- * API client helper for AgoraX frontend.
+ * API client helper for Mazi frontend.
  *
  * Wraps fetch with automatic error handling, JSON parsing,
  * and credential forwarding for session-based auth.
@@ -53,7 +53,7 @@ interface ApiResponse<T> {
 // Server enforces X-CSRF-Token on all state-changing /api/* requests. The
 // token lives in a non-HttpOnly cookie set by GET /api/csrf (or any GET that
 // touches the middleware). We bootstrap on first non-GET and echo every call.
-const CSRF_COOKIE = 'agorax_csrf';
+const CSRF_COOKIE = 'mazi_csrf';
 let csrfBootstrap: Promise<void> | null = null;
 
 function readCookie(name: string): string | undefined {

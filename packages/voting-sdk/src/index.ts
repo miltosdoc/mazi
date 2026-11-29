@@ -1,5 +1,5 @@
 /**
- * `@agorax/voting` — verifiable, private voting SDK.
+ * `@mazi/voting` — verifiable, private voting SDK.
  *
  * Public API surface.
  *  - Phase 0: the ElectionGuard 2.1 group.
@@ -8,9 +8,9 @@
  *
  * Still to come: ballots + homomorphic tally (Phase 2), threshold key
  * ceremony + decryption (Phase 3), the public verifier (Phase 4), and the
- * AgoraX integration (Phase 5+).
+ * Mazi integration (Phase 5+).
  *
- * See `docs/VERIFIABLE_VOTING_SDK_PLAN.md` in the AgoraX repo.
+ * See `docs/VERIFIABLE_VOTING_SDK_PLAN.md` in the Mazi repo.
  *
  * NOT FOR BINDING ELECTIONS until an independent cryptographer review has
  * been completed (see the privacy checklist in the plan).
@@ -96,7 +96,7 @@ export type { DisjunctiveProof } from './proofs/disjunctive.ts';
 
 // --- Phase 2: manifest, ballots, tally, decryption ------------------------
 export {
-  agoraxRatificationManifest,
+  maziRatificationManifest,
   assertValidManifest,
 } from './manifest.ts';
 export type {

@@ -13,8 +13,8 @@ We take security seriously. If you discover a security vulnerability, please rep
 
 ### How to Report
 
-1. **Report privately**: Use [GitHub Security Advisories](https://github.com/miltosdoc/agorax-platform/security/advisories/new)
-2. **Subject**: `[AgoraX Security] Brief description`
+1. **Report privately**: Use [GitHub Security Advisories](https://github.com/miltosdoc/mazi/security/advisories/new)
+2. **Subject**: `[Mazi Security] Brief description`
 3. **Include**:
    - Description of the vulnerability
    - Steps to reproduce
@@ -53,7 +53,7 @@ We recognize security researchers who report vulnerabilities responsibly. Your n
 
 ### Security Features
 
-AgoraX implements several security measures:
+Mazi implements several security measures:
 
 - **CSPRNG-backed sortition** with rejection sampling
 - **Rate limiting** on all API endpoints
@@ -71,6 +71,6 @@ A comprehensive security audit checklist is available in `docs/SECURITY_AUDIT.md
 ### Contact
 
 For security-related inquiries, contact:
-- **GitHub Security Advisories**: [Report a vulnerability](https://github.com/miltosdoc/agorax-platform/security/advisories/new)
+- **GitHub Security Advisories**: [Report a vulnerability](https://github.com/miltosdoc/mazi/security/advisories/new)
 
-Thank you for helping keep AgoraX secure! 🔒
+Thank you for helping keep Mazi secure! 🔒

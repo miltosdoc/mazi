@@ -329,7 +329,7 @@ describe('juror email', () => {
     subjectLine: 'Πεζόδρομος <στην> πλατεία',
     communityName: 'Γειτονιά',
     responseHours: 72,
-    actionUrl: 'https://agoraxdemocracy.com/proposals/7/sortition',
+    actionUrl: 'https://mazi.example/proposals/7/sortition',
   };
 
   it('tells a jury what it writes, by when, and what happens otherwise', () => {

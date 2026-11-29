@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This document consolidates all research and architectural decisions for implementing Phase 2 of the AgoraX platform: extending the storage interface and API routes to support deliberation features (communities, proposals, sortition, amendments, debate) while establishing the identity, coercion-resistance, and cryptographic-tallying foundations required for a legitimate direct-democracy platform operating at Greek national scale.
+This document consolidates all research and architectural decisions for implementing Phase 2 of the Mazi platform: extending the storage interface and API routes to support deliberation features (communities, proposals, sortition, amendments, debate) while establishing the identity, coercion-resistance, and cryptographic-tallying foundations required for a legitimate direct-democracy platform operating at Greek national scale.
 
 This revision incorporates critical architectural decisions made during review:
 
@@ -18,7 +18,7 @@ This revision incorporates critical architectural decisions made during review:
 
 ---
 
-## 1. Current AgoraX Architecture
+## 1. Current Mazi Architecture
 
 ### Storage Layer Pattern (`server/storage.ts`)
 
@@ -75,7 +75,7 @@ The platform must prevent any single database from linking a real citizen to the
                      │ (one-time verification + periodic re-auth)
                      ▼
 ┌────────────────────────────────────────────────────────┐
-│  LAYER 2: AgoraX Identity Service (Isolated)           │
+│  LAYER 2: Mazi Identity Service (Isolated)           │
 │  Stores:   citizen_id ↔ pseudonymous_id mapping        │
 │  Issues:   eligibility tokens per community            │
 │  Access:   tightly restricted, audited, separate DB    │
@@ -83,7 +83,7 @@ The platform must prevent any single database from linking a real citizen to the
                      │ (eligibility tokens only, no PII)
                      ▼
 ┌────────────────────────────────────────────────────────┐
-│  LAYER 3: AgoraX Deliberation Platform                 │
+│  LAYER 3: Mazi Deliberation Platform                 │
 │  Stores:   pseudonymous_id + all activity              │
 │  Never sees: real names, gov.gr IDs, addresses         │
 └────────────────────────────────────────────────────────┘
@@ -281,7 +281,7 @@ Return JSON matching the ProposalStructure schema.
 
 ### Political Role: Advisory, Not Juridical
 
-Sortition panels in AgoraX are **recommenders**, not deciders. This must be enforced architecturally:
+Sortition panels in Mazi are **recommenders**, not deciders. This must be enforced architecturally:
 
 - Panel output is stored as a `sortition_recommendation` object
 - State transitions are **never** triggered directly by panel output
@@ -415,7 +415,7 @@ Tallying uses only the `votes` table (latest per voter). The `vote_history` tabl
 
 #### Level 3: In-Person Override
 
-**Not implemented.** AgoraX does not have physical polling infrastructure. Users relying on extreme coercion resistance (e.g., journalists, dissidents) are directed to traditional paper ballots for legally-binding state elections.
+**Not implemented.** Mazi does not have physical polling infrastructure. Users relying on extreme coercion resistance (e.g., journalists, dissidents) are directed to traditional paper ballots for legally-binding state elections.
 
 #### Level 4: Cryptographic Receipt-Freeness (Helios Integration)
 
@@ -509,18 +509,18 @@ Helios is a mature Django application with extensive cryptography. Three integra
 | Run Helios as a separate service | Clean separation, proven code | Two-service complexity, data sync | **Accepted for Phase 3** |
 | Use existing JS libraries (helios-js) | Partial solution | Incomplete, not production-grade | **Rejected** |
 
-**Decision:** Run Helios as a **federated tallying service**. AgoraX handles proposals, deliberation, and vote collection (encrypted ciphertexts). When voting closes, encrypted ballots are submitted to the Helios service, which performs homomorphic tallying and publishes the result with proofs.
+**Decision:** Run Helios as a **federated tallying service**. Mazi handles proposals, deliberation, and vote collection (encrypted ciphertexts). When voting closes, encrypted ballots are submitted to the Helios service, which performs homomorphic tallying and publishes the result with proofs.
 
 ### Trustee Architecture
 
 Helios's security depends on **distributed trustees** holding key shares. For a Greek democracy platform, trustees must be independent and credible:
 
-- **Not all AgoraX employees.** A platform-internal trustee set provides mathematical verifiability but zero political legitimacy.
+- **Not all Mazi employees.** A platform-internal trustee set provides mathematical verifiability but zero political legitimacy.
 - **Proposed trustee composition (for national-scale votes):**
   - 2 university cryptography departments (e.g., NTUA, University of Athens)
   - 2 civil society organizations (e.g., Vouliwatch, Homo Digitalis)
   - 1 international observer (e.g., OSCE/ODIHR cryptographer)
-  - 1 AgoraX platform trustee (for operational continuity)
+  - 1 Mazi platform trustee (for operational continuity)
   - Threshold: 5 of 7 required to decrypt tally
 
 - **For community-scale votes:** simpler trustee sets (3 trustees, 2-of-3 threshold) drawn from community members
@@ -549,7 +549,7 @@ Phase 2 implements `DatabaseTallyBackend` with encrypted storage and audit logs.
 
 ### Rejecting Binary For/Against
 
-Real deliberation is not binary. Loomio's consensus model (Agree / Abstain / Disagree / Block) works better than simple for/against. AgoraX adopts a nuanced debate model:
+Real deliberation is not binary. Loomio's consensus model (Agree / Abstain / Disagree / Block) works better than simple for/against. Mazi adopts a nuanced debate model:
 
 ### Argument Model
 
@@ -963,4 +963,4 @@ Before Phase 2 implementation begins, the project must formally decide:
 - **NIST Randomness Beacon** — https://beacon.nist.gov/
 - **IRMA / Idemix** — Anonymous credential systems
 - **OSCE/ODIHR** — International election observation standards
-- **AgoraX codebase** — `~/.hermes/agorax-build/`
+- **Mazi codebase** — `~/.hermes/mazi-build/`

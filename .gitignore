@@ -34,5 +34,5 @@ feedback/
 downloads/*.apk
 
 # Design source bundles (Drive exports) — kept out of the repo; 30MB of PSD/PNG
-AGORA 2026-*.zip
-AGORA2026new design/
+MAZI 2026-*.zip
+MAZI2026new design/

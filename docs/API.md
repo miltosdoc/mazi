@@ -1,4 +1,4 @@
-# AgoraX API Documentation
+# Mazi API Documentation
 
 ## Architecture Overview
 

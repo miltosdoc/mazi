@@ -7,7 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "@/hooks/use-translation";
 
 // Shared with use-notification-stream — keep the channel id in sync.
-const ANDROID_CHANNEL_ID = 'agorax-default-high';
+const ANDROID_CHANNEL_ID = 'mazi-default-high';
 // Header instances come and go during SPA navigation. The app session outlives
 // those instances, and logout reloads the document, clearing this set.
 const recoveredNativeViewers = new Set<number>();

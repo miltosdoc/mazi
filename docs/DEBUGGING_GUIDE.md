@@ -1,6 +1,6 @@
-# AgoraX Debugging Guide
+# Mazi Debugging Guide
 
-A practical guide for debugging the AgoraX participatory democracy platform. Covers common failure modes, diagnostic commands, and recovery procedures.
+A practical guide for debugging the Mazi participatory democracy platform. Covers common failure modes, diagnostic commands, and recovery procedures.
 
 ## Table of Contents
 
@@ -24,7 +24,7 @@ A practical guide for debugging the AgoraX participatory democracy platform. Cov
 ### Run the full stack locally
 
 ```bash
-cd ~/projects/agorax
+cd ~/projects/mazi
 docker compose up -d          # PostgreSQL + Redis
 npm run dev                    # Vite dev server (port 5173) + Express API (port 3001)
 ```
@@ -118,7 +118,7 @@ PORT=3001
 
 **Fix:** Verify manually:
 ```sql
-psql -d agorax -c "SELECT * FROM information_schema.columns WHERE table_name = 'your_table';"
+psql -d mazi -c "SELECT * FROM information_schema.columns WHERE table_name = 'your_table';"
 ```
 
 ### Vite externalizes Node built-ins
@@ -146,7 +146,7 @@ psql -d agorax -c "SELECT * FROM information_schema.columns WHERE table_name = '
 ### Connect to PostgreSQL
 
 ```bash
-docker compose exec postgres psql -U postgres -d agorax
+docker compose exec postgres psql -U postgres -d mazi
 ```
 
 ### Check proposal states
@@ -176,7 +176,7 @@ ORDER BY created_at DESC LIMIT 10;
 ```bash
 docker compose down -v
 docker compose up -d
-psql -U postgres -d agorax -f seed_demo.sql
+psql -U postgres -d mazi -f seed_demo.sql
 ```
 
 ### Fix sequence out-of-sync
@@ -278,7 +278,7 @@ du -sh mobile/www/
 
 ```bash
 # Check notification channel is created
-adb shell dumpsys notification | grep -A5 "AgoraX"
+adb shell dumpsys notification | grep -A5 "Mazi"
 
 # Check permission granted
 adb shell appops get <package> USE_FULL_SCREEN_INTENT
@@ -320,7 +320,7 @@ The `blind-sig.test.ts` file includes RFC 9474 test vectors. If these fail, the 
 ps aux | grep sortition
 
 # Check job queue
-psql -d agorax -c "SELECT * FROM job_queue WHERE type = 'sortition_timeout' LIMIT 5;"
+psql -d mazi -c "SELECT * FROM job_queue WHERE type = 'sortition_timeout' LIMIT 5;"
 ```
 
 ### Verify lottery body selection
@@ -442,7 +442,7 @@ grep -i "error\|exception" ~/.hermes/logs/errors.log | tail -20
 ### Database corruption
 
 1. Stop all services: `docker compose down`
-2. Restore from backup: `pg_restore -d agorax backup.dump`
+2. Restore from backup: `pg_restore -d mazi backup.dump`
 3. Restart: `docker compose up -d`
 
 ### LLM endpoint down

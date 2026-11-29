@@ -23,12 +23,12 @@
             </intent-filter>
 
             <!-- Deep link back into the app after browser-based Google OAuth:
-                 the server callback redirects to agorax://auth?code=… -->
+                 the server callback redirects to mazi://auth?code=… -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="agorax" android:host="auth" />
+                <data android:scheme="mazi" android:host="auth" />
             </intent-filter>
 
         </activity>

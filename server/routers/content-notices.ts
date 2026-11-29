@@ -62,7 +62,7 @@ export function registerContentNoticeRoutes(app: Express, dependencies: Dependen
   app.post('/api/content-notices', submissionLimiter, async (req, res) => {
     const parsed = contentNoticeSubmissionSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ message: 'Check the notice fields', errors: parsed.error.flatten().fieldErrors });
-    const contentUrl = normalizeContentNoticeUrl(parsed.data.contentUrl, process.env.APP_PUBLIC_URL || 'https://agoraxdemocracy.com');
+    const contentUrl = normalizeContentNoticeUrl(parsed.data.contentUrl, process.env.APP_PUBLIC_URL || 'https://mazi.example');
     if (!contentUrl) return res.status(400).json({ message: 'Use a URL belonging to this platform' });
     try {
       const receipt = await repository.create({ ...parsed.data, contentUrl });

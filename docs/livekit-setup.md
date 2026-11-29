@@ -1,6 +1,6 @@
 # LiveKit conference rooms — operator guide
 
-AgoraX gets two flavours of real-time room via a self-hosted LiveKit SFU:
+Mazi gets two flavours of real-time room via a self-hosted LiveKit SFU:
 
 * **Community conferences** — open to every member; only community admins/founders can schedule. Mounted on `/communities/:id` under the "Συναντήσεις" / "Community conferences" tab.
 * **Sortition deliberation rooms** — private to the 20 (or however many) members of a sortition body. Mounted on `/sortition/body/:bodyId`.

@@ -3,7 +3,7 @@
  *
  * A manifest is a list of contests; each contest is a list of named
  * selections and a `selectionLimit` — how many selections a valid ballot
- * must choose. For an AgoraX binding ratification vote there is one contest
+ * must choose. For an Mazi binding ratification vote there is one contest
  * with selections `yes` / `no` / `abstain` and a limit of 1 (choose exactly
  * one). The manifest is public and is bound into every proof.
  */
@@ -33,10 +33,10 @@ export interface ElectionManifest {
 }
 
 /**
- * The manifest for an AgoraX ratification vote: a single yes/no/abstain
+ * The manifest for an Mazi ratification vote: a single yes/no/abstain
  * contest where the voter chooses exactly one option.
  */
-export function agoraxRatificationManifest(
+export function maziRatificationManifest(
   electionId: string,
 ): ElectionManifest {
   return {

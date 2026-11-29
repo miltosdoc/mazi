@@ -20,7 +20,7 @@ import {
   Settings, HelpCircle, PlusCircle, Plus, Search,
 } from "lucide-react";
 import { useTranslation } from "@/hooks/use-translation";
-import { AgoraLogo } from "@/components/brand/AgoraLogo";
+import { MaziLogo } from "@/components/brand/MaziLogo";
 import { LanguageSwitcher } from "@/components/ui/language-switcher";
 import { ThemeSwitcher } from "@/components/ui/theme-switcher";
 
@@ -45,8 +45,8 @@ export default function Header({ compact = false }: { compact?: boolean } = {}) 
   const [feedbackOn, setFeedbackOn] = useState(isFeedbackWidgetEnabled);
   useEffect(() => {
     const sync = () => setFeedbackOn(isFeedbackWidgetEnabled());
-    window.addEventListener('agorax-feedback-toggle', sync);
-    return () => window.removeEventListener('agorax-feedback-toggle', sync);
+    window.addEventListener('mazi-feedback-toggle', sync);
+    return () => window.removeEventListener('mazi-feedback-toggle', sync);
   }, []);
   const { toast } = useToast();
 
@@ -105,7 +105,7 @@ export default function Header({ compact = false }: { compact?: boolean } = {}) 
           data-testid="logo-link"
         >
           <span className="relative flex-shrink-0">
-            <AgoraLogo title={t('brand.name')} className="h-6 w-auto min-[380px]:h-7 sm:h-8" />
+            <MaziLogo title={t('brand.name')} className="h-6 w-auto min-[380px]:h-7 sm:h-8" />
             {/* The platform is not finished and should never pretend to be:
                 votes are advisory (Terms §7) and the rules still move. It
                 hangs under the letters, where the full logo has its tagline. */}

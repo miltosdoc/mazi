@@ -73,7 +73,7 @@ declare global {
 // the notification pops as a banner or just lands silently in the tray.
 // Capacitor's auto-created default channel uses importance 4 (Default —
 // no pop-up), so we make and use our own at importance 5 (High).
-const ANDROID_CHANNEL_ID = 'agorax-default-high';
+const ANDROID_CHANNEL_ID = 'mazi-default-high';
 let channelEnsured = false;
 
 async function ensureAndroidChannel(): Promise<void> {

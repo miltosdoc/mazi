@@ -25,12 +25,12 @@ map $request_uri $log_vote_endpoint {
 }
 
 # Conditional access log
-access_log /var/log/nginx/agorax_access.log main if=$log_vote_endpoint;
+access_log /var/log/nginx/mazi_access.log main if=$log_vote_endpoint;
 
 # Or use a separate log format that omits vote endpoints
-access_log /var/log/nginx/agorax_access.log main;
-access_log /var/log/nginx/agorax_vote.log main if=$log_vote_endpoint;
-# Then ensure agorax_vote.log is not retained (rotate/delete immediately)
+access_log /var/log/nginx/mazi_access.log main;
+access_log /var/log/nginx/mazi_vote.log main if=$log_vote_endpoint;
+# Then ensure mazi_vote.log is not retained (rotate/delete immediately)
 ```
 
 ### Caddy Configuration

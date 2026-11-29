@@ -1,6 +1,6 @@
 # Internal Policies — Access, Retention, Breach, Erasure
 
-**Audience:** platform staff with access to the AgoraX systems.
+**Audience:** platform staff with access to the Mazi systems.
 **Version:** 2026-05-25
 **Status:** Draft for controller review and sign-off.
 **Inputs:** [DPIA.md](DPIA.md), [ROPA.md](ROPA.md), audits [01](01_VOTE_LINKAGE_AUDIT.md), [02](02_DATA_MINIMIZATION_AUDIT.md), [03](03_OPERATIONAL_AUDITS.md).

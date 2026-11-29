@@ -3,7 +3,7 @@
  *
  * The confirmation is deliberately the same whatever happened on the server:
  * account or no account, rate-limited or not, mail accepted or refused. This
- * page must never become a way to find out whether an address has an AgoraX
+ * page must never become a way to find out whether an address has an Mazi
  * account — on a political platform that is worth more than the password it
  * would unlock.
  *

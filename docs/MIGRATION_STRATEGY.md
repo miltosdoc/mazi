@@ -2,7 +2,7 @@
 
 ## Overview
 
-AgoraX uses Drizzle ORM with PostgreSQL. Migrations are managed via `drizzle-kit` with the following workflow:
+Mazi uses Drizzle ORM with PostgreSQL. Migrations are managed via `drizzle-kit` with the following workflow:
 
 ## Migration Workflow
 
@@ -47,16 +47,16 @@ AgoraX uses Drizzle ORM with PostgreSQL. Migrations are managed via `drizzle-kit
 
 ```bash
 # Generate new migration
-DATABASE_URL=postgresql://user:pass@localhost:5432/agorax npx drizzle-kit generate
+DATABASE_URL=postgresql://user:pass@localhost:5432/mazi npx drizzle-kit generate
 
 # Apply migrations
-DATABASE_URL=postgresql://user:pass@localhost:5432/agorax npx drizzle-kit push
+DATABASE_URL=postgresql://user:pass@localhost:5432/mazi npx drizzle-kit push
 
 # Create migration SQL file
-DATABASE_URL=postgresql://user:pass@localhost:5432/agorax npx drizzle-kit up
+DATABASE_URL=postgresql://user:pass@localhost:5432/mazi npx drizzle-kit up
 
 # Drop all tables (development only!)
-DATABASE_URL=postgresql://user:pass@localhost:5432/agorax npx drizzle-kit drop
+DATABASE_URL=postgresql://user:pass@localhost:5432/mazi npx drizzle-kit drop
 ```
 
 ## CI/CD Integration

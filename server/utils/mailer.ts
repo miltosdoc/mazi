@@ -1,5 +1,5 @@
 /**
- * SMTP transport — the only place in AgoraX that opens a mail connection.
+ * SMTP transport — the only place in Mazi that opens a mail connection.
  *
  * Provider is Scaleway Transactional Email (smtp.tem.scaleway.com:587,
  * STARTTLS). Nothing else may send: everything goes through
@@ -66,9 +66,9 @@ export function areNotificationEmailsEnabled(): boolean {
   return isMailConfigured() && process.env.EMAIL_NOTIFICATIONS_ENABLED === 'true';
 }
 
-/** `AgoraX <no-reply@mail.agoraxdemocracy.com>` — the envelope and header From. */
+/** `Mazi <no-reply@mail.mazi.example>` — the envelope and header From. */
 export function mailFrom(): string {
-  return process.env.MAIL_FROM || 'Mazi <no-reply@mail.agoraxdemocracy.com>';
+  return process.env.MAIL_FROM || 'Mazi <no-reply@mail.mazi.example>';
 }
 
 /**
@@ -77,7 +77,7 @@ export function mailFrom(): string {
  * waiting to happen — mail links come from configuration only.
  */
 export function publicUrl(): string {
-  return (process.env.APP_PUBLIC_URL || 'https://agoraxdemocracy.com').replace(/\/+$/, '');
+  return (process.env.APP_PUBLIC_URL || 'https://mazi.example').replace(/\/+$/, '');
 }
 
 function getTransporter(): Transporter | null {
@@ -120,7 +120,7 @@ export type SendResult =
  * Hand one message to the provider.
  *
  * Scaleway TEM does not rewrite links or embed open-tracking pixels, so there
- * is no per-message tracking to switch off. The guarantee AgoraX makes is
+ * is no per-message tracking to switch off. The guarantee Mazi makes is
  * upstream of the provider anyway: reset and unsubscribe tokens only ever
  * appear in the link the member clicks, never in a log line, an analytics
  * event, or a redirect through a third party.

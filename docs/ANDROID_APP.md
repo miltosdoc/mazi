@@ -1,6 +1,6 @@
-# AgoraX Android App
+# Mazi Android App
 
-A thin Capacitor wrapper around the AgoraX web app. The APK loads the live
+A thin Capacitor wrapper around the Mazi web app. The APK loads the live
 site in an Android WebView, so the UI is identical to the mobile browser
 view — but it installs as a real app, owns its own cookie jar, and surfaces
 real Android system notifications via a local-notifications bridge.
@@ -39,8 +39,8 @@ All notifications respect the per-type opt-outs at
 
 ## Install on a phone (sideload)
 
-1. Grab the latest `agorax-*.apk` from
-   [Releases](https://github.com/miltosdoc/agorax-platform/releases) on the
+1. Grab the latest `mazi-*.apk` from
+   [Releases](https://github.com/miltosdoc/mazi/releases) on the
    GitHub repo.
 2. On the phone, open the .apk from Files or your browser.
 3. Android will ask to allow "Install unknown apps" for the source — confirm.
@@ -81,7 +81,7 @@ npx cap sync android   # copies the new config into the native project
 cd android && ./gradlew assembleDebug
 ```
 
-For a stable production build, use a real HTTPS domain (e.g. `https://agoraxdemocracy.com`).
+For a stable production build, use a real HTTPS domain (e.g. `https://mazi.example`).
 ngrok free URLs rotate on every restart, which is fine for development demos
 but means each rebuild ships a different target.
 
@@ -99,7 +99,7 @@ git push origin v0.1.0-mobile
 ```
 
 The workflow takes ~5 minutes; the APK shows up at
-`https://github.com/miltosdoc/agorax-platform/releases/tag/v0.1.0-mobile`.
+`https://github.com/miltosdoc/mazi/releases/tag/v0.1.0-mobile`.
 
 ## Local debugging
 
@@ -107,7 +107,7 @@ The APK has WebView remote debugging enabled by default in debug builds. With
 the phone plugged in:
 
 1. Open Chrome on the desktop → `chrome://inspect/#devices`.
-2. The AgoraX WebView appears under your phone; click "inspect".
+2. The Mazi WebView appears under your phone; click "inspect".
 3. You get full DevTools — console, network, sources — against the live site.
 
 This is the fastest way to diagnose "tapping X does nothing" bugs in the app.
@@ -116,13 +116,13 @@ This is the fastest way to diagnose "tapping X does nothing" bugs in the app.
 
 When the WebView is paused (app backgrounded, screen off), the SSE stream
 disconnects and no notifications arrive. To deliver pushes that wake the app
-or just show a system notification while closed, AgoraX needs Firebase Cloud
+or just show a system notification while closed, Mazi needs Firebase Cloud
 Messaging.
 
 Sketch of the work, when ready:
 
 1. Create a Firebase project at console.firebase.google.com (free).
-2. Add an Android app with package `gr.agorax.app`.
+2. Add an Android app with package `gr.mazi.app`.
 3. Download `google-services.json`, drop it at `mobile/android/app/google-services.json`.
 4. Add `@capacitor/push-notifications` to `mobile/package.json`.
 5. Server side: install `firebase-admin`, store a `device_tokens(user_id, token, platform)` table,

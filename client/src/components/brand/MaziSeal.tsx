@@ -11,7 +11,7 @@ const SCALE = 46 / 229.76;
 const X = 50 - (204.8 * SCALE) / 2;
 const Y = 50 - 23;
 
-export function AgoraSeal({ className }: { className?: string }) {
+export function MaziSeal({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 100 100" width="100" height="100" className={cn('block', className)} aria-hidden="true" focusable="false">
       <circle cx="50" cy="50" r="47" fill="none" stroke="currentColor" strokeWidth="2.4" />

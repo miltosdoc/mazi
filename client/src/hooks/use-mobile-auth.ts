@@ -3,7 +3,7 @@
  *
  * Google blocks OAuth inside webviews, so the Android app runs the flow in
  * the system browser (/auth/google?mobile=1). The server callback redirects
- * to agorax://auth?code=<one-time code>, Android reopens the app, and
+ * to mazi://auth?code=<one-time code>, Android reopens the app, and
  * Capacitor's App plugin fires appUrlOpen. This hook catches that event,
  * exchanges the code for a webview session, and navigates to returnTo.
  *
@@ -26,7 +26,7 @@ export function useMobileAuthDeepLink() {
       let code: string | null = null;
       try {
         const url = new URL(event.url);
-        if (url.protocol !== 'agorax:' || url.host !== 'auth') return;
+        if (url.protocol !== 'mazi:' || url.host !== 'auth') return;
         code = url.searchParams.get('code');
       } catch {
         return;

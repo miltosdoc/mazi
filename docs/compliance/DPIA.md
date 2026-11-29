@@ -1,8 +1,8 @@
-# Data Protection Impact Assessment (DPIA) — AgoraX
+# Data Protection Impact Assessment (DPIA) — Mazi
 
 **Date:** 2026-05-31
 **Version:** 1.0
-**Data Controller:** e-Democracy NP.CO. (AgoraX platform operator)
+**Data Controller:** e-Democracy NP.CO. (Mazi platform operator)
 **DPO:** [To be appointed — required for large-scale political processing]
 **Legal basis:** Article 6(1)(a) — explicit consent for eligibility processing
 **Special category:** Article 9(2)(a) — explicit consent for political opinion processing
@@ -185,7 +185,7 @@
 
 ## 7. Conclusion
 
-The AgoraX platform implements anonymous voting through blind signatures, ensuring that vote data is out of GDPR scope by design. The eligibility side processes personal data with defined retention periods and security measures.
+The Mazi platform implements anonymous voting through blind signatures, ensuring that vote data is out of GDPR scope by design. The eligibility side processes personal data with defined retention periods and security measures.
 
 **Overall risk level:** LOW — mitigated by cryptographic design and organizational controls.
 

@@ -18,7 +18,7 @@ import { blind, unblind, bytesToBase64, type PublicKey } from '@shared/blind-sig
 import type { PanelProfileInput } from '@shared/polling';
 import { api } from './api';
 
-const TOKEN_KEY = 'agorax_panel_token_v1';
+const TOKEN_KEY = 'mazi_panel_token_v1';
 
 export function getPanelToken(): string | null {
   try {

@@ -3,7 +3,7 @@
  *
  * The user account surface must exist as a real, visible settings page. It must
  * not depend on the old poll product and it should remain reachable as part of
- * the core AgoraX civic workflow.
+ * the core Mazi civic workflow.
  */
 
 import { describe, expect, it } from 'vitest';

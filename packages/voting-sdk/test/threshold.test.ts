@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest';
 import {
-  agoraxRatificationManifest,
+  maziRatificationManifest,
   combineDecryptionShares,
   commitmentFor,
   dealShare,
@@ -64,7 +64,7 @@ describe('Pedersen VSS key ceremony', () => {
 });
 
 describe('3-of-5 threshold election', () => {
-  const manifest = agoraxRatificationManifest('proposal-threshold');
+  const manifest = maziRatificationManifest('proposal-threshold');
   const choices: ('yes' | 'no' | 'abstain')[] = [
     'yes', 'yes', 'yes', 'yes', // 4 yes
     'no', 'no', // 2 no

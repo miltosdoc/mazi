@@ -1,6 +1,6 @@
 ---
 name: Feature Request
-about: Suggest an idea for AgoraX
+about: Suggest an idea for Mazi
 title: "[FEATURE] "
 labels: enhancement
 assignees: ''

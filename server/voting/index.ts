@@ -30,7 +30,7 @@ export function getVotingBackend(): VotingBackend {
 
     case 'electionguard':
       // ElGamal-encrypted ballots with ZK validity proofs, a homomorphic
-      // tally and threshold-trustee decryption, via the `@agorax/voting`
+      // tally and threshold-trustee decryption, via the `@mazi/voting`
       // SDK (ElectionGuard 2.1). Development backend — see
       // electionguard-backend.ts for the not-for-binding-elections caveats.
       //

@@ -81,7 +81,7 @@ export function ConferenceRoomCard({
           <ShareButton url={shareUrl ?? conferenceUrl} title={title} text={description} size="sm" variant="outline" />
           <a
             href={`/api/livekit/rooms/${roomId}/ics`}
-            download={`agorax-room-${roomId}.ics`}
+            download={`mazi-room-${roomId}.ics`}
             className="inline-flex items-center gap-1 text-sm px-3 py-2 border rounded-md hover:bg-muted"
             data-testid="livekit-ics"
           >

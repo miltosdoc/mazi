@@ -12,7 +12,7 @@
  *   2. Update both `el` and `en` text.
  *   3. Add a migration that sets users.requires_consent back to true for
  *      everyone without an acceptance of the new version: nothing else
- *      re-prompts them (see migrations/0057_agora_consent.sql).
+ *      re-prompts them (see migrations/0057_mazi_consent.sql).
  */
 
 export const CURRENT_CONSENT_VERSION = '2026-10-29.2';

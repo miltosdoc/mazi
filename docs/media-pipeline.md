@@ -1,7 +1,7 @@
 # Media pipeline — operator + contributor guide
 
 The Media Studio lets a proposal be summarised as a Greek **podcast**
-and a **short video teaser**. AgoraX writes the scripts; the user
+and a **short video teaser**. Mazi writes the scripts; the user
 produces the actual audio/video externally (NotebookLM, ElevenLabs,
 Descript, anything); they upload the result back; the author picks
 one of each as *Featured* and that's what surfaces in the global Feed
@@ -52,7 +52,7 @@ and on shareable social cards.
                              │            for videos → JPEG thumbnail
                              ▼
                   ┌──────────────────────┐
-                  │ AGORAX_MEDIA_DIR/    │  default ./uploads/media
+                  │ MAZI_MEDIA_DIR/    │  default ./uploads/media
                   │   <proposalId>/      │
                   │     podcast-…<hash>  │
                   │     video-…<hash>    │
@@ -186,14 +186,14 @@ generates the right card.
 ## Storage
 
 ```
-AGORAX_MEDIA_DIR/        # default ./uploads/media
+MAZI_MEDIA_DIR/        # default ./uploads/media
 └── <proposal_id>/
     ├── podcast-<hash>.mp3
     ├── video-<hash>.mp4
     └── video-<hash>.jpg     # poster frame, 1 s into the video
 ```
 
-`AGORAX_MEDIA_DIR` is configurable via env. The directory is mounted
+`MAZI_MEDIA_DIR` is configurable via env. The directory is mounted
 into the container via the `uploads_data` volume in
 `docker-compose.yml` so a container restart doesn't lose anything.
 

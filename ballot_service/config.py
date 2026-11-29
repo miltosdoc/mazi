@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     SALT_KEY: str = Field(..., min_length=16)
 
     # Database — defaults to PostgreSQL (shared with main API)
-    DATABASE_URL: str = "postgresql://agorax:changeme@db:5432/agorax"
+    DATABASE_URL: str = "postgresql://mazi:changeme@db:5432/mazi"
     
     # Allowed government signers for PAdES validation
     # These are the CN (Common Name) values from the signing certificates

@@ -1,7 +1,7 @@
 /**
  * The member's colour theme.
  *
- * Eight palettes: four from the colours of the AGORA logo set, and four
+ * Eight palettes: four from the colours of the MAZI logo set, and four
  * born as design sketches for two audiences — Marble and Parliament for
  * members who want an institution, Spray and Poster for members who want
  * a movement. A theme re-inks the
@@ -20,7 +20,7 @@ export type AccentTheme = (typeof ACCENT_THEMES)[number];
 export const DEFAULT_THEME: AccentTheme = 'navy';
 
 /** localStorage key; also read by the pre-paint script in index.html. */
-export const THEME_STORAGE_KEY = 'agorax-theme';
+export const THEME_STORAGE_KEY = 'mazi-theme';
 
 export function isAccentTheme(value: unknown): value is AccentTheme {
   return typeof value === 'string' && (ACCENT_THEMES as readonly string[]).includes(value);
@@ -54,7 +54,7 @@ export const LANDING_THEMES: readonly AccentTheme[] = ['navy', 'spray'];
  * localStorage key for the landing look dealt at random to a visitor who
  * never chose a theme; also read by the pre-paint script in index.html.
  */
-export const LANDING_LOOK_KEY = 'agorax-landing-look';
+export const LANDING_LOOK_KEY = 'mazi-landing-look';
 
 export function landingThemeOf(theme: AccentTheme): AccentTheme {
   return LANDING_THEMES.includes(theme) ? theme : DEFAULT_THEME;

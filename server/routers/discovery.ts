@@ -1,7 +1,7 @@
 /**
  * Discovery Router — bookmarks, tags, meetings, newsletter, achievements.
  *
- * The endpoints behind the rails and cards of the AGORA 2026 design. Nothing
+ * The endpoints behind the rails and cards of the MAZI 2026 design. Nothing
  * here touches deliberation: no route in this file can change a vote, advance
  * a phase, or alter who belongs to a community. That boundary is the reason
  * these live apart from the community and proposal routers.
@@ -331,7 +331,7 @@ export function registerDiscoveryRoutes(app: Express) {
   //
   // The generated catalogue is the *fallback*; a community that has a real
   // logo should be able to use it. Files land beside the community's library
-  // in AGORAX_MEDIA_DIR and are served by the same /media route, so no second
+  // in MAZI_MEDIA_DIR and are served by the same /media route, so no second
   // storage path is invented for two images.
 
   /** Bitmap formats a browser will render everywhere. SVG is excluded on purpose. */

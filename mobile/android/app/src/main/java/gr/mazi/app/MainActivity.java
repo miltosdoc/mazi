@@ -1,4 +1,4 @@
-package gr.agorax.app;
+package gr.mazi.app;
 
 import com.getcapacitor.BridgeActivity;
 

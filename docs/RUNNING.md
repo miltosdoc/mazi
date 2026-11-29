@@ -1,7 +1,7 @@
-# Running AgoraX
+# Running Mazi
 
 The complete runbook: what to install, what to configure, and which services
-to start. AgoraX runs as **three processes** — PostgreSQL, the Node app, and a
+to start. Mazi runs as **three processes** — PostgreSQL, the Node app, and a
 Python ballot-validation service.
 
 ## 1. Prerequisites
@@ -16,10 +16,10 @@ Python ballot-validation service.
 ## 2. Install
 
 ```bash
-git clone https://github.com/miltosdoc/agorax-platform.git
-cd agoraxdemocracy
+git clone https://github.com/miltosdoc/mazi.git
+cd mazi
 
-# Node app + the @agorax/voting workspace package
+# Node app + the @mazi/voting workspace package
 npm install
 
 # Python ballot service (separate virtualenv)
@@ -31,10 +31,10 @@ cd ..
 
 ## 3. Database
 
-AgoraX uses one PostgreSQL database. Create it, then sync the schema:
+Mazi uses one PostgreSQL database. Create it, then sync the schema:
 
 ```bash
-createdb agorax
+createdb mazi
 npm run db:push      # creates every table from shared/schema.ts
 ```
 
@@ -55,7 +55,7 @@ Copy `.env.example` to `.env`. Key variables:
 
 | Variable | Required | Notes |
 |---|---|---|
-| `DATABASE_URL` | yes | `postgresql://USER@localhost:5432/agorax` |
+| `DATABASE_URL` | yes | `postgresql://USER@localhost:5432/mazi` |
 | `SESSION_SECRET` | yes | any long random string |
 | `PORT` | no | Node app port (default 3000; dev commonly 3001) |
 | `VOTING_BACKEND` | no | `hash-chain` (default) or `electionguard` |
@@ -70,7 +70,7 @@ Three processes. Start them in separate terminals (or via `docker compose up`).
 ### PostgreSQL
 Your system PostgreSQL service — port **5432**. Everything depends on it.
 
-### AgoraX app (Node) — port 3001
+### Mazi app (Node) — port 3001
 ```bash
 PORT=3001 npm run dev
 ```
@@ -80,7 +80,7 @@ Serves the API and, via Vite middleware, the client. Health:
 ### Ballot service (Python / FastAPI) — port 8000
 ```bash
 cd ballot_service
-DATABASE_URL="postgresql://USER@localhost:5432/agorax" \
+DATABASE_URL="postgresql://USER@localhost:5432/mazi" \
   SALT_KEY="<stable secret>" \
   .venv/bin/uvicorn main:app --port 8000
 ```

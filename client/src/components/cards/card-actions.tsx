@@ -12,7 +12,7 @@ export const actionButton =
   "inline-flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-sm border border-line bg-surface text-ink-soft transition-colors duration-[120ms] hover:border-line-strong hover:bg-sunken hover:text-ink disabled:opacity-50";
 
 /**
- * The save icon that sits on every card in the AGORA 2026 comps.
+ * The save icon that sits on every card in the MAZI 2026 comps.
  *
  * Optimistic: the icon fills the instant it is pressed and rolls back only if
  * the server disagrees. A bookmark is not a decision anyone else sees, so the

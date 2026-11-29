@@ -1,7 +1,7 @@
 """Tests for Sortition Engine — deterministic, verifiable selection."""
 
 import pytest
-from agorax_economy.sortition import (
+from mazi_economy.sortition import (
     select_panel,
     verify_selection,
     InsufficientPoolError,

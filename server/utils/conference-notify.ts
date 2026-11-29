@@ -138,7 +138,7 @@ function icsEscape(text: string): string {
 }
 
 export interface IcsInput {
-  uid: string;                    // stable id, e.g. `agorax-room-42@<host>`
+  uid: string;                    // stable id, e.g. `mazi-room-42@<host>`
   title: string;
   description?: string;
   url: string;                    // join URL — opens the room page

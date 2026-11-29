@@ -44,7 +44,7 @@ export interface AnonymousReceipt {
   storedAt: string;    // when this receipt was saved client-side
 }
 
-const STORAGE_KEY = 'agorax_anon_receipts_v1';
+const STORAGE_KEY = 'mazi_anon_receipts_v1';
 
 /** Load every receipt stored locally. */
 export function loadReceipts(): AnonymousReceipt[] {
@@ -118,7 +118,7 @@ export interface PendingBallot {
   requestedAt: string;
 }
 
-const PENDING_KEY = 'agorax_pending_ballots_v1';
+const PENDING_KEY = 'mazi_pending_ballots_v1';
 
 function loadPendingBallots(): PendingBallot[] {
   try {
@@ -255,12 +255,12 @@ export async function castPendingBallot(pending: PendingBallot): Promise<Anonymo
 /**
  * Cast every pending ballot whose privacy delay has elapsed — called once on
  * app start so a voter who closed the browser mid-delay completes their vote
- * by merely opening AgoraX again, on any page. Best-effort: failures stay
+ * by merely opening Mazi again, on any page. Best-effort: failures stay
  * pending and retry on the next app start or proposal-page visit.
  */
 export async function castMaturedPendingBallots(): Promise<number> {
   let cast = 0;
-  const raw = localStorage.getItem('agorax_pending_ballots_v1');
+  const raw = localStorage.getItem('mazi_pending_ballots_v1');
   if (!raw) return 0;
   let list: PendingBallot[] = [];
   try { list = JSON.parse(raw); } catch { return 0; }

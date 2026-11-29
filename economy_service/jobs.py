@@ -11,7 +11,7 @@ from datetime import datetime, timezone, timedelta
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.interval import IntervalTrigger
 
-from agorax_economy.payments import CoinGeckoProvider
+from mazi_economy.payments import CoinGeckoProvider
 
 logger = logging.getLogger(__name__)
 

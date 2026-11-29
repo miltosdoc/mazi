@@ -1,5 +1,5 @@
 """
-AgoraX Economy — Treasury Manager
+Mazi Economy — Treasury Manager
 
 Splits every incoming payment: 70% citizen pool, 30% operations.
 Maintains a transparent double-entry ledger. Constitutional.

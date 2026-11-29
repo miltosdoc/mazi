@@ -1,11 +1,11 @@
 # Android APK Downloads
 
-Place the signed Android APK here as `agorax.apk`.
+Place the signed Android APK here as `mazi.apk`.
 
 The file will be served at `/api/android/download` (authenticated users only).
 
 Example:
 ```
 downloads/
-  agorax.apk   ← place the signed release APK here
+  mazi.apk   ← place the signed release APK here
 ```

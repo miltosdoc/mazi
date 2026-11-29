@@ -3,7 +3,7 @@ import { Link } from "wouter";
 import { Heart, Smartphone, Loader2, ChevronDown } from "lucide-react";
 import { useTranslation } from "@/hooks/use-translation";
 import { useToast } from "@/hooks/use-toast";
-import { AgoraLogo } from "@/components/brand/AgoraLogo";
+import { MaziLogo } from "@/components/brand/MaziLogo";
 import { apiRequest } from "@/lib/queryClient";
 import { downloadApk } from "@/lib/download-apk";
 import { LOCALE_NAMES, SUPPORTED_LOCALES } from "@/lib/i18n-types";
@@ -122,7 +122,7 @@ export default function Footer() {
       <div className="mx-auto max-w-[1480px] px-4 py-6 lg:px-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-4">
-            <Link href="/" aria-label={t('brand.name')}><AgoraLogo className="h-7 w-auto" /></Link>
+            <Link href="/" aria-label={t('brand.name')}><MaziLogo className="h-7 w-auto" /></Link>
             <p className="m-0 text-xs text-ink-faint">© {new Date().getFullYear()} {t('brand.name')}</p>
           </div>
           <nav className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm" aria-label={t('footer.useful')}>

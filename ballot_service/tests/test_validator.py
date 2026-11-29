@@ -284,7 +284,7 @@ class TestIdentityChallengeToken:
         assert result.success is True
 
     def test_token_missing_rejected(self, validator):
-        result = self._run(validator, "Βεβαιώνω την ταυτότητά μου για επαλήθευση στο AgoraX.", self.CODE)
+        result = self._run(validator, "Βεβαιώνω την ταυτότητά μου για επαλήθευση στο Mazi.", self.CODE)
         assert result.success is False
         assert result.rejection_reason == RejectionReason.TOKEN_NOT_FOUND
 

@@ -1,7 +1,7 @@
 /**
  * Product navigation contract tests.
  *
- * AgoraX primary UX is proposals/deliberation. Legacy polls are the final
+ * Mazi primary UX is proposals/deliberation. Legacy polls are the final
  * ratification mechanism, not the main application surface.
  */
 

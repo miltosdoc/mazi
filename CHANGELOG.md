@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Google accounts always carry a real address** — the OAuth callback used
   to invent `<google-profile-id>@gmail.com` when Google returned no email,
   creating an account whose only address belonged to nobody. Harmless while
-  AgoraX sent no mail; a password-reset link posted to a stranger once it
+  Mazi sent no mail; a password-reset link posted to a stranger once it
   did. It now refuses the sign-in and says why. Google's own `email_verified`
   is accepted in place of our confirmation link, both on sign-up and when an
   existing account links to Google — Google's check is the stronger one, and
@@ -142,7 +142,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   author/uploader can hide/delete; only the author can feature one entry per
   kind (enforced by a partial unique index). Public share routes
   `/p/:pid/(podcast|video)/:mid` render server-side OG + Twitter unfurl tags.
-- **AgoraX Feed (`/feed`)** — global discovery page listing the most recent
+- **Mazi Feed (`/feed`)** — global discovery page listing the most recent
   featured podcasts and videos across all proposals; filter by kind, inline
   player, deep-link to the proposal. Embedded preview on `/home`.
 - **FAQ + How It Works refresh** — four new FAQs (q17–q20) covering Media

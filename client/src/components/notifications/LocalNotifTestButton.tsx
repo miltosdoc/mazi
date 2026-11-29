@@ -10,7 +10,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 
-const CHANNEL_ID = 'agorax-default-high';
+const CHANNEL_ID = 'mazi-default-high';
 
 export function LocalNotifTestButton() {
   const [log, setLog] = useState<string[]>([]);

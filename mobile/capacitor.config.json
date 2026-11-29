@@ -1,9 +1,9 @@
 {
-  "appId": "gr.agorax.app",
+  "appId": "gr.mazi.app",
   "appName": "Mazi",
   "webDir": "www",
   "server": {
-    "url": "https://agoraxdemocracy.com",
+    "url": "https://mazi.example",
     "androidScheme": "https",
     "cleartext": false
   }

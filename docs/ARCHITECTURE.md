@@ -1,8 +1,8 @@
-# AgoraX Architecture Documentation
+# Mazi Architecture Documentation
 
 ## Domain-Driven Architecture
 
-The AgoraX backend follows a strict domain-driven design with clear module boundaries. Each domain owns its router, storage repository, and utility modules.
+The Mazi backend follows a strict domain-driven design with clear module boundaries. Each domain owns its router, storage repository, and utility modules.
 
 ## Module Boundaries
 

@@ -24,7 +24,7 @@ async function main(): Promise<void> {
   console.log(`Subscriptions: ${subs.length}`);
 
   webpush.setVapidDetails(
-    process.env.VAPID_CONTACT || 'mailto:noreply@agorax.gr',
+    process.env.VAPID_CONTACT || 'mailto:noreply@mazi.example',
     process.env.VAPID_PUBLIC_KEY!,
     process.env.VAPID_PRIVATE_KEY!,
   );
@@ -39,7 +39,7 @@ async function main(): Promise<void> {
       const resp = await webpush.sendNotification(
         { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
         JSON.stringify({
-          title: 'Agora RAW test',
+          title: 'Mazi RAW test',
           body: `OS-level test @ ${new Date().toLocaleTimeString()}`,
           url: '/notifications',
         }),

@@ -1,6 +1,6 @@
-# Contributing to AgoraX
+# Contributing to Mazi
 
-Thank you for your interest in contributing to AgoraX! This guide will help you get started.
+Thank you for your interest in contributing to Mazi! This guide will help you get started.
 
 ## Code of Conduct
 
@@ -18,8 +18,8 @@ We follow the [Contributor Covenant](https://www.contributor-covenant.org/versio
 
 ```bash
 # Clone the repository
-git clone https://github.com/miltosdoc/agorax-platform.git
-cd agoraxdemo
+git clone https://github.com/miltosdoc/mazi.git
+cd mazidemo
 
 # Install dependencies
 npm install
@@ -32,7 +32,7 @@ cp .env.example .env
 docker-compose up -d postgres
 
 # Run database migrations
-DATABASE_URL=postgresql://user:pass@localhost:5432/agorax npx drizzle-kit push
+DATABASE_URL=postgresql://user:pass@localhost:5432/mazi npx drizzle-kit push
 
 # Start development servers
 npm run dev
@@ -41,7 +41,7 @@ npm run dev
 ### Project Structure
 
 ```
-agoraxdemo/
+mazidemo/
 ├── server/
 │   ├── routers/          # 12 domain-specific routers
 │   ├── storage/          # 9 domain repositories
@@ -66,9 +66,9 @@ agoraxdemo/
 ### 1. Fork and Clone
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/agoraxdemo.git
-cd agoraxdemo
-git remote add upstream https://github.com/miltosdoc/agorax-platform.git
+git clone https://github.com/YOUR_USERNAME/mazidemo.git
+cd mazidemo
+git remote add upstream https://github.com/miltosdoc/mazi.git
 ```
 
 ### 2. Create a Branch
@@ -313,4 +313,4 @@ Contributors are recognized in:
 - Release notes
 - README contributors section
 
-Thank you for contributing to AgoraX! 🎉
+Thank you for contributing to Mazi! 🎉

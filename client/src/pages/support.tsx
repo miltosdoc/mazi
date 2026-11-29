@@ -4,9 +4,9 @@ import AppShell from "@/components/layout/AppShell";
 import { useTranslation } from "@/hooks/use-translation";
 
 /**
- * "Υποστήριξε την AgoraX" — where the footer's donate button lands.
+ * "Υποστήριξε την Mazi" — where the footer's donate button lands.
  *
- * No payment is taken here and none is simulated. AgoraX has one funding
+ * No payment is taken here and none is simulated. Mazi has one funding
  * channel that actually exists (GitHub Sponsors, per FUNDING.yml), so the page
  * links out to it and is honest that the platform takes no money itself. The
  * other three ways to help cost nothing, and on a deliberation platform they

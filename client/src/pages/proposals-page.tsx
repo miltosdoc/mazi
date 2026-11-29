@@ -27,7 +27,7 @@ import AppShell from '@/components/layout/AppShell';
 import { DiscoveryRail } from '@/components/rails/discovery-rail';
 import { EntityCard } from '@/components/cards/entity-card';
 import { CARD_STACK } from '@/components/rails/rail-section';
-import { AgoraFeedRail } from '@/components/rails/agora-feed-rail';
+import { MaziFeedRail } from '@/components/rails/mazi-feed-rail';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {

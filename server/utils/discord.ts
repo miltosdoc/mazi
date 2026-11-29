@@ -2,7 +2,7 @@
  * Discord bridge: one-way announcements from a community into its Discord
  * channel, through a channel webhook the community's admin pastes in.
  *
- * Discord is where the students talk; AgoraX is where they decide. So the
+ * Discord is where the students talk; Mazi is where they decide. So the
  * posts only point back here: a new proposal, a vote opening, a vote about to
  * close, a result, a meeting. Nothing is ever voted on in Discord, and nothing
  * sensitive is posted: no removal votes, no names on ballots, no tallies.
@@ -39,7 +39,7 @@ export function normalizeWebhookUrl(input: unknown): string | null {
 }
 
 function publicBaseUrl(): string {
-  return (process.env.APP_PUBLIC_URL || 'https://agoraxdemocracy.com').replace(/\/+$/, '');
+  return (process.env.APP_PUBLIC_URL || 'https://mazi.example').replace(/\/+$/, '');
 }
 
 const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);

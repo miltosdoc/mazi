@@ -63,7 +63,7 @@ export interface CiphertextBallot {
   contests: EncryptedContest[];
 }
 
-/** Build an AgoraX ratification ballot for a single yes/no/abstain choice. */
+/** Build an Mazi ratification ballot for a single yes/no/abstain choice. */
 export function ratificationBallot(
   ballotId: string,
   choice: 'yes' | 'no' | 'abstain',

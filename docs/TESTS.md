@@ -1,8 +1,8 @@
-# AgoraX Test Suite
+# Mazi Test Suite
 
 ## Overview
 
-The AgoraX test suite ensures the correctness of the domain-driven architecture through comprehensive unit and integration tests.
+The Mazi test suite ensures the correctness of the domain-driven architecture through comprehensive unit and integration tests.
 
 **Test Results:**
 - **Total Tests:** 81

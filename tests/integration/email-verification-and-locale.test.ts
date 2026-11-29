@@ -338,7 +338,7 @@ describe('signed-out pages', () => {
     'client/src/pages/verify-email.tsx',
   ];
 
-  it('all use the shared Agora shell', () => {
+  it('all use the shared Mazi shell', () => {
     for (const p of pages) {
       const src = read(p);
       expect(src, `${p} is not in the shell`).toMatch(/<AuthShell/);
@@ -347,7 +347,7 @@ describe('signed-out pages', () => {
   });
 
   it('the shell carries the wordmark, the Beta badge and the language switcher', () => {
-    expect(shell).toMatch(/<AgoraLogo /);
+    expect(shell).toMatch(/<MaziLogo /);
     expect(shell).toMatch(/data-testid="badge-beta"/);
     expect(shell).toMatch(/<LanguageSwitcher \/>/);
   });
@@ -444,12 +444,12 @@ describe('backfill script', () => {
 describe('the undeliverable filter', () => {
   // Mirrors the regex in the script; kept in the test so a change to one
   // without the other is visible.
-  const UNDELIVERABLE = /@(example\.(com|org|net|invalid)|demo\.agorax\.local|.*\.test|.*\.invalid|.*\.local)$/i;
+  const UNDELIVERABLE = /@(example\.(com|org|net|invalid)|demo\.mazi\.local|.*\.test|.*\.invalid|.*\.local)$/i;
   const deliverable = (e: string) => !UNDELIVERABLE.test(e.trim());
 
   it('rejects every placeholder family present in this database', () => {
     for (const e of [
-      'demo_civic_nikos@demo.agorax.local',
+      'demo_civic_nikos@demo.mazi.local',
       'e2e_panel_x@example.invalid',
       'sharetest@example.com',
       'someone@thing.test',

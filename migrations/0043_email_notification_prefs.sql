@@ -1,5 +1,5 @@
 -- 0043_email_notification_prefs
--- Per-member control over which optional emails AgoraX may send.
+-- Per-member control over which optional emails Mazi may send.
 --
 -- Categories live in a jsonb map rather than one boolean column each. The
 -- in-app preferences of 0003b took the column-per-type route and every new

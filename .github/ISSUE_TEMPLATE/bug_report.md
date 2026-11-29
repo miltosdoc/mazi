@@ -35,7 +35,7 @@ If applicable, add screenshots to help explain your problem.
 - **Node.js Version**: [e.g. 20.11.0]
 - **PostgreSQL Version**: [e.g. 15.4]
 - **Browser**: [e.g. Chrome 125, Firefox 126]
-- **AgoraX Version**: [e.g. 0.1.0]
+- **Mazi Version**: [e.g. 0.1.0]
 
 ## Additional Context
 

@@ -1,7 +1,7 @@
 /**
  * ElectionGuardBackend — verifiable, encrypted ratification voting.
  *
- * Implements the VotingBackend interface on top of the `@agorax/voting` SDK
+ * Implements the VotingBackend interface on top of the `@mazi/voting` SDK
  * (the ElectionGuard 2.1 protocol layer). Ballots are ElGamal-encrypted and
  * carry zero-knowledge validity proofs; the tally is homomorphic; the result
  * is decrypted by a threshold of guardians and published as an election
@@ -45,18 +45,18 @@ import type {
   ElementModP,
   GuardianShare,
   ThresholdDecryptionResult,
-} from '@agorax/voting';
+} from '@mazi/voting';
 
 const NAME = 'electionguard';
 
 /** The shape of the dynamically imported SDK module. */
-type Sdk = typeof import('@agorax/voting');
+type Sdk = typeof import('@mazi/voting');
 
 let sdkPromise: Promise<Sdk> | null = null;
 
 /** Load the SDK on first use (dynamic — keeps it out of the default bundle). */
 function sdk(): Promise<Sdk> {
-  return (sdkPromise ??= import('@agorax/voting'));
+  return (sdkPromise ??= import('@mazi/voting'));
 }
 
 /** Guardian count + threshold, from env. Default 1-of-1 is dev-only. */
@@ -181,7 +181,7 @@ export class ElectionGuardBackend implements VotingBackend {
     if (input.choice !== 'yes' && input.choice !== 'no' && input.choice !== 'abstain') {
       throw new Error('electionguard backend supports only yes/no/abstain ballots');
     }
-    const manifest = eg.agoraxRatificationManifest(electionIdFor(input.proposalId));
+    const manifest = eg.maziRatificationManifest(electionIdFor(input.proposalId));
     const jointKey = parseElement(election.jointPublicKey);
     const plaintext = eg.ratificationBallot(
       `p${input.proposalId}-u${input.userId}-${Date.now()}`,
@@ -233,7 +233,7 @@ export class ElectionGuardBackend implements VotingBackend {
     const election = await this.loadElection(args.proposalId);
     if (!election) return { yes: 0, no: 0, abstain: 0, total: 0, counts: {} };
 
-    const manifest = eg.agoraxRatificationManifest(electionIdFor(args.proposalId));
+    const manifest = eg.maziRatificationManifest(electionIdFor(args.proposalId));
     const ballots = await this.activeBallots(eg, election.id);
     const encryptedTally = eg.tallyBallots(manifest, ballots);
     const { result } = await this.decryptResult(eg, election, encryptedTally);
@@ -246,7 +246,7 @@ export class ElectionGuardBackend implements VotingBackend {
     const eg = await sdk();
     const election = await this.ensureElection(args.proposalId);
 
-    const manifest = eg.agoraxRatificationManifest(electionIdFor(args.proposalId));
+    const manifest = eg.maziRatificationManifest(electionIdFor(args.proposalId));
     const ballots = await this.activeBallots(eg, election.id);
     const encryptedTally = eg.tallyBallots(manifest, ballots);
     const { result, partials } = await this.decryptResult(eg, election, encryptedTally);
@@ -365,7 +365,7 @@ export class ElectionGuardBackend implements VotingBackend {
     }
 
     // An open election: re-verify every effective ballot's validity proofs.
-    const manifest = eg.agoraxRatificationManifest(electionIdFor(args.proposalId));
+    const manifest = eg.maziRatificationManifest(electionIdFor(args.proposalId));
     const jointKey = parseElement(election.jointPublicKey);
     const ballots = await this.activeBallots(eg, election.id);
     let firstBad = -1;

@@ -60,8 +60,8 @@ interface JoinTokenResponse {
 
 function readCsrfCookie(): string {
   if (typeof document === 'undefined') return '';
-  const part = document.cookie.split(';').map(c => c.trim()).find(c => c.startsWith('agorax_csrf='));
-  return part ? decodeURIComponent(part.slice('agorax_csrf='.length)) : '';
+  const part = document.cookie.split(';').map(c => c.trim()).find(c => c.startsWith('mazi_csrf='));
+  return part ? decodeURIComponent(part.slice('mazi_csrf='.length)) : '';
 }
 
 /** Best-effort participation-leave signal that survives tab close. */
@@ -339,7 +339,7 @@ export default function ConferenceRoomPage() {
               <ShareButton url={`/conference/${room.id}`} title={room.title} size="sm" variant="outline" />
               <a
                 href={`/api/livekit/rooms/${room.id}/ics`}
-                download={`agorax-room-${room.id}.ics`}
+                download={`mazi-room-${room.id}.ics`}
                 className="inline-flex items-center gap-1 text-sm px-3 py-1.5 border rounded-md hover:bg-muted"
               >
                 <CalendarPlus className="w-4 h-4" />

@@ -15,7 +15,7 @@ export function DynamicHead({
   title,
   description,
   imageUrl = "/logo-share.png",
-  url = "https://agorax.org"
+  url = "https://mazi.example"
 }: DynamicHeadProps) {
   const { t } = useTranslation();
   
@@ -45,7 +45,7 @@ export function DynamicHead({
       updateMetaTag('og:title', defaultTitle);
       updateMetaTag('og:description', defaultDescription);
       updateMetaTag('og:image', "/logo-share.png");
-      updateMetaTag('og:url', "https://agorax.org");
+      updateMetaTag('og:url', "https://mazi.example");
       updateMetaTag('twitter:title', defaultTitle);
       updateMetaTag('twitter:description', defaultDescription);
       updateMetaTag('twitter:image', "/logo-share.png");

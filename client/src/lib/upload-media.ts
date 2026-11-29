@@ -12,7 +12,7 @@ export function readCsrfCookie(): string | undefined {
   if (typeof document === 'undefined') return undefined;
   for (const part of document.cookie.split(';')) {
     const [k, ...v] = part.trim().split('=');
-    if (k === 'agorax_csrf') return decodeURIComponent(v.join('='));
+    if (k === 'mazi_csrf') return decodeURIComponent(v.join('='));
   }
   return undefined;
 }

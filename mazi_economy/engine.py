@@ -1,5 +1,5 @@
 """
-AgoraX Economy — Economy Engine
+Mazi Economy — Economy Engine
 
 Single entry point that orchestrates the full flow.
 Your API layer calls this, nothing else.

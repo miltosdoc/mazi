@@ -1,5 +1,5 @@
 """
-AgoraX Economy — Payment Gateway
+Mazi Economy — Payment Gateway
 
 The "socket" — accepts any currency through pluggable adapters.
 Normalizes everything to EUR for the treasury.

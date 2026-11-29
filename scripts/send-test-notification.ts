@@ -31,7 +31,7 @@ async function main(): Promise<void> {
   await createNotification({
     userId: user.id,
     type: 'new_proposal',
-    title: 'Δοκιμαστική ειδοποίηση της Αγοράς',
+    title: 'Δοκιμαστική ειδοποίηση του Mazi',
     message: 'Αν τη βλέπεις, οι ειδοποιήσεις δουλεύουν!',
     actionUrl: '/notifications',
   });

@@ -237,7 +237,7 @@ export function registerMiscRoutes(app: Express): void {
         req.user = {
           id: 3,
           username: 'demo',
-          email: 'demo@agorax.gr',
+          email: 'demo@mazi.example',
           name: 'Demo User',
           profilePicture: null,
           isAdmin: true,
@@ -255,7 +255,7 @@ export function registerMiscRoutes(app: Express): void {
     next();
   };
   // ── Android APK download (authenticated users only) ──────────────────
-  // Serves the newest downloads/agorax*.apk under its real (versioned)
+  // Serves the newest downloads/mazi*.apk under its real (versioned)
   // filename, so users can verify which build they received.
   app.get("/api/android/download", requireAuth, async (req, res) => {
     const fs = await import('fs');
@@ -264,7 +264,7 @@ export function registerMiscRoutes(app: Express): void {
     let newest: { file: string; mtime: number } | null = null;
     try {
       for (const file of fs.readdirSync(dir)) {
-        if (!/^agorax.*\.apk$/i.test(file)) continue;
+        if (!/^mazi.*\.apk$/i.test(file)) continue;
         const mtime = fs.statSync(path.join(dir, file)).mtimeMs;
         if (!newest || mtime > newest.mtime) newest = { file, mtime };
       }

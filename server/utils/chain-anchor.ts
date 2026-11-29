@@ -147,7 +147,7 @@ export class GitHubAnchorPublisher implements AnchorPublisher {
         Authorization: `Bearer ${this.cfg.token}`,
         Accept: 'application/vnd.github+json',
         'X-GitHub-Api-Version': '2022-11-28',
-        'User-Agent': 'agorax-chain-anchor',
+        'User-Agent': 'mazi-chain-anchor',
         ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,

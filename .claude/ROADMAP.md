@@ -1,4 +1,4 @@
-# AgoraX — Project Roadmap
+# Mazi — Project Roadmap
 
 **Last updated:** 2026-04-28 (Phase 6a complete)
 

@@ -47,7 +47,7 @@ export const THUMBNAIL_MOTIFS = [
 export type ThumbnailMotif = (typeof THUMBNAIL_MOTIFS)[number];
 
 /**
- * Palettes, all from the AgoraX token family. `ground` is a wash, `ink` the
+ * Palettes, all from the Mazi token family. `ground` is a wash, `ink` the
  * icon, `accent` its secondary strokes.
  *
  * Contrast here is deliberately low: this sits *behind* a title, not beside

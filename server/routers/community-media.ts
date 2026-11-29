@@ -6,7 +6,7 @@
  * contentVisibility gates who can read; founder/admins pin items to the
  * top of the library ("start here" material) and curate.
  *
- * Files share AGORAX_MEDIA_DIR with proposal media but live in a
+ * Files share MAZI_MEDIA_DIR with proposal media but live in a
  * `c<communityId>` subdirectory so the two id namespaces can never
  * collide. They are served by the same /media static handler (hashed,
  * unguessable filenames — same privacy model as proposal media).

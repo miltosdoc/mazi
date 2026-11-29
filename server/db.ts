@@ -24,12 +24,12 @@ export const db = drizzle(pool, { schema });
 
 // ─── Vote-path connection (B3: DB-grant enforcement) ────────────────────────
 //
-// The anonymous vote path runs under a dedicated DB role (agorax_vote) that
+// The anonymous vote path runs under a dedicated DB role (mazi_vote) that
 // physically cannot read identity tables. Separation enforced by PostgreSQL,
 // not code convention. See docs/compliance/COMPLIANCE_STATUS.md §B3.
 //
-// VOTE_DATABASE_URL should use the agorax_vote role:
-//   postgresql://agorax_vote@db:5432/agorax
+// VOTE_DATABASE_URL should use the mazi_vote role:
+//   postgresql://mazi_vote@db:5432/mazi
 //
 // Falls back to the main pool if not configured (backward compat for
 // deployments that haven't applied the grants yet).

@@ -1,9 +1,9 @@
 {
   "name": "mazi",
   "version": "1.0.0",
-  "description": "Mazi: a platform where an association, a neighbourhood or a group discusses, votes and decides. Derived from AgoraX.",
+  "description": "Mazi: a platform where an association, a neighbourhood or a group discusses, votes and decides. Derived from Mazi.",
   "private": true,
-  "author": "The AgoraX Project contributors",
+  "author": "The Mazi Project contributors",
   "type": "module",
   "license": "CC-BY-NC-4.0",
   "workspaces": [

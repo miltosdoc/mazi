@@ -3,7 +3,7 @@
 import pytest
 from decimal import Decimal
 
-from agorax_economy.config import EconomyConfig, Phase
+from mazi_economy.config import EconomyConfig, Phase
 
 
 def test_default_config_valid():

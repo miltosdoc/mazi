@@ -3,7 +3,7 @@ import { Link } from "wouter";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 /**
- * A rail card in the AGORA 2026 comps: a titled block that shows one item at a
+ * A rail card in the MAZI 2026 comps: a titled block that shows one item at a
  * time with a ‹ n/m › pager, or a plain list with a "more" link.
  *
  * The pager is deliberately not a timed carousel. These blocks sit beside the

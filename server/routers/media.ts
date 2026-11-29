@@ -2,7 +2,7 @@
  * Media Router — proposal podcasts, video teasers, and document attachments.
  *
  * Workflow:
- *   1. AgoraX generates Greek scripts (podcast + 45-second teaser) from the
+ *   1. Mazi generates Greek scripts (podcast + 45-second teaser) from the
  *      proposal text + top community arguments. The user copies the script
  *      and produces audio/video externally (NotebookLM, ElevenLabs, etc.).
  *   2. The user uploads the resulting MP3 / MP4 here.
@@ -15,7 +15,7 @@
  * in the global feed, and are served through a dedicated download route
  * that forces Content-Disposition: attachment.
  *
- * Files live under AGORAX_MEDIA_DIR (default ./uploads/media) on local disk,
+ * Files live under MAZI_MEDIA_DIR (default ./uploads/media) on local disk,
  * one subdirectory per proposal. The Express static handler below serves
  * them with long cache headers — the filename includes a content hash so
  * cache-busting comes for free.

@@ -1,6 +1,6 @@
 name: Release Android APK
 
-# Builds the AgoraX Android wrapper (Capacitor) and uploads the resulting
+# Builds the Mazi Android wrapper (Capacitor) and uploads the resulting
 # debug APK as a GitHub Release asset.
 #
 # Triggers:
@@ -58,13 +58,13 @@ jobs:
         run: |
           mkdir -p dist-apk
           cp mobile/android/app/build/outputs/apk/debug/app-debug.apk \
-             "dist-apk/agorax-${GITHUB_REF_NAME:-dev}.apk"
+             "dist-apk/mazi-${GITHUB_REF_NAME:-dev}.apk"
           ls -lh dist-apk/
 
       - name: Upload as workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: agorax-apk
+          name: mazi-apk
           path: dist-apk/*.apk
 
       - name: Publish to GitHub Release
@@ -74,12 +74,12 @@ jobs:
           files: dist-apk/*.apk
           generate_release_notes: true
           body: |
-            AgoraX Android app — debug build.
+            Mazi Android app — debug build.
 
             Sideload on Android: download the .apk, allow "Install unknown apps"
             for your browser, tap to install. See docs/ANDROID_APP.md for setup.
 
-            This build loads the live AgoraX site (URL set in
+            This build loads the live Mazi site (URL set in
             `mobile/capacitor.config.json`). Real-time notifications use SSE +
             @capacitor/local-notifications; background push (FCM) is documented
             but not yet wired.

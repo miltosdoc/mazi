@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AgoraX stats sidecar — raking service.
+"""Mazi stats sidecar — raking service.
 
 Optional companion to server/stats/raking.ts. The Node app POSTs the same
 payload here when STATS_SIDECAR_URL is set; any failure falls back to the
@@ -136,5 +136,5 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     port = int(os.environ.get("STATS_SIDECAR_PORT", "8077"))
-    print(f"agorax stats sidecar listening on :{port}")
+    print(f"mazi stats sidecar listening on :{port}")
     HTTPServer(("127.0.0.1", port), Handler).serve_forever()

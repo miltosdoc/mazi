@@ -321,12 +321,12 @@ export const communities = pgTable("communities", {
   memberListVisibility: text("member_list_visibility").notNull().default("public"),
   contentVisibility: text("content_visibility").notNull().default("public"),
 
-  // ── Public identity (AGORA 2026 design) ──────────────────────────────────
+  // ── Public identity (MAZI 2026 design) ──────────────────────────────────
   // The community card and header show a face, not just a name. All nullable:
   // the 18 communities that predate this have none, and the card falls back
   // rather than inventing one.
   username: text("username"),                 // the @handle; unique when set
-  coverPath: text("cover_path"),               // 2:1 banner, relative to AGORAX_MEDIA_DIR
+  coverPath: text("cover_path"),               // 2:1 banner, relative to MAZI_MEDIA_DIR
   avatarPath: text("avatar_path"),             // 1:1 mark, same convention
   tagline: text("tagline"),                    // the line under the banner
   // One of the browse filters: koinonia | perivallon | politiki | politismos
@@ -894,7 +894,7 @@ export const voteChainAnchors = pgTable("vote_chain_anchors", {
   proposalIdx: index('vote_chain_anchors_proposal_idx').on(table.proposalId, table.id),
 }));
 
-// ─── ElectionGuard verifiable voting (@agorax/voting backend) ───────────────
+// ─── ElectionGuard verifiable voting (@mazi/voting backend) ───────────────
 // Used only when VOTING_BACKEND=electionguard. One election per proposal,
 // created lazily when the voting phase opens or the first ballot is cast.
 //
@@ -1044,7 +1044,7 @@ export const proposalMedia = pgTable("proposal_media", {
   uploaderId: integer("uploader_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   kind: text("kind").notNull(),                          // 'podcast' | 'video'
   title: text("title"),                                   // user-provided post name
-  filePath: text("file_path").notNull(),                 // relative to AGORAX_MEDIA_DIR
+  filePath: text("file_path").notNull(),                 // relative to MAZI_MEDIA_DIR
   thumbPath: text("thumb_path"),                          // null for podcasts; jpg poster for videos
   mimeType: text("mime_type").notNull(),
   sizeBytes: integer("size_bytes").notNull(),
@@ -1071,7 +1071,7 @@ export const communityMedia = pgTable("community_media", {
   kind: text("kind").notNull(),                          // 'podcast' | 'video' | 'document'
   title: text("title").notNull(),
   description: text("description"),
-  filePath: text("file_path").notNull(),                 // relative to AGORAX_MEDIA_DIR
+  filePath: text("file_path").notNull(),                 // relative to MAZI_MEDIA_DIR
   thumbPath: text("thumb_path"),                          // jpg poster for videos
   mimeType: text("mime_type"),
   sizeBytes: integer("size_bytes"),
@@ -1098,7 +1098,7 @@ export const communityMedia = pgTable("community_media", {
 // Recordings are off by default; flipping `recordingEnabled` tells the
 // frontend to expose the record-toggle UI and the server to authorise
 // the egress action. Storage path for any produced recording lives in
-// `recordingPath` (relative to AGORAX_MEDIA_DIR).
+// `recordingPath` (relative to MAZI_MEDIA_DIR).
 export const livekitRooms = pgTable("livekit_rooms", {
   id: serial("id").primaryKey(),
   roomName: text("room_name").notNull().unique(),       // LiveKit room identifier
@@ -1945,7 +1945,7 @@ export const sortitionAttendance = pgTable(
 export type SortitionAttendance = InferSelectModel<typeof sortitionAttendance>;
 export type InsertSortitionAttendance = InferInsertModel<typeof sortitionAttendance>;
 
-// ─── Community Forum (Αγορά της κοινότητας) ─────────────────────────
+// ─── Community Forum (Mazi της κοινότητας) ─────────────────────────
 // Threaded discussion that belongs to a community rather than to a proposal.
 //
 // The shape deliberately mirrors debateThreads — self-referencing parentId,

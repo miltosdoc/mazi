@@ -13,7 +13,7 @@ export async function downloadApk(): Promise<"ok" | "unavailable" | "failed"> {
     const a = document.createElement("a");
     a.href = url;
     const disposition = res.headers.get("content-disposition") ?? "";
-    a.download = /filename="([^"]+)"/.exec(disposition)?.[1] ?? "agorax.apk";
+    a.download = /filename="([^"]+)"/.exec(disposition)?.[1] ?? "mazi.apk";
     a.click();
     URL.revokeObjectURL(url);
     return "ok";

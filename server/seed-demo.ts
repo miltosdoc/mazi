@@ -1,5 +1,5 @@
 /**
- * Seed script for AgoraX demo data.
+ * Seed script for Mazi demo data.
  *
  * Creates: communities, users, proposals, sortition bodies, amendments, debates.
  * Run with: npx tsx server/seed-demo.ts
@@ -44,7 +44,7 @@ async function seed() {
     .values({
       username: 'demo_admin',
       name: 'Δημοκράτης Παπαδόπουλος',
-      email: 'demo@agorax.gr',
+      email: 'demo@mazi.example',
       password: '$2b$10$dummyhash',
       isAdmin: true,
     })

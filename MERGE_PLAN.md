@@ -1,8 +1,8 @@
-# Deliberation Module → AgoraX Merge Plan
+# Deliberation Module → Mazi Merge Plan
 
 ## Current State
 
-### AgoraX (What We Have)
+### Mazi (What We Have)
 - **Stack:** Next.js/React frontend, Express backend, Drizzle ORM, PostgreSQL
 - **Schema** (`shared/schema.ts` — 594 lines): `users`, `polls`, `poll_options`, `votes`, `comments`, `groups`, `group_members`, `poll_notifications`, `account_activity`, `ballot_votes`, `poll_questions`, `poll_answers`, `poll_user_responses`
 - **Server** (`server/routes.ts` — 1,793 lines): Poll CRUD, survey polls, groups, notifications, analytics, ballot verification (Gov.gr PDF), geofencing, user management

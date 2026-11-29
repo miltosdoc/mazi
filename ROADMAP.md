@@ -1,4 +1,4 @@
-# AgoraX Roadmap
+# Mazi Roadmap
 
 Updated: 2026-06-03
 
@@ -56,7 +56,7 @@ The four surfaces built on top of the deliberation pipeline:
 - [x] **Featured media + share routes** — gallery on each proposal page;
       author features one entry per kind (partial unique index);
       `/p/:pid/(podcast|video)/:mid` renders OG + Twitter unfurl tags.
-- [x] **AgoraX Feed (`/feed`)** — global discovery surface; filters,
+- [x] **Mazi Feed (`/feed`)** — global discovery surface; filters,
       inline player, embedded preview on `/home`.
 - [x] **In-app + Web Push notifications** — VAPID-signed push for room
       events; service worker; opt-in card on `/notifications`; in-app

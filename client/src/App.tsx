@@ -102,7 +102,7 @@ function CommunityFormPage() {
 }
 
 // Complete any anonymous ballots whose privacy delay elapsed while the app
-// was closed — opening AgoraX anywhere finishes the vote.
+// was closed — opening Mazi anywhere finishes the vote.
 function usePendingBallotSweep() {
   useEffect(() => {
     const sweep = () => {

@@ -1,4 +1,4 @@
-# AgoraX Refactoring Plan
+# Mazi Refactoring Plan
 
 **Goal:** Transform the monolithic codebase into a domain-driven, maintainable, production-ready architecture.
 
