@@ -12,7 +12,7 @@ The plan below was written before the decision to build Mazi as its own reposito
 | 2. Consent and legal text | Done in code; legal sign-off open (`docs/compliance/MAZI_ANNEX.md`) |
 | 3. AI prompts | Done; not yet run against a live model |
 | 4. Copy and vocabulary | Done for the interface. Proposal categories unchanged |
-| 5. Switch off what does not apply | Gov.gr verification is off. The polling panel is still on and still asks for Greek region and past vote: decision open. Municipality seeding has no caller; nothing to switch off |
+| 5. Switch off what does not apply | Gov.gr verification is off. The polling panel stays, by decision (29 Nov): it is a population-polling tool and keeps its Greek profile questions and weighting. Municipality seeding has no caller; nothing to switch off |
 | 6. Community templates | Not started |
 | 7. Identity providers | Not started |
 | i18n track | Not started |

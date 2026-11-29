@@ -13,7 +13,7 @@ Every other document in this folder was written for AgoraX: a closed direct-demo
 | Lawful basis, Art. 9 | 9(2)(d) primary, 9(2)(a) backstop | **9(2)(a) only.** Explicit consent is asked of every member at registration (`shared/consent.ts`, version 2026-11-29.1). 9(2)(d) is dropped from the privacy notice: the operator of a general platform is not itself a body with a political, philosophical, religious or trade-union aim |
 | Identity verification | Gov.gr Solemn Declaration; salted AFM hash; named demographics | **Off.** No screen offers it, the consent text does not cover it, and the server refuses the upload unless `GOVGR_VERIFICATION=on`. One account per email address; the community's own admission control decides who is a member |
 | One person, one vote | AFM hash guarantees one account per real person | Not guaranteed by the platform. Rests on each community's join policy (open, approval, invite-only). Email addresses are not required to be verified before voting |
-| Polling panel | Certified polls weighted to Greek population margins; separate consent (`shared/polling.ts`, `DPIA_POLLING.md`) | Still present and unchanged. It asks for region and past vote and is specific to Greece. To be switched off for Mazi (plan, phase 5) |
+| Polling panel | Certified polls weighted to Greek population margins; separate consent (`shared/polling.ts`, `DPIA_POLLING.md`) | Kept, by decision (29 Nov 2026), unchanged. It asks for Greek region and past vote because certified polls are weighted to the Greek population; its own consent and `DPIA_POLLING.md` still apply as written |
 
 ## What carries over unchanged
 
