@@ -133,5 +133,32 @@ for (const f of offenders) {
 }
 if (offenders.length === 0) console.log("\n✓ none of the " + routerFiles.length + " routers queries the database directly");
 
+// ── Utilities and the database ───────────────────────────────────────────
+// server/utils is for domain logic that is not a query, yet these files still
+// import the database client. They are listed so the list can only shrink: a
+// new one fails the check, and so does a listed file that no longer does it.
+const UTILS_WITH_DIRECT_DB = [
+  "admin-action-logger.ts", "admin-audit.ts", "ai-merger.ts", "amendment-merger.ts",
+  "amendment-processor.ts", "author-labels.ts", "blind-sig-vault.ts", "chain-anchor.ts",
+  "community-manager.ts", "community-visibility.ts", "conference-notify.ts", "constitution-ai.ts",
+  "constitution.ts", "database-guard.ts", "debate.ts", "discord.ts", "email-service.ts",
+  "job-handlers.ts", "job-queue.ts", "media-scripts.ts", "member-removal.ts", "notifications.ts",
+  "option-collection.ts", "osm-seed.ts", "panel-vault.ts", "panel.ts", "proposal-state-machine.ts",
+  "push-client.ts", "sortition-timeout.ts", "sortition.ts", "survey-engine.ts", "survey-module.ts",
+  "survey-results.ts", "sweep-claim.ts", "vote-chain.ts",
+];
+const utilsDir = path.join(__dirname, "..", "server", "utils");
+const utilFiles = fs.readdirSync(utilsDir).filter((f) => f.endsWith(".ts"));
+const utilReachesDb = (file) => /from\s+['"]\.\.\/db['"]|import\(\s*['"]\.\.\/db['"]\s*\)/.test(fs.readFileSync(path.join(utilsDir, file), "utf8"));
+for (const f of utilFiles.filter((f) => utilReachesDb(f) && !UTILS_WITH_DIRECT_DB.includes(f))) {
+  console.log("\n❌ utils/" + f + " imports the database client; put the query in a storage module");
+  totalViolations += 1;
+}
+for (const f of UTILS_WITH_DIRECT_DB.filter((f) => !utilFiles.includes(f) || !utilReachesDb(f))) {
+  console.log("\n❌ utils/" + f + " no longer imports the database client; remove it from UTILS_WITH_DIRECT_DB");
+  totalViolations += 1;
+}
+console.log(UTILS_WITH_DIRECT_DB.length + " of " + utilFiles.length + " utilities still query the database directly (allowed list, may only shrink)");
+
 console.log("\n" + (totalViolations === 0 ? "✓ All domains pass boundary checks" : "❌ " + totalViolations + " violations found"));
 process.exit(totalViolations > 0 ? 1 : 0);

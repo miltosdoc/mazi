@@ -19,7 +19,7 @@ client (React)  ──HTTP──▶  routers  ──▶  storage  ──▶  Pos
 
 ### The boundary, and where it is not yet kept
 
-`scripts/check-modularity.cjs` runs in CI and enforces two things: a router does not import another domain's storage or utilities, and a router does not import the database client. The second rule has no exceptions: none of the routers imports the database client or the query builder. Two places still fall outside it. `server/auth.ts` registers its own 18 routes (sign-up, sign-in, OAuth, account) and queries the database itself; it is not in `server/routers/` and the check does not see it. About half of `server/utils/` also queries the database directly; that is not checked yet either.
+`scripts/check-modularity.cjs` runs in CI and enforces two things: a router does not import another domain's storage or utilities, and a router does not import the database client. The second rule has no exceptions: none of the routers imports the database client or the query builder. Two places still fall outside it. `server/auth.ts` registers its own 18 routes (sign-up, sign-in, OAuth, account) and queries the database itself; it is not in `server/routers/` and the check does not see it. 35 of the 66 files in `server/utils/` also query the database directly. They are on an allow-list in the same script that can only shrink: a new one fails the check.
 
 ## The database
 
