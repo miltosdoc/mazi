@@ -2,7 +2,7 @@
  * Media Router — proposal podcasts, video teasers, and document attachments.
  *
  * Workflow:
- *   1. AgoraX generates Greek scripts (podcast + 45-second teaser) from the
+ *   1. Mazi generates Greek scripts (podcast + 45-second teaser) from the
  *      proposal text + top community arguments. The user copies the script
  *      and produces audio/video externally (NotebookLM, ElevenLabs, etc.).
  *   2. The user uploads the resulting MP3 / MP4 here.
@@ -15,7 +15,7 @@
  * in the global feed, and are served through a dedicated download route
  * that forces Content-Disposition: attachment.
  *
- * Files live under AGORAX_MEDIA_DIR (default ./uploads/media) on local disk,
+ * Files live under MAZI_MEDIA_DIR (default ./uploads/media) on local disk,
  * one subdirectory per proposal. The Express static handler below serves
  * them with long cache headers — the filename includes a content hash so
  * cache-busting comes for free.
@@ -655,7 +655,7 @@ function renderSharePage(ctx: ShareCtx): string {
 <html lang="el">
 <head>
 <meta charset="utf-8">
-<title>${ctx.title} — Αγορά</title>
+<title>${ctx.title} — Mazi</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta property="og:title" content="${ctx.title}">
 <meta property="og:description" content="${ctx.description}">
@@ -680,7 +680,7 @@ h1 { font-size: 1.5rem; }
 <h1>${ctx.title}</h1>
 <p>${ctx.description}</p>
 ${player}
-<p class="muted">Από την κοινότητα της Αγοράς.</p>
+<p class="muted">Από την κοινότητα του Mazi.</p>
 <a class="cta" href="${ctx.platformUrl}">Διαβάστε όλη την πρόταση & ψηφίστε →</a>
 </body>
 </html>`;

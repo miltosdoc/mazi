@@ -9,7 +9,7 @@
 --
 -- room_name is the LiveKit-side identifier. We generate it server-side and
 -- keep it unique so a join token always resolves to one row. recording_path
--- is relative to AGORAX_MEDIA_DIR (matches the proposal-media convention).
+-- is relative to MAZI_MEDIA_DIR (matches the proposal-media convention).
 
 BEGIN;
 

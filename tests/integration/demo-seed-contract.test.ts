@@ -1,7 +1,7 @@
 /**
  * Demo seed contract tests.
  *
- * AgoraX should not boot with fake staged deliberations pretending to be real
+ * Mazi should not boot with fake staged deliberations pretending to be real
  * civic activity. Seed data may provide accounts and communities, but proposals
  * should be created through the actual proposal flow during review.
  */

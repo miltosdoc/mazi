@@ -28,7 +28,7 @@ function deriveMailKey(purpose: string): Buffer {
   const out = hkdfSync(
     'sha256',
     master,
-    Buffer.from('agorax-email-v1', 'utf8'),
+    Buffer.from('mazi-email-v1', 'utf8'),
     Buffer.from(purpose, 'utf8'),
     32,
   );

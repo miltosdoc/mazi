@@ -147,7 +147,7 @@ export class GitHubAnchorPublisher implements AnchorPublisher {
         Authorization: `Bearer ${this.cfg.token}`,
         Accept: 'application/vnd.github+json',
         'X-GitHub-Api-Version': '2022-11-28',
-        'User-Agent': 'agorax-chain-anchor',
+        'User-Agent': 'mazi-chain-anchor',
         ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -168,7 +168,7 @@ export class GitHubAnchorPublisher implements AnchorPublisher {
     if (probe.status !== 404) await this.fail(probe, 'branch probe failed');
 
     const readme =
-      '# Agora vote-chain anchors\n\n' +
+      '# Mazi vote-chain anchors\n\n' +
       'One file per proposal under `anchors/`, one JSON line per anchor, append-only.\n' +
       'Each line publishes the SHA-256 head of that proposal\'s vote chain at a point in time.\n' +
       'No ballots, choices or voters are recorded here. Verification procedure:\n' +

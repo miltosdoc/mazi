@@ -1,5 +1,5 @@
 /**
- * Blind Signature Security Audit — AgoraX Production Gate
+ * Blind Signature Security Audit — Mazi Production Gate
  *
  * Date: 2026-05-31
  * Auditor: Hermes Agent (automated analysis)

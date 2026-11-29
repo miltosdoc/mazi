@@ -1,5 +1,5 @@
 /**
- * The user guide (/walkthrough): AgoraX in eight steps, from signing up to
+ * The user guide (/walkthrough): Mazi in eight steps, from signing up to
  * the first decision.
  *
  * It replaces a one-story walkthrough that had drifted from the product

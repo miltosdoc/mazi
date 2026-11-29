@@ -1,4 +1,4 @@
-# AgoraX — Compliance Documentation
+# Mazi — Compliance Documentation
 
 **Purpose:** GDPR compliance evidence for the closed direct-democracy instance (≤1000 verified members).
 

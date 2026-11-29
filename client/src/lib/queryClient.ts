@@ -56,7 +56,7 @@ function readCookie(name: string): string | undefined {
   return undefined;
 }
 
-const CSRF_COOKIE = 'agorax_csrf';
+const CSRF_COOKIE = 'mazi_csrf';
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 let csrfBootstrapped: Promise<void> | null = null;
 

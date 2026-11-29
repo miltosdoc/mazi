@@ -1,5 +1,5 @@
 /**
- * AgoraX Translation Hook
+ * Mazi Translation Hook
  * 
  * Provides the `t()` function for i18n across the app.
  * 

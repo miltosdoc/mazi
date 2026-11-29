@@ -1,6 +1,6 @@
-# @agorax/voting
+# @mazi/voting
 
-Verifiable, private voting SDK for AgoraX — an in-house TypeScript implementation
+Verifiable, private voting SDK for Mazi — an in-house TypeScript implementation
 of the **ElectionGuard 2.1** cryptographic protocol layer.
 
 > ⚠️ **Not for binding elections.** Every release before an independent
@@ -20,7 +20,7 @@ It deliberately does **not** own eligibility (one-person-one-vote),
 coercion-resistance, client-code delivery trust, or metadata-leak prevention —
 those are platform and governance concerns. See section 3 of the plan.
 
-## Status — Phase 5 (AgoraX integration)
+## Status — Phase 5 (Mazi integration)
 
 | Phase | Scope | State |
 |-------|-------|-------|
@@ -29,7 +29,7 @@ those are platform and governance concerns. See section 3 of the plan.
 | 2 | Ballot encode/decode, homomorphic tally, single-guardian decrypt | ✅ |
 | 3 | Pedersen VSS key ceremony, threshold decryption | ✅ |
 | 4 | Independent public verifier | ✅ |
-| 5 | AgoraX `ElectionGuardBackend` (`VotingBackend`) | ✅ this PR |
+| 5 | Mazi `ElectionGuardBackend` (`VotingBackend`) | ✅ this PR |
 | 6 | Browser-side encryption (privacy becomes real here) | — |
 | 7 | Mobile signing surface | — |
 
@@ -65,7 +65,7 @@ homomorphic aggregate of the ballots, and that the threshold decryption is
 correct. A miscount, stuffed ballot, forged tally or cheating guardian fails
 at least one named check.
 
-Phase 5 wires the SDK into AgoraX as the `electionguard` `VotingBackend`
+Phase 5 wires the SDK into Mazi as the `electionguard` `VotingBackend`
 (`server/voting/electionguard-backend.ts`), with Postgres tables for
 elections, encrypted ballots and records (migration `0011`). It runs the key
 ceremony when voting opens, encrypts and proof-checks each cast ballot,
@@ -114,6 +114,6 @@ test/
 ## Develop
 
 ```sh
-npm run check -w @agorax/voting   # typecheck
-npm test  -w @agorax/voting       # vitest
+npm run check -w @mazi/voting   # typecheck
+npm test  -w @mazi/voting       # vitest
 ```

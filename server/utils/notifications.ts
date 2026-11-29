@@ -96,7 +96,7 @@ export async function createNotification(params: CreateNotificationParams): Prom
     title: params.title,
     body: params.message ?? '',
     url: params.actionUrl ?? '/notifications',
-    tag: `agorax-${params.type}-${params.proposalId ?? params.sortitionBodyId ?? 'x'}`,
+    tag: `mazi-${params.type}-${params.proposalId ?? params.sortitionBodyId ?? 'x'}`,
   });
 
   void queueEmailFor(params);

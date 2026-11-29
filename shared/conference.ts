@@ -19,7 +19,7 @@
  * Prefixed because the attribute map is shared with anything else that ever
  * writes to it.
  */
-export const HAND_ATTRIBUTE = 'agorax.handRaisedAt';
+export const HAND_ATTRIBUTE = 'mazi.handRaisedAt';
 
 /**
  * How many people may hold a connection to one room at once.

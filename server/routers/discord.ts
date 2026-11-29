@@ -5,7 +5,7 @@
  * sign-up, the new member joins the General community, and consent is asked
  * on first visit through users.requiresConsent like every other new account.
  * One difference: Discord accounts can carry an unverified email, so an
- * existing AgoraX account is matched by email only when Discord has verified
+ * existing Mazi account is matched by email only when Discord has verified
  * that address. Otherwise anyone could claim an account by typing its email
  * into Discord.
  *
@@ -32,7 +32,7 @@ export const discordLoginConfigured = () => !!(process.env.DISCORD_CLIENT_ID && 
 
 function callbackUrl(): string {
   if (process.env.DISCORD_CALLBACK_URL) return process.env.DISCORD_CALLBACK_URL;
-  const base = (process.env.APP_PUBLIC_URL || 'https://agoraxdemocracy.com').replace(/\/+$/, '');
+  const base = (process.env.APP_PUBLIC_URL || 'https://mazi.example').replace(/\/+$/, '');
   return `${base}/auth/discord/callback`;
 }
 

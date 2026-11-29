@@ -10,7 +10,7 @@ export default function LegalUpdateNotice() {
   const { locale } = useTranslation();
   const [seenKey, setSeenKey] = useState<string | null>(null);
   const [visible, setVisible] = useState(false);
-  const key = user ? `agorax-legal-update-${user.id}-${LEGAL_NOTICE_VERSION}` : null;
+  const key = user ? `mazi-legal-update-${user.id}-${LEGAL_NOTICE_VERSION}` : null;
   const en = locale === "en";
 
   useEffect(() => {

@@ -28,7 +28,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { previewTheme, useLandingTheme, useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/hooks/use-translation';
 import { proposalEyebrow } from '@/lib/proposal-kind';
-import { AgoraMark } from '@/components/brand/AgoraLogo';
+import { MaziMark } from '@/components/brand/MaziLogo';
 import HeroAssembly from '@/components/landing/HeroAssembly';
 import NoiseToOrder from '@/components/landing/NoiseToOrder';
 import VoteKindsDemo from '@/components/landing/VoteKindsDemo';
@@ -236,7 +236,7 @@ export default function LandingPage() {
         <section className="tour-end tour-night" aria-labelledby="t-end-title">
           <div className="tour-wrap">
             <Reveal>
-              <AgoraMark tone="current" className="tour-end-mark" />
+              <MaziMark tone="current" className="tour-end-mark" />
               <h2 id="t-end-title">
                 {copy.end.title}
                 <br />
@@ -254,7 +254,7 @@ export default function LandingPage() {
               <p className="tour-end-links">
                 <Link href="/walkthrough">{copy.end.story} ↗</Link>
                 <Link href="/how-it-works">{copy.end.how} ↗</Link>
-                <a href="https://github.com/miltosdoc/agorax-platform" target="_blank" rel="noreferrer">{copy.end.source} ↗</a>
+                <a href="https://github.com/miltosdoc/mazi" target="_blank" rel="noreferrer">{copy.end.source} ↗</a>
               </p>
               <p className="tour-fine">{copy.end.fine}</p>
             </Reveal>

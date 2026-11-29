@@ -1,6 +1,6 @@
 # Web Push notifications — operator guide
 
-AgoraX fires native push notifications on phones and laptops for two
+Mazi fires native push notifications on phones and laptops for two
 classes of events: **conference scheduled / starting** (community room)
 and **sortition deliberation room opened**. Same fan-out as the in-app
 notification bell — every recipient gets both the in-app card and (if
@@ -16,7 +16,7 @@ content stored externally**. Push is a transport, not a side surface.
 node -e "const wp=require('web-push'); const k=wp.generateVAPIDKeys(); console.log('public:', k.publicKey); console.log('private:', k.privateKey);"
 ```
 
-VAPID is a one-time identity for the AgoraX instance — every push the
+VAPID is a one-time identity for the Mazi instance — every push the
 server sends is signed with the private key, and the browser uses the
 public key to verify it before showing the notification. The keys live
 on the server only; the public key is also served to the browser at
@@ -44,7 +44,7 @@ If any of the three is missing:
 
 Service workers and the Push API only run in **secure contexts**.
 `localhost` is treated as secure; anything else needs TLS. The same
-nginx/caddy in front of AgoraX is fine — no separate edge needed.
+nginx/caddy in front of Mazi is fine — no separate edge needed.
 
 ## 4. Storage
 
@@ -79,10 +79,10 @@ device.
 * `activate` — `clients.claim()` so in-flight tabs get the new worker.
 * `push` — parses the JSON payload, calls `registration.showNotification`
   with the title, body, icon, badge, and `tag` for dedup.
-* `notificationclick` — focuses an existing AgoraX tab on the payload's
+* `notificationclick` — focuses an existing Mazi tab on the payload's
   `url` if open, otherwise opens a new one.
 
-Cache management / offline shell is **not** in scope. AgoraX needs
+Cache management / offline shell is **not** in scope. Mazi needs
 to be online to deliberate.
 
 ## 6. Opt-in surface
@@ -130,10 +130,10 @@ room creation.
 * Each payload is encrypted with a key the device alone holds. The
   push service (FCM / APNs) sees ciphertext only.
 * `VAPID_CONTACT` is sent in the signed VAPID claim. It's the only
-  identifier the push service learns about your AgoraX instance.
-* AgoraX does not track delivery outcomes (read, dismissed, etc.) —
+  identifier the push service learns about your Mazi instance.
+* Mazi does not track delivery outcomes (read, dismissed, etc.) —
   the push service does not report them back, and even if it did,
-  AgoraX wouldn't be the right surface to record them.
+  Mazi wouldn't be the right surface to record them.
 
 ## 10. Disabling push everywhere
 

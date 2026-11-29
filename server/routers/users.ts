@@ -106,7 +106,7 @@ export function registerUsersRoutes(app: Express): void {
   app.get('/api/user/data-export', dataExportLimiter, requireAuth, async (req: any, res) => {
     const data = await userRepo.exportUserData(req.user.id);
     if (!data.profile) return res.status(404).json({ message: 'Profile not found' });
-    res.setHeader('Content-Disposition', `attachment; filename="agorax-data-${req.user.id}.json"`);
+    res.setHeader('Content-Disposition', `attachment; filename="mazi-data-${req.user.id}.json"`);
     res.json({
       exportedAt: new Date().toISOString(),
       profile: data.profile,

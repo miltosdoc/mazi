@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 #
-# Multi-stage build for the AgoraX Node API + Vite frontend.
+# Multi-stage build for the Mazi Node API + Vite frontend.
 # Base image is Debian slim because `canvas@3` needs cairo/pango/jpeg/giflib
 # native libs that are painful on alpine+musl.
 

@@ -1,7 +1,7 @@
 #!/bin/bash
-# Wait until 20:40 CEST, then run Opus on AgoraX Phase 7
+# Wait until 20:40 CEST, then run Opus on Mazi Phase 7
 
-cd /tmp/agoraxdemo
+cd /tmp/mazidemo
 
 # Pull latest changes first
 git pull origin main
@@ -11,7 +11,7 @@ cat .claude/PROMPT.md | /tmp/claude-v2/node_modules/.bin/claude code --model opu
 
 # After Opus finishes, build and start
 echo "=== Opus finished, building Docker ==="
-cd /tmp/agoraxdemo
+cd /tmp/mazidemo
 docker compose up -d --build
 
 echo "=== Docker started ==="

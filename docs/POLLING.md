@@ -1,6 +1,6 @@
 # Polling Module — Open Digital Polling Platform
 
-AgoraX's self-serve civic measurement tool: verified humans + LLM-compiled
+Mazi's self-serve civic measurement tool: verified humans + LLM-compiled
 questionnaires + radical methodological transparency. This documents the v1
 implementation; the GDPR analysis lives in
 [compliance/DPIA_POLLING.md](compliance/DPIA_POLLING.md).
@@ -33,9 +33,9 @@ Enrollment mirrors anonymous voting (RFC 9474 blind signatures,
 
 The identity side knows *that* a user enrolled (and their acquisition
 channel); it cannot know *which* panelist they became. The token lives in
-the browser's localStorage (`agorax_panel_token_v1`) and is the bearer
+the browser's localStorage (`mazi_panel_token_v1`) and is the bearer
 credential (`X-Panel-Token`) for instruments and responses. All anonymous-
-side tables are accessed through the `voteDb` connection (the `agorax_vote`
+side tables are accessed through the `voteDb` connection (the `mazi_vote`
 role that cannot read identity tables, where the storage split is applied).
 
 **Device transfer**: because the server cannot link panelist↔user, it also

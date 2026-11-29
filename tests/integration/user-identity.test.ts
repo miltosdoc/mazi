@@ -63,7 +63,7 @@ describe('validating a handle', () => {
   });
 
   it('refuses handles that would borrow the platform’s authority', () => {
-    for (const reserved of ['admin', 'agorax', 'moderator', 'support', 'system']) {
+    for (const reserved of ['admin', 'mazi', 'moderator', 'support', 'system']) {
       expect(validateUsername(reserved)).toEqual({ ok: false, reason: 'reserved' });
     }
     expect(RESERVED_USERNAMES).toContain('admin');

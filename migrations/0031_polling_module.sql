@@ -5,7 +5,7 @@
 --
 -- GDPR: panelists / panel_profiles / survey_responses / survey_item_answers
 -- are ANONYMOUS-SIDE tables (keyed by token hash, no user FK). Grant the
--- agorax_vote role access to them where the storage split is applied; the
+-- mazi_vote role access to them where the storage split is applied; the
 -- identity side keeps only panel_enrollments ("user X joined the panel").
 
 -- ── Identity side ────────────────────────────────────────────────────────────

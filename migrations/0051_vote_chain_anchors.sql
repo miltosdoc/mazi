@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS vote_chain_anchors (
   prev_anchor_hash text NOT NULL,            -- anchor_hash της προηγούμενης εγγραφής (ή 64 μηδενικά)
   anchor_hash text NOT NULL,                 -- SHA-256 της κανονικής μορφής της εγγραφής
   record text NOT NULL,                      -- η γραμμή ακριβώς όπως δημοσιεύθηκε
-  remote text NOT NULL,                      -- π.χ. github:miltosdoc/agorax-platform@anchors
+  remote text NOT NULL,                      -- π.χ. github:miltosdoc/mazi@anchors
   remote_commit text,                        -- SHA του commit στο εξωτερικό αποθετήριο
   remote_url text,                           -- σύνδεσμος προς το commit
   anchored_at timestamp NOT NULL DEFAULT now()

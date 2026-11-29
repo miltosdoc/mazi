@@ -5,7 +5,7 @@ import { motifPaths, motifForSubject, type ThumbnailMotif } from "@shared/thumbn
  *
  * Lucide and Tabler cover the interface verbs — save, share, chevrons, close —
  * and this codebase already uses them for that. What neither draws the way
- * this product needs is the *kinds of thing* AgoraX deals in: a podcast is a
+ * this product needs is the *kinds of thing* Mazi deals in: a podcast is a
  * soundwave, not a microphone; a vote is a ballot going into a box, not a
  * generic tick. Those live in shared/thumbnails.ts so the icon on a card's
  * eyebrow is the identical drawing as the picture in its image slot, at a

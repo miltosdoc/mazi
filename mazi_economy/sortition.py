@@ -1,5 +1,5 @@
 """
-AgoraX Economy — Sortition Engine
+Mazi Economy — Sortition Engine
 
 Verifiable random selection of citizens for deliberation panels.
 Anyone can check that the selection was fair using the published

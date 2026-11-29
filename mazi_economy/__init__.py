@@ -1,5 +1,5 @@
 """
-AgoraX Economy Module
+Mazi Economy Module
 
 A non-profit economic engine for democratic deliberation.
 Clients pay for deliberations. 70% goes to citizens, 30% to operations.

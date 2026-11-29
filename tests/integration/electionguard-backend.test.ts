@@ -6,7 +6,7 @@
  * the migration, and the dynamic-import discipline that keeps the SDK out of
  * the default backend's module graph.
  *
- * The cryptographic behaviour itself is covered by the @agorax/voting SDK's
+ * The cryptographic behaviour itself is covered by the @mazi/voting SDK's
  * own 65-test suite and by scripts/eg-smoke.ts (a live end-to-end run).
  */
 
@@ -43,8 +43,8 @@ describe('ElectionGuard backend — class contract', () => {
   it('imports the SDK dynamically, never statically', () => {
     // A static value import of the SDK would pull it into the default
     // backend's graph and break the production server bundle.
-    expect(backend).not.toMatch(/^import\s+\{[^}]*\}\s+from\s+'@agorax\/voting'/m);
-    expect(backend).toMatch(/import\('@agorax\/voting'\)/);
+    expect(backend).not.toMatch(/^import\s+\{[^}]*\}\s+from\s+'@mazi\/voting'/m);
+    expect(backend).toMatch(/import\('@mazi\/voting'\)/);
   });
 
   it('is labelled development-only / not for binding elections', () => {

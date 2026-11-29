@@ -1,6 +1,6 @@
-# AgoraX Backend
+# Mazi Backend
 
-Domain-driven Express.js backend for the AgoraX deliberative democracy platform.
+Domain-driven Express.js backend for the Mazi deliberative democracy platform.
 
 ## Architecture
 

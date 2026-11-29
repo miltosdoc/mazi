@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({ configured: vi.fn(), send: vi.fn(), select: vi.fn() }));
 vi.mock('../../server/db', () => ({ db: { select: mocks.select } }));
 vi.mock('../../server/utils/mailer', () => ({
-  isMailConfigured: mocks.configured, sendMail: mocks.send, publicUrl: () => 'https://agoraxdemocracy.com',
+  isMailConfigured: mocks.configured, sendMail: mocks.send, publicUrl: () => 'https://mazi.example',
   areNotificationEmailsEnabled: () => false,
 }));
 vi.mock('../../server/utils/job-queue', () => ({ enqueueJob: vi.fn() }));

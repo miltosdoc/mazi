@@ -1,4 +1,4 @@
-"""Shared test fixtures for agorax_economy."""
+"""Shared test fixtures for mazi_economy."""
 
 import sys
 import os

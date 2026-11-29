@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Portable production-style starter for an already-built AgoraX app.
+# Portable production-style starter for an already-built Mazi app.
 # For day-to-day development use `npm run dev`.
 # For the full local stack use `docker compose up -d --build`.
 

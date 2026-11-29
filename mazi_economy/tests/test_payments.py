@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from agorax_economy.payments import (
+from mazi_economy.payments import (
     PaymentGateway,
     StripeAdapter,
     BTCPayAdapter,

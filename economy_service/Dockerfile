@@ -12,8 +12,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy application code
 COPY economy_service/ .
 
-# Copy sibling agorax_economy module
-COPY agorax_economy /app/agorax_economy
+# Copy sibling mazi_economy module
+COPY mazi_economy /app/mazi_economy
 
 # Run as non-root user
 RUN useradd --create-home appuser && chown -R appuser:appuser /app

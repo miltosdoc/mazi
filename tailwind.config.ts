@@ -25,7 +25,7 @@ export default {
         DEFAULT: "calc(var(--radius) - 4px)",
       },
       colors: {
-        /* ── AgoraX named palette (design-system tokens) ── */
+        /* ── Mazi named palette (design-system tokens) ── */
         paper: "var(--paper)",
         surface: "var(--surface)",
         sunken: "var(--sunken)",

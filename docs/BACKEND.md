@@ -1,8 +1,8 @@
-# AgoraX Backend Documentation
+# Mazi Backend Documentation
 
 ## Architecture Overview
 
-AgoraX is a **deliberation democracy platform** built with:
+Mazi is a **deliberation democracy platform** built with:
 
 - **Backend**: Express.js + TypeScript
 - **ORM**: Drizzle ORM with PostgreSQL

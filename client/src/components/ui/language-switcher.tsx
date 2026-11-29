@@ -32,7 +32,7 @@ export function LanguageSwitcher() {
     setLocale(newLocale);
     setIsOpen(false);
 
-    // Choosing a language here also chooses the language AgoraX writes to you
+    // Choosing a language here also chooses the language Mazi writes to you
     // in. Two separate settings for "the language I read" and "the language
     // you email me in" would be one setting too many, and the second one
     // would be the one nobody finds.

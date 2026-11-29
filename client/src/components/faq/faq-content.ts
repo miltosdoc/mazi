@@ -73,11 +73,11 @@ const el: FaqCopy = {
     {
       id: 'basics',
       title: 'Τα βασικά',
-      blurb: 'Τι είναι η Αγορά και πώς ξεκινάτε.',
+      blurb: 'Τι είναι το Mazi και πώς ξεκινάτε.',
       items: [
         {
           id: 'what',
-          q: 'Τι είναι η Αγορά;',
+          q: 'Τι είναι το Mazi;',
           short: 'Ένα μέρος όπου μια κοινότητα συζητά, ψηφίζει και αποφασίζει μαζί, με μυστική ψήφο που μπορεί να ελέγξει ο καθένας.',
           body: [
             'Φτιάχνετε ή μπαίνετε σε μια κοινότητα: σύλλογο, γειτονιά, συνέλευση, ομάδα. Εκεί υπάρχουν forum για συζήτηση, ψηφοφορίες, βιβλιοθήκη, βιντεοκλήσεις και το Σύνταγμα της κοινότητας.',
@@ -98,7 +98,7 @@ const el: FaqCopy = {
           id: 'free',
           q: 'Είναι δωρεάν;',
           short: 'Ναι. Εγγραφή, κοινότητες, συζητήσεις και ψηφοφορίες δεν κοστίζουν τίποτα.',
-          body: ['Η Αγορά είναι ανοιχτός κώδικας. Αν θέλετε να τη στηρίξετε, υπάρχει δωρεά μέσω GitHub Sponsors στη σελίδα Υποστήριξη.'],
+          body: ['Το Mazi είναι ανοιχτός κώδικας. Αν θέλετε να το στηρίξετε, υπάρχει δωρεά μέσω GitHub Sponsors στη σελίδα Υποστήριξη.'],
           links: [{ label: 'Υποστήριξη', href: '/support' }],
         },
         {
@@ -115,7 +115,7 @@ const el: FaqCopy = {
         {
           id: 'app',
           q: 'Υπάρχει εφαρμογή για κινητό;',
-          short: 'Ναι, για Android: την κατεβάζετε από το κάτω μέρος κάθε σελίδας. Σε iPhone η Αγορά δουλεύει κανονικά από τον browser.',
+          short: 'Ναι, για Android: την κατεβάζετε από το κάτω μέρος κάθε σελίδας. Σε iPhone το Mazi δουλεύει κανονικά από τον browser.',
           body: ['Με την εφαρμογή, ή με ενεργές ειδοποιήσεις στον browser, μαθαίνετε αμέσως όταν ανοίγει μια ψηφοφορία ή μια συνάντηση.'],
         },
       ],
@@ -291,8 +291,8 @@ const el: FaqCopy = {
         {
           id: 'media',
           q: 'Μπορώ να φτιάξω podcast ή βίντεο για μια ψηφοφορία;',
-          short: 'Ναι. Στην καρτέλα «Media» κάθε ψηφοφορίας η Αγορά γράφει σενάριο για podcast 3–5 λεπτών και για βίντεο περίπου 45 δευτερολέπτων.',
-          body: ['Το παράγετε με NotebookLM, ElevenLabs ή όποιο εργαλείο θέλετε, και ανεβάζετε MP3 ή MP4 έως 120 MB. Ο συντάκτης διαλέγει το προτεινόμενο, που εμφανίζεται στη Ροή της Αγοράς και μοιράζεται στα social με προεπισκόπηση.'],
+          short: 'Ναι. Στην καρτέλα «Media» κάθε ψηφοφορίας το Mazi γράφει σενάριο για podcast 3–5 λεπτών και για βίντεο περίπου 45 δευτερολέπτων.',
+          body: ['Το παράγετε με NotebookLM, ElevenLabs ή όποιο εργαλείο θέλετε, και ανεβάζετε MP3 ή MP4 έως 120 MB. Ο συντάκτης διαλέγει το προτεινόμενο, που εμφανίζεται στη Ροή του Mazi και μοιράζεται στα social με προεπισκόπηση.'],
         },
         {
           id: 'meetings',
@@ -309,16 +309,16 @@ const el: FaqCopy = {
         {
           id: 'notify',
           q: 'Πώς μαθαίνω τι γίνεται;',
-          short: 'Από το κουδούνι πάνω δεξιά. Αν ενεργοποιήσετε τις ειδοποιήσεις, τις παίρνετε και στο κινητό ή στον υπολογιστή, ακόμα κι όταν η Αγορά είναι κλειστή.',
+          short: 'Από το κουδούνι πάνω δεξιά. Αν ενεργοποιήσετε τις ειδοποιήσεις, τις παίρνετε και στο κινητό ή στον υπολογιστή, ακόμα κι όταν το Mazi είναι κλειστό.',
           body: ['Ειδοποιείστε όταν ανοίγει μια ψηφοφορία στην κοινότητά σας, όταν έχετε μια τροπολογία να κρίνετε, όταν προγραμματίζεται συνάντηση ή όταν κληρωθείτε. Οι ειδοποιήσεις ταξιδεύουν κρυπτογραφημένες.'],
           links: [{ label: 'Ειδοποιήσεις', href: '/notifications' }],
         },
         {
           id: 'discord',
           q: 'Μπορεί η κοινότητά μας να συνδεθεί με το Discord;',
-          short: 'Ναι. Ο διαχειριστής (ή ο ιδρυτής, σε αυτόνομη κοινότητα) συνδέει ένα κανάλι του Discord, και η Αγορά δημοσιεύει εκεί τα νέα της κοινότητας. Η ψηφοφορία γίνεται πάντα στην πλατφόρμα.',
+          short: 'Ναι. Ο διαχειριστής (ή ο ιδρυτής, σε αυτόνομη κοινότητα) συνδέει ένα κανάλι του Discord, και το Mazi δημοσιεύει εκεί τα νέα της κοινότητας. Η ψηφοφορία γίνεται πάντα στην πλατφόρμα.',
           body: [
-            'Η σύνδεση γίνεται από τις Ρυθμίσεις της κοινότητας, στην κάρτα Discord: αντιγράφετε το webhook του καναλιού (ρυθμίσεις καναλιού → Integrations → Webhooks) και το επικολλάτε. Κάθε μήνυμα έχει σύνδεσμο που οδηγεί πίσω στην Αγορά. Τι δημοσιεύεται:',
+            'Η σύνδεση γίνεται από τις Ρυθμίσεις της κοινότητας, στην κάρτα Discord: αντιγράφετε το webhook του καναλιού (ρυθμίσεις καναλιού → Integrations → Webhooks) και το επικολλάτε. Κάθε μήνυμα έχει σύνδεσμο που οδηγεί πίσω στο Mazi. Τι δημοσιεύεται:',
           ],
           bullets: [
             '📝 Νέα πρόταση, εκλογή ή δημοσκόπηση',
@@ -328,7 +328,7 @@ const el: FaqCopy = {
             '🎙️ Προγραμματισμένη ή ενεργή συνάντηση',
             'Δεν δημοσιεύονται ποτέ: ποιος ψήφισε ή τι, μετρήσεις ψήφων, αφαιρέσεις μελών, μηνύματα του forum ή προσωπικά στοιχεία.',
             'Αν το περιεχόμενο της κοινότητας είναι μόνο για τα μέλη, δεν δημοσιεύεται τίποτα, εκτός αν ο διαχειριστής επιβεβαιώσει ότι το κανάλι είναι κλειστό για όσους δεν είναι μέλη.',
-            'Μπορείτε επίσης να συνδέεστε στην Αγορά με τον λογαριασμό σας στο Discord.',
+            'Μπορείτε επίσης να συνδέεστε στο Mazi με τον λογαριασμό σας στο Discord.',
           ],
         },
       ],
@@ -341,7 +341,7 @@ const el: FaqCopy = {
         {
           id: 'polls',
           q: 'Τι είναι οι Δημοσκοπήσεις και το ανώνυμο πάνελ;',
-          short: 'Γράφετε τι θέλετε να μάθετε και η Αγορά φτιάχνει ουδέτερο ερωτηματολόγιο· απαντά ένα ανώνυμο πάνελ μελών.',
+          short: 'Γράφετε τι θέλετε να μάθετε και το Mazi φτιάχνει ουδέτερο ερωτηματολόγιο· απαντά ένα ανώνυμο πάνελ μελών.',
           body: [
             'Ένας δεύτερος, αυτόματος έλεγχος ψάχνει καθοδηγητικές ερωτήσεις και ανισόρροπες κλίμακες. Στο πάνελ εγγράφεστε μία φορά, με «τυφλές υπογραφές», ώστε οι απαντήσεις σας να μη συνδέονται ποτέ με την ταυτότητά σας. Κάθε αποτέλεσμα έχει σελίδα μεθοδολογίας με δείγμα, στάθμιση και την ακριβή διατύπωση.',
             'Οι κοινοτικές δημοσκοπήσεις είναι ανεπίσημες· μόνο οι πιστοποιημένες δημοσιεύονται ως ευρήματα.',
@@ -417,11 +417,11 @@ const en: FaqCopy = {
     {
       id: 'basics',
       title: 'The basics',
-      blurb: 'What Agora is and how to start.',
+      blurb: 'What Mazi is and how to start.',
       items: [
         {
           id: 'what',
-          q: 'What is Agora?',
+          q: 'What is Mazi?',
           short: 'A place where a community discusses, votes and decides together, with a secret ballot anyone can check.',
           body: [
             'You start or join a community: an association, a neighbourhood, an assembly, a group. It has a forum for discussion, votes, a library, video calls and its own constitution.',
@@ -442,7 +442,7 @@ const en: FaqCopy = {
           id: 'free',
           q: 'Is it free?',
           short: 'Yes. Signing up, communities, discussions and votes cost nothing.',
-          body: ['Agora is open source. If you want to support it, you can donate through GitHub Sponsors on the Support page.'],
+          body: ['Mazi is open source. If you want to support it, you can donate through GitHub Sponsors on the Support page.'],
           links: [{ label: 'Support', href: '/support' }],
         },
         {
@@ -459,7 +459,7 @@ const en: FaqCopy = {
         {
           id: 'app',
           q: 'Is there a mobile app?',
-          short: 'Yes, for Android: download it from the bottom of any page. On an iPhone Agora works fine in the browser.',
+          short: 'Yes, for Android: download it from the bottom of any page. On an iPhone Mazi works fine in the browser.',
           body: ['With the app, or with notifications turned on in the browser, you hear at once when a vote or a meeting opens.'],
         },
       ],
@@ -629,8 +629,8 @@ const en: FaqCopy = {
         {
           id: 'media',
           q: 'Can I make a podcast or video for a vote?',
-          short: 'Yes. In each vote’s “Media” tab Agora writes a script for a 3–5 minute podcast and a video of about 45 seconds.',
-          body: ['You produce it with NotebookLM, ElevenLabs or any tool you like, and upload an MP3 or MP4 of up to 120 MB. The author picks the featured one, which shows in the Agora feed and shares to social media with a preview.'],
+          short: 'Yes. In each vote’s “Media” tab Mazi writes a script for a 3–5 minute podcast and a video of about 45 seconds.',
+          body: ['You produce it with NotebookLM, ElevenLabs or any tool you like, and upload an MP3 or MP4 of up to 120 MB. The author picks the featured one, which shows in the Mazi feed and shares to social media with a preview.'],
         },
         {
           id: 'meetings',
@@ -647,16 +647,16 @@ const en: FaqCopy = {
         {
           id: 'notify',
           q: 'How do I hear what is happening?',
-          short: 'From the bell at the top right. Turn on notifications and you also get them on your phone or computer, even when Agora is closed.',
+          short: 'From the bell at the top right. Turn on notifications and you also get them on your phone or computer, even when Mazi is closed.',
           body: ['You are notified when a vote opens in your community, when you have an amendment to judge, when a meeting is scheduled, or when you are drawn by lot. Notifications travel encrypted.'],
           links: [{ label: 'Notifications', href: '/notifications' }],
         },
         {
           id: 'discord',
           q: 'Can our community connect to Discord?',
-          short: "Yes. An admin (or the founder, in an autonomous community) connects a Discord channel, and Agora posts the community's news there. Voting always happens on the platform.",
+          short: "Yes. An admin (or the founder, in an autonomous community) connects a Discord channel, and Mazi posts the community's news there. Voting always happens on the platform.",
           body: [
-            "Connect it from the community's Settings, in the Discord card: copy the channel's webhook (channel settings → Integrations → Webhooks) and paste it in. Every message links back to Agora. What gets posted:",
+            "Connect it from the community's Settings, in the Discord card: copy the channel's webhook (channel settings → Integrations → Webhooks) and paste it in. Every message links back to Mazi. What gets posted:",
           ],
           bullets: [
             '📝 A new proposal, election or poll',
@@ -666,7 +666,7 @@ const en: FaqCopy = {
             '🎙️ A meeting being scheduled or starting',
             'Never posted: who voted or how, vote counts, member removals, forum messages or personal details.',
             "If the community's content is members-only, nothing is posted unless the admin confirms the channel is closed to non-members.",
-            'You can also sign in to Agora with your Discord account.',
+            'You can also sign in to Mazi with your Discord account.',
           ],
         },
       ],
@@ -679,7 +679,7 @@ const en: FaqCopy = {
         {
           id: 'polls',
           q: 'What are Polls and the anonymous panel?',
-          short: 'You write what you want to learn and Agora drafts a neutral questionnaire; an anonymous panel of members answers.',
+          short: 'You write what you want to learn and Mazi drafts a neutral questionnaire; an anonymous panel of members answers.',
           body: [
             'A second, automatic check looks for leading questions and unbalanced scales. You join the panel once, with “blind signatures”, so your answers can never be linked to your identity. Every result has a methodology page with the sample, the weighting and the exact wording.',
             'Community polls are unofficial; only certified ones are published as findings.',

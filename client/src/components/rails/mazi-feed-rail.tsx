@@ -158,10 +158,10 @@ function FeedRow({ item }: { item: FeedItem }) {
 }
 
 /**
- * "Ροή AgoraX" — the right rail of the comps: a search field, filter tabs, and
+ * "Ροή Mazi" — the right rail of the comps: a search field, filter tabs, and
  * the newest things that happened anywhere the viewer can see.
  */
-export function AgoraFeedRail() {
+export function MaziFeedRail() {
   const { t } = useTranslation();
   const [tab, setTab] = useState<string>("all");
   const [query, setQuery] = useState("");
@@ -197,7 +197,7 @@ export function AgoraFeedRail() {
         <SlidersHorizontal className="h-4 w-4 flex-shrink-0 text-ink-faint" aria-hidden="true" />
       </div>
 
-      <RailSection title={t('rail.agoraFeed')} moreHref="/feed" moreLabel={t('rail.more')}>
+      <RailSection title={t('rail.maziFeed')} moreHref="/feed" moreLabel={t('rail.more')}>
         <div className="mb-3 flex flex-wrap gap-1">
           {TABS.map((item) => (
             <button

@@ -44,7 +44,7 @@ const DELAY_MS = 2_000;
  * domain names already say. Worse, a run log full of failures is a run log
  * nobody reads, and the real failure hides in it.
  */
-const UNDELIVERABLE = /@(example\.(com|org|net|invalid)|demo\.agorax\.local|.*\.test|.*\.invalid|.*\.local)$/i;
+const UNDELIVERABLE = /@(example\.(com|org|net|invalid)|demo\.mazi\.local|.*\.test|.*\.invalid|.*\.local)$/i;
 
 function isDeliverable(email: string): boolean {
   return !UNDELIVERABLE.test(email.trim());

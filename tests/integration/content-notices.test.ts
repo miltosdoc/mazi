@@ -248,13 +248,13 @@ describe('locator, rate limit, CSRF and migration constraints', () => {
     for (let index = 0; index < 12; index++) expect((await hit('/api/content-notices/review')).next).toHaveBeenCalledTimes(1);
     expect((await hit('/api/content-notices/review')).res.statusCode).toBe(429);
   });
-  it.each(['//evil.example/p', '/\\evil.example/p', 'javascript:alert(1)', 'https://user:password@agoraxdemocracy.com/p',
-    'https://agoraxdemocracy.com.evil.example/p', '/api/\nprivate', '/..//evil.example/p',
-    'https://agoraxdemocracy.com//evil.example/p'])('rejects unsafe locator %s', value => {
-    expect(normalizeContentNoticeUrl(value, 'https://agoraxdemocracy.com')).toBeNull();
+  it.each(['//evil.example/p', '/\\evil.example/p', 'javascript:alert(1)', 'https://user:password@mazi.example/p',
+    'https://mazi.example.evil.example/p', '/api/\nprivate', '/..//evil.example/p',
+    'https://mazi.example//evil.example/p'])('rejects unsafe locator %s', value => {
+    expect(normalizeContentNoticeUrl(value, 'https://mazi.example')).toBeNull();
   });
   it('normalizes only the configured origin without making a request', () => {
-    expect(normalizeContentNoticeUrl('https://agoraxdemocracy.com/p?x=1#reply-8', 'https://agoraxdemocracy.com')).toBe('/p?x=1#reply-8');
+    expect(normalizeContentNoticeUrl('https://mazi.example/p?x=1#reply-8', 'https://mazi.example')).toBe('/p?x=1#reply-8');
     expect(contentNoticeSubmissionSchema.parse({ ...validBody, name: '  Reporter  ' }).name).toBe('Reporter');
   });
   it('leaves normal CSRF enforcement active for the unauthenticated route', () => {
@@ -262,7 +262,7 @@ describe('locator, rate limit, CSRF and migration constraints', () => {
     const res: any = { cookie: vi.fn(), status: vi.fn().mockReturnThis(), json: vi.fn() };
     const next = vi.fn(); csrfMiddleware(req, res, next);
     expect(res.status).toHaveBeenCalledWith(403); expect(next).not.toHaveBeenCalled();
-    req.headers = { cookie: `agorax_csrf=${'a'.repeat(64)}`, 'x-csrf-token': 'a'.repeat(64) };
+    req.headers = { cookie: `mazi_csrf=${'a'.repeat(64)}`, 'x-csrf-token': 'a'.repeat(64) };
     csrfMiddleware(req, res, next); expect(next).toHaveBeenCalledTimes(1);
   });
   it('registers a separate limiter on each public POST and schema constraints for completed measures', () => {

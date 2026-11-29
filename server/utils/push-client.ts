@@ -20,7 +20,7 @@ function configure(): boolean {
   if (configured) return true;
   const publicKey = process.env.VAPID_PUBLIC_KEY;
   const privateKey = process.env.VAPID_PRIVATE_KEY;
-  const contact = process.env.VAPID_CONTACT || 'mailto:noreply@agorax.gr';
+  const contact = process.env.VAPID_CONTACT || 'mailto:noreply@mazi.example';
   if (!publicKey || !privateKey) return false;
   webpush.setVapidDetails(contact, publicKey, privateKey);
   configured = true;

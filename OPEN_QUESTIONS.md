@@ -1,4 +1,4 @@
-# Open Questions — AgoraX
+# Open Questions — Mazi
 
 Compiled: 2026-04-23
 

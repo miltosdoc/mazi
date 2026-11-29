@@ -18,7 +18,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from agorax_economy.models import (
+from mazi_economy.models import (
     Deliberation as DomainDeliberation,
     DeliberationStatus,
     DeliberationType,
@@ -26,7 +26,7 @@ from agorax_economy.models import (
     PaymentInbound,
     PaymentStatus,
 )
-from agorax_economy.sortition import verify_selection
+from mazi_economy.sortition import verify_selection
 
 from config import settings
 from database import get_db
@@ -158,7 +158,7 @@ async def fund_deliberation(
         )
 
     # Create payment intent via gateway
-    from agorax_economy.payments import (
+    from mazi_economy.payments import (
         PaymentGateway,
         StripeAdapter,
         BTCPayAdapter,
@@ -293,8 +293,8 @@ async def stripe_webhook(request: Request, db: Session = Depends(get_db)):
     result.status = "confirmed"
 
     # Process through treasury
-    from agorax_economy.treasury import TreasuryManager
-    from agorax_economy.config import EconomyConfig
+    from mazi_economy.treasury import TreasuryManager
+    from mazi_economy.config import EconomyConfig
 
     treasury_repo = SQLAlchemyTreasuryRepository(db)
     treasury = TreasuryManager(EconomyConfig(), treasury_repo)
@@ -369,8 +369,8 @@ async def btcpay_webhook(request: Request, db: Session = Depends(get_db)):
     result.status = "confirmed"
 
     # Process through treasury
-    from agorax_economy.treasury import TreasuryManager
-    from agorax_economy.config import EconomyConfig
+    from mazi_economy.treasury import TreasuryManager
+    from mazi_economy.config import EconomyConfig
 
     treasury_repo = SQLAlchemyTreasuryRepository(db)
     treasury = TreasuryManager(EconomyConfig(), treasury_repo)

@@ -1,7 +1,7 @@
 """
 SQLAlchemy-backed repository implementations.
 
-Implements the three Protocol interfaces from agorax_economy:
+Implements the three Protocol interfaces from mazi_economy:
 - PointsRepository
 - TreasuryRepository
 - DeliberationRepository
@@ -28,12 +28,12 @@ from models import (
     TreasuryLedger,
 )
 
-# Import domain models and enums from agorax_economy
+# Import domain models and enums from mazi_economy
 import sys
 import os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from agorax_economy.models import (
+from mazi_economy.models import (
     Citizen as DomainCitizen,
     CommunityPolicy as DomainCommunityPolicy,
     Deliberation as DomainDeliberation,

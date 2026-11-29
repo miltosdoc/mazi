@@ -1,7 +1,7 @@
 /**
  * Discovery Repository
  *
- * The shelves the AGORA 2026 design hangs off the sides of every page:
+ * The shelves the MAZI 2026 design hangs off the sides of every page:
  * bookmarks, tags, community meetings, the newsletter list, and the curated
  * Κατακτήσεις Δημοκρατίας.
  *

@@ -12,8 +12,8 @@ const references: string[] = [];
 describe.skipIf(!testUrl)('content notices against PostgreSQL', () => {
   beforeAll(async () => {
     const parsed = new URL(testUrl!);
-    if (!['127.0.0.1', 'localhost'].includes(parsed.hostname) || !/^\/agorax_notice_qa(?:_[a-z0-9_]+)?$/.test(parsed.pathname)) {
-      throw new Error('Use a disposable local agorax_notice_qa database');
+    if (!['127.0.0.1', 'localhost'].includes(parsed.hostname) || !/^\/mazi_notice_qa(?:_[a-z0-9_]+)?$/.test(parsed.pathname)) {
+      throw new Error('Use a disposable local mazi_notice_qa database');
     }
     process.env.DATABASE_URL = testUrl!;
     ({ pool } = await import('../../server/db'));

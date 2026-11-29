@@ -12,7 +12,7 @@
 import { createHash } from 'crypto';
 import path from 'path';
 
-export const MEDIA_ROOT = process.env.AGORAX_MEDIA_DIR
+export const MEDIA_ROOT = process.env.MAZI_MEDIA_DIR
   || path.resolve(process.cwd(), 'uploads', 'media');
 
 export const LIMITS = {

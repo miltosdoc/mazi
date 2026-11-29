@@ -1,9 +1,9 @@
 /**
  * Device transfer for ALL anonymous, device-bound data:
  *
- *   - panel identity token   (agorax_panel_token_v1   — panel-client.ts)
- *   - anonymous vote receipts (agorax_anon_receipts_v1 — anonymous-vote.ts)
- *   - pending (maturing) ballots (agorax_pending_ballots_v1 — anonymous-vote.ts)
+ *   - panel identity token   (mazi_panel_token_v1   — panel-client.ts)
+ *   - anonymous vote receipts (mazi_anon_receipts_v1 — anonymous-vote.ts)
+ *   - pending (maturing) ballots (mazi_pending_ballots_v1 — anonymous-vote.ts)
  *
  * These live only in localStorage by design: the server cannot know which
  * panel identity / ballot belongs to which user, so it cannot sync them.
@@ -13,9 +13,9 @@
 
 import { importPanelToken } from './panel-client';
 
-const PANEL_KEY = 'agorax_panel_token_v1';
-const RECEIPTS_KEY = 'agorax_anon_receipts_v1';
-const PENDING_KEY = 'agorax_pending_ballots_v1';
+const PANEL_KEY = 'mazi_panel_token_v1';
+const RECEIPTS_KEY = 'mazi_anon_receipts_v1';
+const PENDING_KEY = 'mazi_pending_ballots_v1';
 
 interface AnonBundle {
   v: 1;

@@ -111,7 +111,7 @@ healthcheck failed error=healthcheck / returned status 500
 2026-06-30 20:17:00.37
 0592f61e
 User
-> agorax-democracy-platform@1.0.0 start
+> mazi@1.0.0 start
 
 2026-06-30 20:17:00.37
 0592f61e

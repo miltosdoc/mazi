@@ -1,6 +1,6 @@
 -- Migration 0011: ElectionGuard verifiable voting tables
 --
--- Backing store for the `electionguard` VotingBackend (@agorax/voting SDK).
+-- Backing store for the `electionguard` VotingBackend (@mazi/voting SDK).
 -- Used only when VOTING_BACKEND=electionguard; the default hash-chain
 -- backend does not touch these tables. Purely additive — safe to apply
 -- alongside an existing hash-chain deployment.

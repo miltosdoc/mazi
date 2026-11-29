@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 import {
-  agoraxRatificationManifest,
+  maziRatificationManifest,
   decryptTally,
   encryptBallot,
   generateKeyPair,
@@ -31,7 +31,7 @@ function count(
 }
 
 describe('end-to-end ratification election', () => {
-  const manifest = agoraxRatificationManifest('proposal-42');
+  const manifest = maziRatificationManifest('proposal-42');
   const choices: ('yes' | 'no' | 'abstain')[] = [
     'yes', 'yes', 'yes', 'yes', 'yes', // 5 yes
     'no', 'no', 'no', // 3 no
@@ -115,7 +115,7 @@ describe('end-to-end ratification election', () => {
 });
 
 describe('decryption verification', () => {
-  const manifest = agoraxRatificationManifest('proposal-7');
+  const manifest = maziRatificationManifest('proposal-7');
 
   function fixture() {
     const keyPair = generateKeyPair();

@@ -1,7 +1,7 @@
 """
 SQLAlchemy ORM models for the Economy Service.
 
-Maps each agorax_economy data class to a database table.
+Maps each mazi_economy data class to a database table.
 All money uses NUMERIC (Decimal), all timestamps are UTC, UUIDs for PKs.
 """
 from datetime import datetime, timezone

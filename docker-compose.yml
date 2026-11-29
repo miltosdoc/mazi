@@ -1,22 +1,22 @@
-# AgoraX - Docker Compose Configuration
+# Mazi - Docker Compose Configuration
 # Services: PostgreSQL, Node.js API, React frontend, Python ballot service
 
 services:
   # ─── PostgreSQL Database ───────────────────────────────────────────────────
   db:
     image: postgres:15-alpine
-    container_name: agorax_db
+    container_name: mazi_db
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-agorax}
-      POSTGRES_USER: ${POSTGRES_USER:-agorax}
+      POSTGRES_DB: ${POSTGRES_DB:-mazi}
+      POSTGRES_USER: ${POSTGRES_USER:-mazi}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
     ports:
       - "${DB_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-agorax} -d ${POSTGRES_DB:-agorax}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-mazi} -d ${POSTGRES_DB:-mazi}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -26,14 +26,14 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: agorax_api
+    container_name: mazi_api
     restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-agorax}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@db:5432/${POSTGRES_DB:-agorax}
-      VOTE_DATABASE_URL: postgresql://agorax_vote@db:5432/${POSTGRES_DB:-agorax}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-mazi}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@db:5432/${POSTGRES_DB:-mazi}
+      VOTE_DATABASE_URL: postgresql://mazi_vote@db:5432/${POSTGRES_DB:-mazi}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET is required}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
@@ -61,13 +61,13 @@ services:
     build:
       context: ballot_service
       dockerfile: Dockerfile
-    container_name: agorax_ballot
+    container_name: mazi_ballot
     restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-agorax}:${POSTGRES_PASSWORD:-agorax}@db:5432/${POSTGRES_DB:-agorax}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-mazi}:${POSTGRES_PASSWORD:-mazi}@db:5432/${POSTGRES_DB:-mazi}
       SALT_KEY: ${SALT_KEY:?SALT_KEY is required}
       DEBUG: ${DEBUG:-False}
       HOST: "0.0.0.0"
@@ -95,7 +95,7 @@ services:
   # sync. Generate with `openssl rand -hex 32` for each.
   livekit:
     image: livekit/livekit-server:v1.7
-    container_name: agorax_livekit
+    container_name: mazi_livekit
     restart: unless-stopped
     command: --dev --bind 0.0.0.0
     environment:
@@ -118,5 +118,5 @@ volumes:
 
 # ─── Networks (optional - uncomment for isolation) ──────────────────────────
 # networks:
-#   agorax:
+#   mazi:
 #     driver: bridge

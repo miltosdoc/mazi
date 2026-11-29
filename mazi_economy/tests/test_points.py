@@ -8,8 +8,8 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from agorax_economy.config import EconomyConfig
-from agorax_economy.models import (
+from mazi_economy.config import EconomyConfig
+from mazi_economy.models import (
     Citizen,
     Deliberation,
     DeliberationType,
@@ -17,7 +17,7 @@ from agorax_economy.models import (
     TransactionType,
     VerificationStatus,
 )
-from agorax_economy.points import (
+from mazi_economy.points import (
     PointsManager,
     InsufficientPointsError,
     RedemptionBlockedError,
@@ -136,7 +136,7 @@ async def test_redemption_blocked_pre_revenue(manager):
 
 async def test_insufficient_points(mock_repo):
     """Insufficient points raises error."""
-    from agorax_economy.config import Phase
+    from mazi_economy.config import Phase
     mock_repo.get_balance = AsyncMock(return_value=PointsBalance(
         balance=50,
         lifetime_earned=50,

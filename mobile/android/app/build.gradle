@@ -1,10 +1,10 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace "gr.agorax.app"
+    namespace "gr.mazi.app"
     compileSdk rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "gr.agorax.app"
+        applicationId "gr.mazi.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 3

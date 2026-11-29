@@ -1,7 +1,7 @@
 /**
  * Chapter one, the problem, in three beats scrubbed by scroll: one vote in
  * forty-eight months; the noise that fills the months between; and the order
- * AgoraX gives it: a discussion, a vote, a decision. The same 48 marks play
+ * Mazi gives it: a discussion, a vote, a decision. The same 48 marks play
  * all three parts, so the eye follows one crowd from calendar to comment
  * storm to order.
  */

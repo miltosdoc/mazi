@@ -39,7 +39,7 @@ export const USERNAME_CHANGE_COOLDOWN_DAYS = 30;
  * borrowing an authority the platform never gave them.
  */
 export const RESERVED_USERNAMES: readonly string[] = [
-  'admin', 'admins', 'administrator', 'agorax', 'agora', 'api', 'anonymous',
+  'admin', 'admins', 'administrator', 'mazi', 'api', 'anonymous',
   'everyone', 'help', 'me', 'moderator', 'moderators', 'null', 'official',
   'root', 'staff', 'support', 'system', 'undefined', 'user', 'users',
   // Greek transliterations of the same roles, which read as official here.

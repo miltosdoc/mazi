@@ -1,5 +1,5 @@
 /**
- * AgoraX i18n — Internationalization System
+ * Mazi i18n — Internationalization System
  * 
  * Supports: English (en), Greek (el)
  * Default: Greek (el) — the platform's primary audience
@@ -33,7 +33,7 @@ export type TranslationDictionary = Record<string, string>;
 
 // ─── Storage helpers ────────────────────────────────────────────────────────
 
-const STORAGE_KEY = 'agorax-locale';
+const STORAGE_KEY = 'mazi-locale';
 
 export function getStoredLocale(): Locale {
   if (typeof window === 'undefined') return DEFAULT_LOCALE;

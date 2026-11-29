@@ -4,7 +4,7 @@
 
 @layer base {
   /* ══════════════════════════════════════════════════════════════════
-     AGORAX DESIGN TOKENS — single source of truth.
+     MAZI DESIGN TOKENS — single source of truth.
      Named tokens (--paper, --ink, --kyanos…) are the design system.
      The shadcn HSL tokens below (--background, --primary…) are re-mapped
      onto the same palette so every existing component adopts it for free.
@@ -101,7 +101,7 @@
   }
 
   /* ── Colour themes ─────────────────────────────────────────────────
-     Four from the AGORA logo set and four born as design sketches
+     Four from the MAZI logo set and four born as design sketches
      (Marble, Parliament, Spray, Poster), chosen per member from the
      header (shared/theme.ts). Navy is the bare :root above; the selectors
      are unscoped so any element can carry a theme, which is how the
@@ -717,17 +717,17 @@
 
   /* The loading sign (components/brand/LogoLoader.tsx): each outer node of
      the mark lights up in turn, staggered by its inline animation-delay. */
-  .agora-loader-node {
+  .mazi-loader-node {
     opacity: 0;
-    animation: agora-loader-node 1.8s ease-in-out infinite both;
+    animation: mazi-loader-node 1.8s ease-in-out infinite both;
   }
-  @keyframes agora-loader-node {
+  @keyframes mazi-loader-node {
     0% { opacity: 0; }
     14%, 46% { opacity: 1; }
     72%, 100% { opacity: 0; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .agora-loader-node { animation: none; opacity: 1; }
+    .mazi-loader-node { animation: none; opacity: 1; }
   }
 
   @media (max-width: 640px) {

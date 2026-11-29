@@ -10,7 +10,7 @@ start from here with no other context.
 
 ## 1. Context & Motivation
 
-AgoraX already has a tamper-evident hash chain on `proposal_votes` (migration
+Mazi already has a tamper-evident hash chain on `proposal_votes` (migration
 `0010_vote_hash_chain.sql`). It provides **integrity**: the vote table is
 append-only and any post-hoc edit breaks a per-proposal SHA-256 chain, detectable
 via `GET /api/proposals/:id/election/verify`.
@@ -44,7 +44,7 @@ ops, and governance — and reviewed — rather than assumed.
 
 ## 2. The Decision
 
-Build an in-house TypeScript SDK — working name **`@agorax/voting`** — that
+Build an in-house TypeScript SDK — working name **`@mazi/voting`** — that
 implements the verifiable-voting protocol of the Helios / ElectionGuard family.
 
 Three non-negotiable constraints:
@@ -63,10 +63,10 @@ Three non-negotiable constraints:
    Fiat-Shamir, tally aggregation, threshold combination. The SDK must never
    implement raw curve arithmetic or hash functions itself.
 
-3. **Prove it inside AgoraX before publishing.** Develop as a workspace package
-   inside the AgoraX repo. AgoraX is the first consumer, via the existing
+3. **Prove it inside Mazi before publishing.** Develop as a workspace package
+   inside the Mazi repo. Mazi is the first consumer, via the existing
    `VotingBackend` interface. Extract to its own repo and publish to npm only
-   *after* it is proven in AgoraX **and** has had an independent cryptographer
+   *after* it is proven in Mazi **and** has had an independent cryptographer
    review.
 
 ### Why not the alternatives
@@ -155,7 +155,7 @@ crypto core (SDK)** vs **correct deployment + governance (platform)**.
 
 ```
 packages/voting-sdk/
-  package.json          — name @agorax/voting, deps: @noble/curves, @noble/hashes
+  package.json          — name @mazi/voting, deps: @noble/curves, @noble/hashes
   src/
     group.ts            — ElectionGuard 2.1 group params + element types (wraps @noble)
     elgamal.ts          — ElGamal encrypt / decrypt
@@ -176,10 +176,10 @@ packages/voting-sdk/
   README.md
 ```
 
-The AgoraX integration is a new backend:
+The Mazi integration is a new backend:
 
 ```
-server/voting/electionguard-backend.ts   — implements VotingBackend using @agorax/voting
+server/voting/electionguard-backend.ts   — implements VotingBackend using @mazi/voting
 ```
 
 registered in `server/voting/index.ts` (replace the reserved `helios` slot with
@@ -201,7 +201,7 @@ Each phase is its own PR with its own tests. Do not collapse them.
   threshold decryption with partial-decryption proofs.
 - **Phase 4 — Verifier.** Independent re-verification of a complete election
   record from public data only.
-- **Phase 5 — AgoraX integration.** `ElectionGuardBackend` implementing
+- **Phase 5 — Mazi integration.** `ElectionGuardBackend` implementing
   `VotingBackend`. Election lifecycle wiring: proposal → `voting` state starts an
   election; `/finalize` closes and decrypts. Postgres schema for elections,
   encrypted ballots, election records.
@@ -254,7 +254,7 @@ Each phase is its own PR with its own tests. Do not collapse them.
   - `POST /api/proposals/:id/vote`
   - `GET  /api/proposals/:id/election/proof`
   - `GET  /api/proposals/:id/election/verify`
-- The SDK plugs in as a new `VotingBackend`. The AgoraX route layer does not
+- The SDK plugs in as a new `VotingBackend`. The Mazi route layer does not
   change.
 
 ---
@@ -292,7 +292,7 @@ Each phase is its own PR with its own tests. Do not collapse them.
 
 ## 12. Threat Model: State-Level Adversary
 
-**Assumption.** If AgoraX becomes a serious civic-engagement and deliberation
+**Assumption.** If Mazi becomes a serious civic-engagement and deliberation
 tool, it *will* be attacked by a capable, motivated state-level adversary. The
 design assumption is "when", not "if". Design for **visible failure, never
 silent compromise.**
@@ -382,7 +382,7 @@ value.
 
 ## 13. Attack-Aware Operation
 
-The goal: AgoraX should *react* to an attack rather than passively die. Two
+The goal: Mazi should *react* to an attack rather than passively die. Two
 ideas that sound appealing here do **not** work and must not be built — they
 are documented so a future session does not re-derive them.
 
@@ -409,7 +409,7 @@ are documented so a future session does not re-derive them.
 
 - **Warrant canary / dead-man's switch.** Operators periodically re-sign a "we
   have not been compelled" statement. If they stop — seizure, arrest, gag order
-  — a pre-signed "AgoraX has been attacked" disclosure publishes automatically.
+  — a pre-signed "Mazi has been attacked" disclosure publishes automatically.
   It reveals *that* an attack happened, never the votes.
 - **Internationally replicated bulletin board.** Standby mirrors of the *public
   encrypted record* (ciphertext + proofs only), in other jurisdictions,
@@ -427,7 +427,7 @@ are documented so a future session does not re-derive them.
 
 An automatic attack-response is itself an attack surface. False positives (a
 trustee's server crashed vs. was seized) trigger it spuriously. An adversary who
-learns the trigger can avoid it — or deliberately trip it to make AgoraX "cry
+learns the trigger can avoid it — or deliberately trip it to make Mazi "cry
 wolf" until the alarm is ignored. **Detection may be automatic; the response to
 a high-consequence event should require a human in the loop.**
 

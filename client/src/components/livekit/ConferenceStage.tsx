@@ -1,5 +1,5 @@
 /**
- * Everything inside a live call that AgoraX adds on top of LiveKit's own
+ * Everything inside a live call that Mazi adds on top of LiveKit's own
  * <VideoConference /> — the header, the raise-hand button, the speaking queue
  * and the participant list.
  *

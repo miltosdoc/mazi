@@ -8,7 +8,7 @@
 
 ### 1. Υπεύθυνος επεξεργασίας
 
-**Η πλατφόρμα AgoraX** (Σουηδία).
+**Η πλατφόρμα Mazi** (Σουηδία).
 
 Εποπτική αρχή: **Σουηδική Αρχή Προστασίας Δεδομένων (IMY)**.
 Δικαίωμα καταγγελίας: https://www.imy.se.
@@ -92,7 +92,7 @@
 
 ### 1. Controller
 
-**The AgoraX platform** (Sweden).
+**The Mazi platform** (Sweden).
 
 Supervisory authority: **Swedish Authority for Privacy Protection (IMY)**.
 Right to complain: https://www.imy.se.

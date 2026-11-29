@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     )
 
     # Database — shared PostgreSQL with main API and ballot_service
-    DATABASE_URL: str = "postgresql://agorax:***@db:5432/agorax"
+    DATABASE_URL: str = "postgresql://mazi:***@db:5432/mazi"
 
     # Stripe
     STRIPE_SECRET_KEY: str = ""

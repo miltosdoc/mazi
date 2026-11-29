@@ -202,7 +202,7 @@ function AchievementRailCard({ achievement }: { achievement: AchievementRow }) {
 }
 
 /**
- * The left rail of the AGORA 2026 comps: popular communities, popular
+ * The left rail of the MAZI 2026 comps: popular communities, popular
  * proposals and the curated achievements, each a one-at-a-time pager.
  *
  * "Popular" is member count and support count respectively — the only

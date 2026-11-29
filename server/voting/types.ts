@@ -2,7 +2,7 @@
  * VotingBackend — abstraction over the cryptographic guarantees of the
  * binding ratification vote.
  *
- * The deliberation side of AgoraX (proposals, sortition, amendments, debate)
+ * The deliberation side of Mazi (proposals, sortition, amendments, debate)
  * is plain web-app concerns. The *vote* is the thing that needs strong
  * verifiability, and different communities will want different tradeoffs
  * (today: tamper-evident hash chain; tomorrow: Helios with threshold
@@ -10,7 +10,7 @@
  *
  * This interface is the seam. Routes call methods here; concrete backends
  * (HashChainBackend, HeliosBackend, ...) implement them. A community can
- * pick its backend; the rest of AgoraX is unchanged.
+ * pick its backend; the rest of Mazi is unchanged.
  *
  * `castSignedBallot` accepts an optional `BallotSignature` so the mobile
  * client can sign locally without changing the API surface when it lands.

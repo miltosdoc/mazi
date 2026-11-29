@@ -1,7 +1,7 @@
 """
-AgoraX Economy Service
+Mazi Economy Service
 
-FastAPI service wrapping the agorax_economy module.
+FastAPI service wrapping the mazi_economy module.
 Manages deliberation funding, citizen points, treasury, and payments.
 """
 

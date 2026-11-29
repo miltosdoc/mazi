@@ -1,8 +1,8 @@
 {
-  "name": "agorax-mobile",
+  "name": "mazi-mobile",
   "version": "0.1.0",
   "private": true,
-  "description": "AgoraX Android wrapper (Capacitor)",
+  "description": "Mazi Android wrapper (Capacitor)",
   "dependencies": {
     "@capacitor/android": "^6.2.1",
     "@capacitor/app": "^6.0.3",

@@ -49,7 +49,7 @@ async function searchOSM(query: string, limit: number = 50): Promise<OSMResult[]
 
   const response = await fetch(url.toString(), {
     headers: {
-      'User-Agent': 'Agora/1.0 (https://agoraxdemocracy.com)',
+      'User-Agent': 'Mazi/1.0 (https://mazi.example)',
     },
   });
 

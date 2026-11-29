@@ -37,7 +37,7 @@ function loadMasterKey(): Buffer {
 
 function deriveKey(keyId: number): Buffer {
   const master = loadMasterKey();
-  const info = Buffer.from(`agorax-panel-enroll:key:${keyId}`, 'utf8');
+  const info = Buffer.from(`mazi-panel-enroll:key:${keyId}`, 'utf8');
   const salt = Buffer.from('agorax-blind-sig-v1', 'utf8');
   const out = hkdfSync('sha256', master, salt, info, 32);
   return Buffer.from(out as ArrayBuffer);

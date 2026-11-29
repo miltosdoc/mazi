@@ -1,4 +1,4 @@
-# Service Separation Decision — AgoraX Production Gate
+# Service Separation Decision — Mazi Production Gate
 
 **Date:** 2026-05-31
 **Decision:** Option B — Single service with hard internal separation

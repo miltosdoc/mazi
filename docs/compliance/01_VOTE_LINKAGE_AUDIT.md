@@ -68,7 +68,7 @@ Realistic timeline: months of engineering plus independent cryptographer review 
 
 Per `GDPR_FORMALIZATION_BRIEF.md` §1B, the DPIA must record the following verbatim or equivalent:
 
-> **Ballot pseudonymity, not anonymity.** AgoraX ballots are pseudonymous: each ballot row carries a direct foreign key to the verified member who cast it. Combined with the identity record (Gov.gr verified name, DOB, place of birth, residence, salted AFM hash), the (member → choice → proposal) linkage is reconstructable by anyone with database read access. This is processing of Article 9 special-category data (political opinions of identifiable persons) and is recorded as a known residual risk.
+> **Ballot pseudonymity, not anonymity.** Mazi ballots are pseudonymous: each ballot row carries a direct foreign key to the verified member who cast it. Combined with the identity record (Gov.gr verified name, DOB, place of birth, residence, salted AFM hash), the (member → choice → proposal) linkage is reconstructable by anyone with database read access. This is processing of Article 9 special-category data (political opinions of identifiable persons) and is recorded as a known residual risk.
 >
 > **Re-link paths in this deployment:**
 > - Direct SQL join: `proposal_votes.user_id → users.id` (default `hash-chain` backend).

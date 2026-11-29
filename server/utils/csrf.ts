@@ -17,7 +17,7 @@
 import type { Request, Response, NextFunction } from 'express';
 import { randomBytes } from 'crypto';
 
-const CSRF_COOKIE = 'agorax_csrf';
+const CSRF_COOKIE = 'mazi_csrf';
 const CSRF_HEADER = 'x-csrf-token';
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 

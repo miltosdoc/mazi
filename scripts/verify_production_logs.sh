@@ -12,9 +12,9 @@
 
 set -euo pipefail
 
-NGINX_LOG="${1:-/var/log/nginx/agorax_access.log}"
-DOCKER_CONTAINER="${2:-agorax_api}"
-API_BASE="${3:-https://agorax.example.com}"
+NGINX_LOG="${1:-/var/log/nginx/mazi_access.log}"
+DOCKER_CONTAINER="${2:-mazi_api}"
+API_BASE="${3:-https://mazi.example.com}"
 PROPOSAL_ID="${4:-1}"
 
 VOTE_ENDPOINTS=("/blind-sign" "/anonymous-vote" "/verify-receipt" "/blind-key")
@@ -22,7 +22,7 @@ VOTE_ENDPOINTS=("/blind-sign" "/anonymous-vote" "/verify-receipt" "/blind-key")
 PASS=true
 RESULTS=""
 
-echo "=== Agora Production Log Verification (B2) ==="
+echo "=== Mazi Production Log Verification (B2) ==="
 echo "Nginx log:        $NGINX_LOG"
 echo "Docker container: $DOCKER_CONTAINER"
 echo "API base:         $API_BASE"
@@ -98,7 +98,7 @@ DOCKER_LOG=$(docker logs "$DOCKER_CONTAINER" 2>/dev/null || echo "")
 
 if [ -z "$DOCKER_LOG" ]; then
   echo "  ⚠️  Could not read Docker logs for $DOCKER_CONTAINER"
-  echo "  If using systemd/journald, check: journalctl -u agorax --no-pager | tail -200"
+  echo "  If using systemd/journald, check: journalctl -u mazi --no-pager | tail -200"
   DOCKER_RESULT="SKIP"
 else
   DOCKER_FAIL=0

@@ -14,7 +14,7 @@ voting design ([04_ANONYMOUS_VOTING_DESIGN.md](04_ANONYMOUS_VOTING_DESIGN.md)).
 | Purpose 3 | Piggyback module: 2–3 platform questions carried by every poll |
 | Data categories | Political opinions (Art. 9), demographics incl. 2023 past vote, calibration items |
 | Legal basis | Explicit consent, Art. 9(2)(a) — **separate** consent text/version per purpose (`shared/polling.ts` POLLING_CONSENT_*), recorded in `user_consents` as `polling-<version>` |
-| Storage | `panel_enrollments` (identity side); `panelists`, `panel_profiles`, `survey_responses`, `survey_item_answers` (anonymous side, `agorax_vote` role) |
+| Storage | `panel_enrollments` (identity side); `panelists`, `panel_profiles`, `survey_responses`, `survey_item_answers` (anonymous side, `mazi_vote` role) |
 
 ## 2. Unlinkability design
 

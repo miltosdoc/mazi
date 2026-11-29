@@ -2,7 +2,7 @@
  * Per-account gov.gr verification challenge code.
  *
  * The code must appear in the free text of the solemn declaration the user
- * uploads, which binds that declaration to exactly one AgoraX account: a
+ * uploads, which binds that declaration to exactly one Mazi account: a
  * leaked or stolen declaration PDF is useless on any other account, and a
  * declaration written for an unrelated purpose (bank, lease, …) cannot be
  * recycled into an identity proof here.

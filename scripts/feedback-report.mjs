@@ -523,13 +523,13 @@ for (const e of entries) {
 }
 const shotBytes = Object.values(thumbs).reduce((n, s) => n + s.length, 0);
 
-// Το σήμα του AgoraX, ζωγραφισμένο μέσα στη σελίδα από τα ίδια σχήματα που
+// Το σήμα του Mazi, ζωγραφισμένο μέσα στη σελίδα από τα ίδια σχήματα που
 // ζωγραφίζει και η εφαρμογή (components/brand/logo-paths.ts): το σήμα και το
-// ΑΓΟΡΑ στην κεφαλίδα, μαζί με τον υπότιτλο και σε ανοιχτά χρώματα στο υποσέλιδο.
+// MAZI στην κεφαλίδα, μαζί με τον υπότιτλο και σε ανοιχτά χρώματα στο υποσέλιδο.
 const shapes = fs.readFileSync(path.join(ROOT, 'client', 'src', 'components', 'brand', 'logo-paths.ts'), 'utf8');
 const shape = (name) => shapes.match(new RegExp(`export const ${name} = '([^']+)'`))[1];
 const logoSvg = (height, [a, b, soft], tagline) =>
-  `<svg viewBox="0 0 1000 229.76" height="${height}" width="${Math.round(height * 1000 / 229.76)}" aria-hidden="true">` +
+  `<svg viewBox="0 0 831.16 229.76" height="${height}" width="${Math.round(height * 831.16 / 229.76)}" aria-hidden="true">` +
   `<path d="${shape('MARK')}${shape('LETTERS_A')}" fill="${a}"/>` +
   `<path d="${shape('LETTERS_B')}${tagline ? shape('TAGLINE') : ''}" fill="${b}" fill-opacity="${soft}"/></svg>`;
 const year = new Date().getFullYear();
@@ -602,12 +602,12 @@ const html = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Ανατροφοδότηση · Αγορά</title>
+<title>Ανατροφοδότηση · Mazi</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=GFS+Didot&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* Χρώματα και τυπογραφία από τα tokens του AgoraX (client/src/index.css).
+/* Χρώματα και τυπογραφία από τα tokens του Mazi (client/src/index.css).
    Καμία νέα παλέτα: το ίδιο kyanós, οι ίδιες πολιτειακές σημασιολογίες,
    και η ίδια μέγιστη καμπυλότητα των 4px. */
 :root{
@@ -620,7 +620,7 @@ const html = `<!doctype html>
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
-    /* Το σκούρο έδαφος του AgoraX — τα broadcast tokens. */
+    /* Το σκούρο έδαφος του Mazi — τα broadcast tokens. */
     --paper:#0C1B2A; --surface:#12253A; --sunken:#16293F;
     --line:#27405C; --line-strong:#3A5875;
     --ink:#F2F6FA; --ink-soft:#93A6BA; --ink-faint:#7D91A6;
@@ -855,7 +855,7 @@ code{font-family:"IBM Plex Mono",Menlo,Consolas,monospace; font-size:.86em; back
 
 <div class="rule" aria-hidden="true"></div>
 <header class="masthead"><div class="wrap masthead-inner">
-  <a class="brand" href="/feed" aria-label="Αγορά">
+  <a class="brand" href="/feed" aria-label="Mazi">
     ${logoSvg(36, ['#0B4C8C', '#14212E', 1], false)}
     <span class="beta">Beta</span>
   </a>
@@ -866,7 +866,7 @@ code{font-family:"IBM Plex Mono",Menlo,Consolas,monospace; font-size:.86em; back
 </div></header>
 
 <header class="top"><div class="wrap head-inner">
-  <p class="eyebrow">Αγορά &middot; διαλογή ανατροφοδότησης</p>
+  <p class="eyebrow">Mazi &middot; διαλογή ανατροφοδότησης</p>
   <h1>Τι μας είπαν οι πρώτοι χρήστες</h1>
   <p class="lede">Κάθε υποβολή από το widget της πλατφόρμας, ομαδοποιημένη κατά θέμα αντί για ημερομηνία. Ανοίξτε ένα θέμα για να δείτε τα αυτούσια λόγια.</p>
   <div class="stats" id="stats"></div>
@@ -913,7 +913,7 @@ code{font-family:"IBM Plex Mono",Menlo,Consolas,monospace; font-size:.86em; back
 <footer class="colophon"><div class="wrap">
   <div class="colophon-grid">
     <div>
-      <a class="brand" href="/" aria-label="Αγορά">
+      <a class="brand" href="/" aria-label="Mazi">
         ${logoSvg(64, ['#FAFAF7', '#FAFAF7', 0.72], true)}
       </a>
       <p class="tagline">Πλατφόρμα ψηφιακής δημοκρατίας για μια πιο ανοιχτή και συμμετοχική διακυβέρνηση</p>
@@ -933,7 +933,7 @@ code{font-family:"IBM Plex Mono",Menlo,Consolas,monospace; font-size:.86em; back
       <p class="col-note">Παράγεται από <code>scripts/feedback-report.mjs</code>, αυτόματα κάθε μέρα. Τα στιγμιότυπα είναι σμικρυμένα για να χωρέσουν στη σελίδα· τα πρωτότυπα μένουν στον διακομιστή.</p>
     </div>
   </div>
-  <div class="legal"><p class="mono">&copy; ${year} Αγορά &mdash; Πλατφόρμα Ψηφιακής Δημοκρατίας</p></div>
+  <div class="legal"><p class="mono">&copy; ${year} Mazi &mdash; Πλατφόρμα Ψηφιακής Δημοκρατίας</p></div>
 </div></footer>
 
 <script>
@@ -1044,7 +1044,7 @@ function regroup() {
 }
 regroup();
 
-const csrf = () => (document.cookie.match(/(?:^|; )agorax_csrf=([^;]*)/) || [, ''])[1];
+const csrf = () => (document.cookie.match(/(?:^|; )mazi_csrf=([^;]*)/) || [, ''])[1];
 
 async function api(url, method, body) {
   const res = await fetch(url, {

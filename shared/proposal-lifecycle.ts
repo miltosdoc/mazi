@@ -1,5 +1,5 @@
 /**
- * Canonical AgoraX proposal lifecycle.
+ * Canonical Mazi proposal lifecycle.
  *
  * This is the single source of truth for proposal state names and transitions.
  * UI labels, API validation, storage updates, and tests should import from here

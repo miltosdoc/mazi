@@ -7,14 +7,14 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from agorax_economy.config import EconomyConfig
-from agorax_economy.models import (
+from mazi_economy.config import EconomyConfig
+from mazi_economy.models import (
     LedgerEntryType,
     PaymentInbound,
     PaymentStatus,
     TreasuryLedger,
 )
-from agorax_economy.treasury import TreasuryManager
+from mazi_economy.treasury import TreasuryManager
 
 
 @pytest.fixture

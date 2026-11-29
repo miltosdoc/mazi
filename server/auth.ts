@@ -69,7 +69,7 @@ declare module "express-session" {
 
 // ─── Mobile OAuth handoff ────────────────────────────────────────────────────
 // Google blocks OAuth inside webviews, so the Android app completes the flow
-// in the system browser. The callback then redirects to agorax://auth?code=…
+// in the system browser. The callback then redirects to mazi://auth?code=…
 // which reopens the app; the app exchanges the one-time code for a session
 // via POST /api/auth/mobile-exchange. Codes are single-use and short-lived.
 const MOBILE_CODE_TTL_MS = 2 * 60 * 1000;
@@ -187,7 +187,7 @@ export const requireAuth = (req: any, res: any, next: any) => {
       req.user = {
         id: 3,
         username: 'demo',
-        email: 'demo@agorax.gr',
+        email: 'demo@mazi.example',
         name: 'Demo User',
         profilePicture: null,
         isAdmin: true,
@@ -397,7 +397,7 @@ export function setupAuth(app: Express) {
             // It used to fall back to the numeric Google profile id at
             // gmail.com when Google returned no address: a fabricated mailbox
             // belonging to nobody, or to a stranger. That was survivable only
-            // while AgoraX sent no mail at all. It now sends password-reset
+            // while Mazi sent no mail at all. It now sends password-reset
             // links, so an invented address is a reset link posted to someone
             // else. Refuse instead.
             const name = profile.displayName || 'User';
@@ -753,7 +753,7 @@ export function setupAuth(app: Express) {
   });
 
   /**
-   * The language the member reads AgoraX in, and therefore the language
+   * The language the member reads Mazi in, and therefore the language
    * every email to them is written in. Set by the language switcher, so
    * choosing a language once covers both without a second setting to find.
    */
@@ -967,7 +967,7 @@ export function setupAuth(app: Express) {
    * Whether the address has an account, whether it is over its own limit,
    * whether the mail server accepted the message — none of it changes what
    * comes back. Anything else turns this endpoint into a way to ask "does
-   * this person have an AgoraX account?", which for a political platform is
+   * this person have an Mazi account?", which for a political platform is
    * a question worth more than the password it protects.
    */
   const RESET_REQUEST_ACK = {
@@ -1285,22 +1285,22 @@ export function setupAuth(app: Express) {
 
         // Mobile flow: this response renders in the system browser, but the
         // session must reach the app's webview. Hand over a one-time code via
-        // the agorax:// deep link, which Android routes back into the app.
+        // the mazi:// deep link, which Android routes back into the app.
         if (mobileAuth) {
           const code = issueMobileAuthCode(user.id, returnTo);
           // Chrome blocks plain 302 redirects to custom schemes without a
           // user gesture, so serve a tiny interstitial: JS tries the deep
           // link immediately and a visible button guarantees a tappable
           // fallback. intent:// is the Chrome-native form of the same link.
-          const deepLink = `agorax://auth?code=${code}`;
-          const intentLink = `intent://auth?code=${code}#Intent;scheme=agorax;package=gr.agorax.app;end`;
+          const deepLink = `mazi://auth?code=${code}`;
+          const intentLink = `intent://auth?code=${code}#Intent;scheme=mazi;package=gr.mazi.app;end`;
           res.setHeader('Cache-Control', 'no-store');
           return res.send(`<!DOCTYPE html>
 <html lang="el">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Αγορά</title>
+  <title>Mazi</title>
   <style>
     body { font-family: -apple-system, Roboto, sans-serif; display: flex; flex-direction: column;
            align-items: center; justify-content: center; min-height: 90vh; gap: 1.5rem; margin: 0; padding: 1rem; text-align: center; }
@@ -1311,7 +1311,7 @@ export function setupAuth(app: Express) {
 </head>
 <body>
   <h1>Επιτυχής σύνδεση ✓</h1>
-  <p>Επιστρέψτε στην εφαρμογή της Αγοράς για να συνεχίσετε. / Return to the Agora app to continue.</p>
+  <p>Επιστρέψτε στην εφαρμογή του Mazi για να συνεχίσετε. / Return to the Mazi app to continue.</p>
   <a class="btn" href="${deepLink}">Άνοιγμα εφαρμογής / Open app</a>
   <script>
     setTimeout(function () { window.location.href = ${JSON.stringify(intentLink)}; }, 150);

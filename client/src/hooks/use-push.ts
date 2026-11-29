@@ -131,8 +131,8 @@ export function usePush() {
               'Content-Type': 'application/json',
               'X-CSRF-Token': document.cookie
                 .split(';').map(c => c.trim())
-                .find(c => c.startsWith('agorax_csrf='))
-                ?.slice('agorax_csrf='.length) ?? '',
+                .find(c => c.startsWith('mazi_csrf='))
+                ?.slice('mazi_csrf='.length) ?? '',
             },
             body: JSON.stringify({ endpoint }),
           });

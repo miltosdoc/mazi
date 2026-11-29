@@ -29,13 +29,13 @@ import {
   LINK_CLASS,
 } from "@/components/auth/auth-styles";
 import { LanguageSwitcher } from "@/components/ui/language-switcher";
-import { AgoraLogo } from "@/components/brand/AgoraLogo";
+import { MaziLogo } from "@/components/brand/MaziLogo";
 import FingerprintJS from '@fingerprintjs/fingerprintjs';
 import { safeAuthReturnTo } from '@/lib/auth-return';
 
 // Inside the Capacitor Android wrapper, Google blocks OAuth in the webview,
 // so the flow runs in the system browser with mobile=1: the callback then
-// deep-links back into the app (agorax://auth?code=…) and the app exchanges
+// deep-links back into the app (mazi://auth?code=…) and the app exchanges
 // the one-time code for a webview session (see use-mobile-auth.ts).
 function isNativeApp(): boolean {
   return !!(window as any).Capacitor?.isNativePlatform?.();
@@ -139,7 +139,7 @@ export default function AuthPage() {
       <header className="border-b border-line bg-paper">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
           <a href="/" className="flex items-center gap-2" aria-label={t('brand.name')}>
-            <AgoraLogo className="h-9 w-auto" />
+            <MaziLogo className="h-9 w-auto" />
             {/* Shown before sign-up too: people deciding whether to join
                 should know the platform is still under construction. */}
             <span
@@ -377,7 +377,7 @@ function RegisterForm({ onSubmit, onSwitchToLogin }: { onSubmit: () => void; onS
       ...payload,
       deviceFingerprint,
       // The language they are reading this form in becomes the language
-      // AgoraX writes to them in — starting with the address-confirmation
+      // Mazi writes to them in — starting with the address-confirmation
       // email, which goes out before they could set a preference anywhere.
       locale,
       consent: { version: CURRENT_CONSENT_VERSION, locale: consentLocale },

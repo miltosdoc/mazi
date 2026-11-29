@@ -7,8 +7,8 @@ export function notificationTarget(notification: NotificationDestination): strin
   const action = notification.actionUrl;
   if (action && action.startsWith('/') && !action.startsWith('//') && !/[\\\u0000-\u001f\u007f]/.test(action)) {
     try {
-      const url = new URL(action, 'https://agorax.invalid');
-      if (url.origin === 'https://agorax.invalid') return `${url.pathname}${url.search}${url.hash}`;
+      const url = new URL(action, 'https://mazi.invalid');
+      if (url.origin === 'https://mazi.invalid') return `${url.pathname}${url.search}${url.hash}`;
     } catch { /* Fall through to the associated object. */ }
   }
   if (isValidId(notification.proposalId)) return `/proposals/${notification.proposalId}`;

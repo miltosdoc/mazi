@@ -128,7 +128,7 @@ export default function GuidePlayer({ copy }: { copy: GuideCopy }) {
   };
 
   const shots = current.shots.length;
-  const url = `agoraxdemocracy.com${current.path}`;
+  const url = `mazi.example${current.path}`;
 
   return (
     <div

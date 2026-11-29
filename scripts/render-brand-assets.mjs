@@ -38,7 +38,7 @@ const NIGHT_INK = '#9DBBE3';
 
 const MARK_W = 204.8;
 const MARK_H = 229.76;
-const LOGO_W = 1000;
+const LOGO_W = 831.16;
 const LOGO_H = 229.76;
 
 /**

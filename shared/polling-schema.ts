@@ -4,7 +4,7 @@
  * GDPR architecture (mirrors anonymous voting, see
  * docs/compliance/04_ANONYMOUS_VOTING_DESIGN.md):
  *
- *   IDENTITY SIDE (main DB role)          ANONYMOUS SIDE (agorax_vote role)
+ *   IDENTITY SIDE (main DB role)          ANONYMOUS SIDE (mazi_vote role)
  *   ─────────────────────────────         ──────────────────────────────────
  *   panel_enrollments  (user X joined)    panelists        (tokenHash, channel)
  *   panel_enrollment_keys (RSA vault)     panel_profiles   (demographics)

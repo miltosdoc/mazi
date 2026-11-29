@@ -458,7 +458,7 @@ export async function sendContentNoticeEmail(args: ContentNoticeMailArgs): Promi
   lines.push(`${english ? 'Tracking and review' : 'Παρακολούθηση και επανεξέταση'}: ${reviewUrl}`);
   const escape = (value: string) => value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]!));
   try {
-    const result = await sendMail({ to, subject: `AgoraX — ${heading}`, text: lines.join('\n\n'),
+    const result = await sendMail({ to, subject: `Mazi — ${heading}`, text: lines.join('\n\n'),
       html: lines.map(line => `<p>${escape(line)}</p>`).join('') });
     return result.ok ? 'sent' : result.reason === 'not_configured' ? 'unavailable' : 'failed';
   } catch { return 'failed'; }

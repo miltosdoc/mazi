@@ -1020,7 +1020,7 @@ export function registerProposalsRoutes(app: Express): void {
 
       const { castAnonymousVoteWithChain } = await import('../utils/vote-chain');
       try {
-        // B3: Use the vote-path DB connection (agorax_vote role) that
+        // B3: Use the vote-path DB connection (mazi_vote role) that
         // physically cannot read identity tables. Separation enforced by
         // PostgreSQL grants, not code convention.
         const result = await castAnonymousVoteWithChain({

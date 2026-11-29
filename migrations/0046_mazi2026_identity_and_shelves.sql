@@ -1,6 +1,6 @@
--- 0046_agora2026_identity_and_shelves
+-- 0046_mazi2026_identity_and_shelves
 --
--- Ό,τι ζητάει η νέα σχεδίαση (AGORA 2026) και δεν υπήρχε στο σχήμα.
+-- Ό,τι ζητάει η νέα σχεδίαση (MAZI 2026) και δεν υπήρχε στο σχήμα.
 --
 -- Δύο κατηγορίες αλλαγών, σκόπιμα σε ένα αρχείο επειδή γεννιούνται από την
 -- ίδια αιτία και δεν έχει νόημα να μπει η μία χωρίς την άλλη:
@@ -27,7 +27,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS communities_username_unique
   ON communities (lower(username)) WHERE username IS NOT NULL;
 
 -- Εξώφυλλο 2:1 και άβαταρ 1:1, όπως στις κάρτες. Διαδρομές αρχείων σχετικές
--- ως προς το AGORAX_MEDIA_DIR — ίδια σύμβαση με το community_media, ώστε να
+-- ως προς το MAZI_MEDIA_DIR — ίδια σύμβαση με το community_media, ώστε να
 -- μη γεννηθεί δεύτερος τρόπος αποθήκευσης εικόνων.
 ALTER TABLE communities ADD COLUMN IF NOT EXISTS cover_path TEXT;
 ALTER TABLE communities ADD COLUMN IF NOT EXISTS avatar_path TEXT;

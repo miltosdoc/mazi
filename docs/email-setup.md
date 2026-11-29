@@ -1,6 +1,6 @@
 # Email — operator guide
 
-AgoraX sends two kinds of email and nothing else:
+Mazi sends two kinds of email and nothing else:
 
 - **Security mail** — password reset, password-changed confirmation, address
   confirmation. Always sent, not switchable, no unsubscribe link, no tracking.
@@ -24,7 +24,7 @@ Scaleway Transactional Email (TEM). Not Gmail, and not a mail server on the
 VPS — a self-hosted sender from a Hetzner IP starts life on every reputation
 blocklist there is, and password-reset mail that lands in spam is a lockout.
 
-Sending domain: `mail.agoraxdemocracy.com`, a subdomain, so a deliverability
+Sending domain: `mail.mazi.example`, a subdomain, so a deliverability
 problem never touches mail sent from the apex domain.
 
 ## 2. DNS
@@ -34,10 +34,10 @@ the registrar (GoDaddy):
 
 | Record | Name | Purpose |
 | --- | --- | --- |
-| TXT | `mail.agoraxdemocracy.com` | SPF — `v=spf1 include:_spf.tem.scaleway.com -all` |
-| TXT | `<uuid>._domainkey.mail.agoraxdemocracy.com` | DKIM public key |
-| TXT | `_dmarc.mail.agoraxdemocracy.com` | DMARC — `v=DMARC1; p=none` |
-| MX | `mail.agoraxdemocracy.com` | `10 blackhole.tem.scaleway.com` |
+| TXT | `mail.mazi.example` | SPF — `v=spf1 include:_spf.tem.scaleway.com -all` |
+| TXT | `<uuid>._domainkey.mail.mazi.example` | DKIM public key |
+| TXT | `_dmarc.mail.mazi.example` | DMARC — `v=DMARC1; p=none` |
+| MX | `mail.mazi.example` | `10 blackhole.tem.scaleway.com` |
 
 The DKIM selector is a UUID, not a friendly name like `default` or `smtp`, so
 `dig` will not find it unless you have the exact record name from the Scaleway
@@ -46,7 +46,7 @@ console.
 Verify from a shell rather than trusting the console alone:
 
 ```bash
-dig +short TXT mail.agoraxdemocracy.com
+dig +short TXT mail.mazi.example
 ```
 
 Scaleway's domain page must read **Verified** before anything will send.
@@ -62,8 +62,8 @@ SMTP_SECURE=false
 SMTP_REQUIRE_TLS=true
 SMTP_USER=<Scaleway project ID>
 SMTP_PASS=<Scaleway secret key>
-MAIL_FROM="AgoraX <no-reply@mail.agoraxdemocracy.com>"
-APP_PUBLIC_URL=https://agoraxdemocracy.com
+MAIL_FROM="Mazi <no-reply@mail.mazi.example>"
+APP_PUBLIC_URL=https://mazi.example
 ```
 
 `SMTP_SECURE=false` with `SMTP_REQUIRE_TLS=true` is STARTTLS on port 587:

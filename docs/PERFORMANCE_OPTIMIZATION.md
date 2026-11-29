@@ -50,7 +50,7 @@ const pool = new Pool({
 // Response caching with Redis
 const cache = new RedisCache({
   ttl: 300, // 5 minutes
-  prefix: 'agorax:',
+  prefix: 'mazi:',
 });
 
 // Cache community data
@@ -235,7 +235,7 @@ node scripts/load-test.js
 DURATION=120 USERS=100 RPS=20 node scripts/load-test.js
 
 # With custom base URL
-BASE_URL=http://staging.agorax.example.com node scripts/load-test.js
+BASE_URL=http://staging.mazi.example.com node scripts/load-test.js
 ```
 
 ### Interpreting Results

@@ -13,14 +13,14 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from agorax_economy.models import (
+from mazi_economy.models import (
     Citizen as DomainCitizen,
     PointsBalance as DomainPointsBalance,
     RedemptionRequest as DomainRedemptionRequest,
     TransactionType,
     VerificationStatus,
 )
-from agorax_economy.points import InsufficientPointsError, RedemptionBlockedError
+from mazi_economy.points import InsufficientPointsError, RedemptionBlockedError
 
 from config import settings
 from database import get_db
@@ -179,7 +179,7 @@ async def get_balance(
         raise HTTPException(status_code=404, detail="No balance found for this citizen")
 
     # Calculate EUR equivalent
-    from agorax_economy.config import EconomyConfig
+    from mazi_economy.config import EconomyConfig
     config = EconomyConfig()
     eur = config.points_to_eur(balance.balance)
 
@@ -299,8 +299,8 @@ async def request_redemption(
     citizen_id = get_citizen_id(request)
     repo = SQLAlchemyPointsRepository(db)
 
-    from agorax_economy.points import PointsManager
-    from agorax_economy.config import EconomyConfig
+    from mazi_economy.points import PointsManager
+    from mazi_economy.config import EconomyConfig
 
     config = EconomyConfig()
     points_manager = PointsManager(config, repo)
@@ -340,7 +340,7 @@ async def get_referral_link(
         raise HTTPException(status_code=404, detail="Citizen not found")
 
     referral_code = str(citizen_id)[:8]
-    referral_link = f"https://agoraxdemocracy.com/ref/{referral_code}"
+    referral_link = f"https://mazi.example/ref/{referral_code}"
 
     return ReferralLinkResponse(
         citizen_id=str(citizen_id),

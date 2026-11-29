@@ -1,4 +1,4 @@
-// AgoraX Service Worker — Web Push receiver.
+// Mazi Service Worker — Web Push receiver.
 //
 // Responsibilities (deliberately minimal):
 //   1. Listen for push events; show a notification with the payload's
@@ -7,7 +7,7 @@
 //   2. On notification click: focus an existing tab on that URL if one
 //      is open, otherwise open a new one.
 //
-// Caching, offline shell, background sync — out of scope. AgoraX needs
+// Caching, offline shell, background sync — out of scope. Mazi needs
 // to be online to deliberate.
 
 self.addEventListener('install', () => {
@@ -24,9 +24,9 @@ self.addEventListener('push', (event) => {
   try {
     payload = event.data.json();
   } catch {
-    payload = { title: 'AgoraX', body: event.data.text(), url: '/' };
+    payload = { title: 'Mazi', body: event.data.text(), url: '/' };
   }
-  const title = payload.title || 'AgoraX';
+  const title = payload.title || 'Mazi';
   const options = {
     body: payload.body || '',
     icon: '/favicon.png',

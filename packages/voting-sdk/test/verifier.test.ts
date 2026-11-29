@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest';
 import {
-  agoraxRatificationManifest,
+  maziRatificationManifest,
   combineDecryptionShares,
   encryptBallot,
   gPowP,
@@ -16,7 +16,7 @@ import {
 } from '../src/index.ts';
 import type { ElectionRecord } from '../src/index.ts';
 
-const manifest = agoraxRatificationManifest('proposal-record');
+const manifest = maziRatificationManifest('proposal-record');
 const choices: ('yes' | 'no' | 'abstain')[] = [
   'yes', 'yes', 'yes', 'no', 'no', 'abstain',
 ];

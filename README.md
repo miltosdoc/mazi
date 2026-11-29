@@ -1,21 +1,32 @@
-# AgoraX
+# Mazi
 
-[![CI](https://github.com/miltosdoc/agorax-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/miltosdoc/agorax-platform/actions/workflows/ci.yml)
+[![CI](https://github.com/miltosdoc/mazi/actions/workflows/ci.yml/badge.svg)](https://github.com/miltosdoc/mazi/actions/workflows/ci.yml)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-blue)](tsconfig.json)
 [![License](https://img.shields.io/badge/license-CC--BY--NC--4.0-yellow)](LICENSE)
 
-**A deliberative-democracy platform — structured deliberation, sortition, and
-verifiable voting for civic decision-making.**
+**Where an association, a neighbourhood or a group discusses, votes and decides
+— with a count anyone can re-verify.**
 
-AgoraX implements a structured deliberation framework: instead of a comment section and a
-poll, a proposal moves through a defined eight-state lifecycle — community
-amendments, a randomly selected citizen jury, and a ratification vote whose
-count anyone can re-verify. It is built for Greek civic communities, bilingual
-(Ελληνικά / English) throughout.
+Mazi gives a community its own forum, votes, statute, library and video calls.
+Instead of a comment section and a poll, a proposal moves through a defined
+lifecycle: members amend it together, optionally a randomly drawn jury of
+members revises it, and it goes to a vote on a sealed, tamper-evident ballot
+box. Decisions, statutes, elections and polls are separate kinds of vote, each
+with the majority, quorum and duration the community sets for itself.
+Bilingual (Ελληνικά / English) throughout.
 
-> **Status: pilot.** AgoraX runs as a single self-hosted instance and is
-> intended for **consultative** deliberation — verifiable but not yet
-> binding under Greek electoral law. See [§ Status & readiness](#status--readiness)
+Mazi is derived from [AgoraX](https://github.com/miltosdoc/agorax-platform),
+the direct-democracy platform, and shares its engine, history and licence
+(CC BY-NC 4.0, © Meditalks eHealth AB). See
+[`docs/generalization-plan.md`](docs/generalization-plan.md) for what was
+inherited and what is still being adapted. Some inherited features described
+below — Gov.gr identity verification, the certified polling panel, Democracy
+Points — were built for Greek civic use and are not yet adapted for
+general communities.
+
+> **Status: pilot.** Mazi runs as a single self-hosted instance and is
+> intended for **consultative** decisions — verifiable, but with no legal force of its
+> own beyond what a community's own statute gives them. See [§ Status & readiness](#status--readiness)
 > below for what is shipping, what is gated off in production, and what
 > a host community needs to know before adopting it.
 
@@ -26,12 +37,12 @@ count anyone can re-verify. It is built for Greek civic communities, bilingual
 Three layers protect every ballot box, in plain terms:
 
 1. **Sealed chain.** Each ballot is hashed onto the previous one. Alter or remove any ballot and every later seal breaks. Anyone can check a ballot receipt at `/verify`.
-2. **Public anchors.** Every ten minutes the fingerprint of each open ballot box is published to the [`anchors` branch](https://github.com/miltosdoc/agorax-platform/tree/anchors/anchors) of this repository, and once more as a final seal when the vote closes.
+2. **Public anchors.** Every ten minutes the fingerprint of each open ballot box is published to the [`anchors` branch](https://github.com/miltosdoc/mazi/tree/anchors/anchors) of this repository, and once more as a final seal when the vote closes.
 3. **Bitcoin timestamps.** Every published fingerprint is committed to the Bitcoin blockchain through [OpenTimestamps](https://opentimestamps.org), so its time and content are locked into a network nobody controls, the operator included. Completed proofs are published next to the anchors.
 
 Details and the third-party verification procedure: [docs/VOTE_CHAIN_ANCHORING.md](docs/VOTE_CHAIN_ANCHORING.md).
 
-## What AgoraX does
+## What Mazi does
 
 - **Structured deliberation** — every proposal follows the same eight-state
   lifecycle; transitions are validated, not ad hoc.
@@ -60,7 +71,7 @@ Details and the third-party verification procedure: [docs/VOTE_CHAIN_ANCHORING.m
   Host-only End-call control, one-click calendar invite (`.ics`), automatic
   in-app + Web Push notification to every eligible member, a *Recent calls*
   list with duration and participants. Recording is off by default;
-  AgoraX is not in the recording business.
+  Mazi is not in the recording business.
 - **Media Studio** — each proposal page can generate, locally and in Greek,
   a podcast script (two-voice dialogue) and a short video script from the
   proposal's data plus optional amendments/comments. The user produces the
@@ -77,7 +88,7 @@ Details and the third-party verification procedure: [docs/VOTE_CHAIN_ANCHORING.m
   Google sign-up alike). It hosts platform-wide discussion, poll trials,
   and shared material; activation + backfill via
   `scripts/create-general-community.ts`.
-- **AgoraX Feed (`/feed`)** — a unified activity stream merging three
+- **Mazi Feed (`/feed`)** — a unified activity stream merging three
   date-sorted sources: new proposals (with lifecycle status), live and
   closed polls (with their tier badge), and featured podcasts/videos
   played inline. Filterable per stream; every card is shareable to social
@@ -87,13 +98,13 @@ Details and the third-party verification procedure: [docs/VOTE_CHAIN_ANCHORING.m
   cover the lifecycle (you were drawn, amendments ready, voting opened, a new
   proposal or new media in your community, conference scheduled, deliberation
   room opened). Delivery is real-time over a server-sent-events stream while
-  AgoraX is open; an opt-in toggle additionally subscribes the browser to Web
-  Push so the same events fire on phone or laptop even when AgoraX is closed.
+  Mazi is open; an opt-in toggle additionally subscribes the browser to Web
+  Push so the same events fire on phone or laptop even when Mazi is closed.
   Push payloads are end-to-end encrypted (VAPID).
 - **Android app** — a thin Capacitor wrapper around the web client that
   installs as a real app and surfaces notifications as native Android system
   toasts. Debug APKs are published on every `v*` tag to
-  [GitHub Releases](https://github.com/miltosdoc/agorax-platform/releases);
+  [GitHub Releases](https://github.com/miltosdoc/mazi/releases);
   see [docs/ANDROID_APP.md](docs/ANDROID_APP.md) for install, build, and the
   future FCM background-push path.
 - **Polling platform (`/surveys`)** — a self-serve civic measurement tool:
@@ -160,9 +171,9 @@ Progression is forward-only and each transition is validated at the API layer.
                    └─────────┬─────────┘
                              │
                    ┌─────────▼─────────┐   ┌──────────────────────┐
-                   │ PostgreSQL        │   │ @agorax/voting        │
+                   │ PostgreSQL        │   │ @mazi/voting        │
                    │ + Drizzle ORM     │   │ ElectionGuard 2.1 SDK │
-                   │  (agorax_vote     │   │ (packages/voting-sdk) │
+                   │  (mazi_vote     │   │ (packages/voting-sdk) │
                    │   role for anon   │   │  [DEV-ONLY, blocked]  │
                    │   vote path)      │   └──────────────────────┘
                    └───────────────────┘
@@ -198,7 +209,7 @@ hard-blocked in production — see below.
   casting prevents real-time correlation. Anonymous votes use minute-precision
   timestamps. Vote endpoints (blind-sign, anonymous-vote, verify-receipt,
   blind-key) are excluded from application logging. A dedicated database role
-  (`agorax_vote`) handles the anonymous vote path with revoked access to
+  (`mazi_vote`) handles the anonymous vote path with revoked access to
   identity tables.
 
 - **`electionguard` *(development-only, blocked in production)*** — ElGamal-encrypted
@@ -213,7 +224,7 @@ hard-blocked in production — see below.
 - **`mobile-signed` *(planned)*** — Voter-side signing in a device secure
   element — the server never holds the key.
 
-The `electionguard` backend is powered by **`@agorax/voting`**, an in-house
+The `electionguard` backend is powered by **`@mazi/voting`**, an in-house
 TypeScript implementation of the [ElectionGuard 2.1](https://www.electionguard.vote/)
 protocol built on audited primitives (`@noble/curves`, `@noble/hashes`) — see
 [`packages/voting-sdk`](packages/voting-sdk) and the build plan in
@@ -256,27 +267,27 @@ phase and on identity verification. The earning schedule is fixed and public.
 **Prerequisites:** Node.js 20+, Python 3.11+, PostgreSQL 14+.
 
 ```bash
-git clone https://github.com/miltosdoc/agorax-platform.git
-cd agoraxdemocracy
-npm install                       # Node app + the @agorax/voting workspace
-createdb agorax
+git clone https://github.com/miltosdoc/mazi.git
+cd mazi
+npm install                       # Node app + the @mazi/voting workspace
+createdb mazi
 npm run db:push                   # create the schema
 cp .env.example .env              # then set DATABASE_URL and SESSION_SECRET
 ```
 
-AgoraX runs as **three processes**:
+Mazi runs as **three processes**:
 
 | Service | Command | Port |
 |---|---|---|
 | PostgreSQL | your system service | 5432 |
-| AgoraX app (Node) | `npm run dev` | 3001 |
+| Mazi app (Node) | `npm run dev` | 3001 |
 | Ballot service (Python) | see below | 8000 |
 
 ```bash
 # Ballot service — Gov.gr PDF validation (a separate FastAPI app):
 cd ballot_service
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-DATABASE_URL="postgresql://USER@localhost:5432/agorax" SALT_KEY="<stable secret>" \
+DATABASE_URL="postgresql://USER@localhost:5432/mazi" SALT_KEY="<stable secret>" \
   .venv/bin/uvicorn main:app --port 8000
 ```
 
@@ -293,7 +304,7 @@ client/            React + TypeScript web client (bilingual el/en)
 server/            Express API — domain routers, repositories, economy, voting
 shared/            Drizzle schema + types shared by client and server
 packages/
-  voting-sdk/      @agorax/voting — ElectionGuard 2.1 protocol implementation
+  voting-sdk/      @mazi/voting — ElectionGuard 2.1 protocol implementation
 ballot_service/    FastAPI service — Gov.gr declaration validation
 mobile/            Capacitor Android wrapper (APK via GitHub Releases)
 stats-sidecar/     Optional Python raking service (stdlib-only)
@@ -311,7 +322,7 @@ docs/              Architecture, API, runbook, and design documents
 
 ## Documentation
 
-- [Running AgoraX](docs/RUNNING.md) — install, services, local runbook
+- [Running Mazi](docs/RUNNING.md) — install, services, local runbook
 - [API Reference](docs/API.md) — endpoint documentation
 - [Architecture Guide](docs/ARCHITECTURE.md) — domain-driven design
 - [Verifiable Voting SDK Plan](docs/VERIFIABLE_VOTING_SDK_PLAN.md) — the
@@ -344,10 +355,10 @@ relicensing without permission.
 
 ## Status & readiness
 
-This is the section a host community, a pilot partner, or a Greek political
-party reading this repo should look at first.
+This is the section a host community or a pilot partner reading this repo
+should look at first.
 
-**Technology readiness.** AgoraX is a **pilot** today, not a turnkey
+**Technology readiness.** Mazi is a **pilot** today, not a turnkey
 production platform. The deliberation layer (proposals, amendments,
 sortition, community settings, identity verification) is feature-complete
 and exercised end-to-end. The voting layer is feature-complete on the
@@ -380,8 +391,8 @@ hash-chain backend and the anonymous voting mode.
 - **Admin audit log** — migration 0018 tracks privileged admin actions.
 
 **Service separation.** The anonymous vote path uses a dedicated database
-role (`agorax_vote`) with `REVOKE` on all identity tables and `GRANT` only
-on vote tables. Verified: the `agorax_vote` role receives permission denied
+role (`mazi_vote`) with `REVOKE` on all identity tables and `GRANT` only
+on vote tables. Verified: the `mazi_vote` role receives permission denied
 when attempting to read identity tables.
 
 **What current votes give you.**
@@ -426,4 +437,4 @@ trust-model boundary at runtime.
 
 ---
 
-*Built in Sweden, inspired by Athens — digital democracy with engineering rigor.*
+*Built in Sweden, inspired by Athens.*

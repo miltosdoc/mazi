@@ -1,11 +1,11 @@
 # DEPRECATED — Python economy service
 
-This FastAPI service and the `agorax_economy/` library it wraps are **retired**.
+This FastAPI service and the `mazi_economy/` library it wraps are **retired**.
 They are no longer built or run (removed from `docker-compose.yml`).
 
 ## Why
 
-The economy was reimplemented natively in the Node/TypeScript app so AgoraX
+The economy was reimplemented natively in the Node/TypeScript app so Mazi
 runs as one codebase against one database, with no cross-service hop. The
 replacement lives in:
 
@@ -15,7 +15,7 @@ replacement lives in:
 - `server/routers/economy.ts` — the API surface
 - migration `migrations/0012_democracy_points.sql`
 
-The Node implementation covers what AgoraX uses today: **participation →
+The Node implementation covers what Mazi uses today: **participation →
 Democracy Points** (accrual, the published schedule, idempotent awards) and
 the **redemption path** (phase- and verification-gated).
 

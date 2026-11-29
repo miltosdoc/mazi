@@ -1,4 +1,4 @@
-# AgoraX Economy Module
+# Mazi Economy Module
 
 The economic engine for democratic deliberation.
 
@@ -13,7 +13,7 @@ The economic engine for democratic deliberation.
 ## Module Structure
 
 ```
-agorax_economy/
+mazi_economy/
 ├── __init__.py          # Public API exports
 ├── config.py            # Economic parameters (constitutional enforcement)
 ├── models.py            # Data classes (ORM-agnostic)
@@ -30,7 +30,7 @@ Dependencies flow inward: `engine.py` depends on everything else; nothing depend
 ## Quick Start
 
 ```python
-from agorax_economy import (
+from mazi_economy import (
     DEFAULT_CONFIG,
     EconomyEngine,
     PointsManager,

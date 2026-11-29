@@ -57,7 +57,7 @@ export function LogoLoader({ className, label }: { className?: string; label?: s
           d={MARK}
           fill="currentColor"
           clipPath={`url(#${id}-n${i})`}
-          className="agora-loader-node"
+          className="mazi-loader-node"
           style={{ animationDelay: `${i * 0.28}s` }}
         />
       ))}

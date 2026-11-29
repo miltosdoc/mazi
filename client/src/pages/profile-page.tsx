@@ -181,7 +181,7 @@ export default function ProfilePage() {
     id: 0,
     username: "demo",
     name: "Demo User",
-    email: "demo@agorax.gr",
+    email: "demo@mazi.example",
     profilePicture: null,
     isAdmin: false,
     accountStatus: "active",

@@ -10,7 +10,7 @@ from pydantic import BaseModel
 from decimal import Decimal
 from typing import Optional
 
-from agorax_economy.sortition import verify_selection
+from mazi_economy.sortition import verify_selection
 
 router = APIRouter()
 

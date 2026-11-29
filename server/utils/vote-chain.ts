@@ -197,7 +197,7 @@ export async function castAnonymousVoteWithChain(args: {
   weight?: string;
   /**
    * Optional database instance. When provided, the vote is cast using
-   * this connection — used for B3 DB-grant enforcement (agorax_vote role).
+   * this connection — used for B3 DB-grant enforcement (mazi_vote role).
    * Defaults to the main db if not provided.
    */
   database?: DrizzleDb;

@@ -33,7 +33,7 @@ const decision = (proposalId: number, kind: 'statute' | 'decision', text: string
 describe('constitution — the statute in force', () => {
   it('takes each article from the latest decision that adopted it', () => {
     const l = layout(doc([
-      decision(1, 'statute', 'ΚΑΤΑΣΤΑΤΙΚΟ\n\nΆρθρο 1 - Επωνυμία\nΑγορά.\n\nΆρθρο 2 - Σκοπός\nΗ δημοκρατία.', '2026-01-01'),
+      decision(1, 'statute', 'ΚΑΤΑΣΤΑΤΙΚΟ\n\nΆρθρο 1 - Επωνυμία\nMazi.\n\nΆρθρο 2 - Σκοπός\nΗ δημοκρατία.', '2026-01-01'),
       decision(2, 'decision', 'Να γίνει γιορτή.', '2026-02-01'),
       decision(3, 'statute', 'Άρθρο 2 - Σκοπός\nΗ άμεση δημοκρατία.\n\nΆρθρο 10 - Πόροι\nΣυνδρομές.', '2026-03-01'),
     ]), 'raw');
@@ -41,7 +41,7 @@ describe('constitution — the statute in force', () => {
     expect(l.parts.map((p) => p.heading)).toEqual(['Μέρος Α — Κανόνες', 'Μέρος Β — Καταστατικό', 'Μέρος Γ — Αποφάσεις']);
     const statute = l.parts[1].blocks;
     expect(statute.map((b) => b.heading)).toEqual(['Άρθρο 1 - Επωνυμία', 'Άρθρο 2 - Σκοπός', 'Άρθρο 10 - Πόροι']);
-    expect(statute.map((b) => b.body)).toEqual(['Αγορά.', 'Η άμεση δημοκρατία.', 'Συνδρομές.']);
+    expect(statute.map((b) => b.body)).toEqual(['Mazi.', 'Η άμεση δημοκρατία.', 'Συνδρομές.']);
     expect(statute.map((b) => b.proposalId)).toEqual([1, 3, 3]);
     expect(l.parts[2].blocks.map((b) => b.proposalId)).toEqual([2]);
   });

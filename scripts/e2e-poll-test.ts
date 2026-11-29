@@ -12,7 +12,7 @@
  *   7. quality-gated Democracy Points claim for one user
  *   8. close → raking (raw + weighted), methodology auto-block
  *
- * Reruns: panel tokens persist in /tmp/agorax-e2e-panel-tokens.json and are
+ * Reruns: panel tokens persist in /tmp/mazi-e2e-panel-tokens.json and are
  * reused; if the file is gone, a fresh user cohort (timestamp suffix) is
  * created so the one-enrollment-per-user ledger stays honest.
  *
@@ -41,7 +41,7 @@ import {
 } from '../shared/polling';
 
 const N_PANELISTS = 48;
-const TOKENS_FILE = '/tmp/agorax-e2e-panel-tokens.json';
+const TOKENS_FILE = '/tmp/mazi-e2e-panel-tokens.json';
 const blockers: string[] = [];
 
 function note(msg: string) { console.log(`  ${msg}`); }
@@ -160,7 +160,7 @@ async function createPoll(creatorId: number): Promise<SurveyPoll> {
 }
 
 async function main() {
-  console.log('═══ Agora polling module — end-to-end flow test ═══');
+  console.log('═══ Mazi polling module — end-to-end flow test ═══');
 
   const tokens = await enrollPanel();
   if (tokens.length < N_PANELISTS - 2) {
