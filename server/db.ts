@@ -10,7 +10,32 @@ if (!process.env.DATABASE_URL) {
   );
 }
 
-export const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+/**
+ * Pool limits, all overridable from the environment.
+ *
+ * The node-postgres defaults are 10 connections, wait forever for a free
+ * one, and never time a query out — so one slow query under load turns into
+ * every request hanging. A request now fails after 10s without a connection,
+ * and the database cancels any statement that runs longer than 30s.
+ *
+ * With several server instances, DB_POOL_MAX × instances (plus the vote
+ * pool) must stay under PostgreSQL's max_connections, or sit behind PgBouncer.
+ */
+const intEnv = (name: string, fallback: number) => {
+  const n = Number(process.env[name]);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : fallback;
+};
+export const poolOptions = {
+  max: intEnv('DB_POOL_MAX', 10),
+  idleTimeoutMillis: intEnv('DB_IDLE_TIMEOUT_MS', 30_000),
+  connectionTimeoutMillis: intEnv('DB_CONNECT_TIMEOUT_MS', 10_000),
+  statement_timeout: intEnv('DB_STATEMENT_TIMEOUT_MS', 30_000),
+};
+
+export const pool = new Pool({ connectionString: process.env.DATABASE_URL, ...poolOptions });
+// An idle client that errors (server restart, network drop) must not crash
+// the process: pg emits it on the pool, and an unhandled 'error' event throws.
+pool.on('error', (err) => console.error('[db] idle client error:', err.message));
 // Force every connection to UTC so `NOW()` writes UTC wallclock into our
 // `timestamp` (no-TZ) columns and the node-pg driver's symmetric "treat
 // bare wallclocks as UTC" read produces the correct Date. Without this,
@@ -38,7 +63,8 @@ let votePool: PgPool | null = null;
 let configuredVoteDb: typeof db | null = null;
 
 if (process.env.VOTE_DATABASE_URL) {
-  votePool = new Pool({ connectionString: process.env.VOTE_DATABASE_URL });
+  votePool = new Pool({ connectionString: process.env.VOTE_DATABASE_URL, ...poolOptions, max: intEnv('VOTE_DB_POOL_MAX', 5) });
+  votePool.on('error', (err) => console.error('[db] idle vote client error:', err.message));
   votePool.on('connect', (client) => {
     client.query(`SET TIME ZONE 'UTC'`).catch(() => { /* noop */ });
   });

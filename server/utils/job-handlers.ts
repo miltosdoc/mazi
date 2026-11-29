@@ -12,6 +12,7 @@ import { handleSortitionCompletion, transitionToValidation } from './proposal-st
 import { checkSortitionTimeout, completeSortitionBody } from './sortition-timeout';
 import { synthesisJuryTerms } from '@shared/community-settings';
 import { db } from '../db';
+import { everyAcrossInstances } from './sweep-claim';
 import { sortitionBodies, proposals, proposalAmendments } from '@shared/schema';
 import { and, eq, lt, isNotNull, inArray, sql } from 'drizzle-orm';
 import {
@@ -499,42 +500,42 @@ export function startJobQueue(): () => void {
   const stopWorker = startWorker(5000);
 
   // Phase auto-advance: check every minute for expired phase deadlines.
-  const autoAdvanceId = setInterval(() => {
+  const autoAdvanceId = everyAcrossInstances('phase_auto_advance', 60_000, () => {
     enqueueJob({ type: 'phase_auto_advance', data: {} }).catch(() => {});
-  }, 60_000);
+  });
 
   // Sortition timeout sweep: replaces non-responders and completes timed-out
   // bodies (advancing their proposal out of sortition_synthesis). Deadlines
   // are hours-scale, so a 5-minute sweep is ample. Without this the
   // sortition_timeout handler is registered but never fed — a proposal whose
   // jury never fully responds would sit in sortition_synthesis forever.
-  const sortitionSweepId = setInterval(() => {
+  const sortitionSweepId = everyAcrossInstances('sortition_timeout', 5 * 60_000, () => {
     enqueueSortitionTimeout().catch(() => {});
-  }, 5 * 60_000);
+  });
 
   // Deadline reminders. sendDeadlineReminders() existed but nothing ever
   // called it, so neither sortition members nor proposal authors were ever
   // reminded of anything. It is idempotent per subject per 24h, so a
   // 10-minute cadence sends one reminder, not one every sweep.
-  const reminderSweepId = setInterval(() => {
+  const reminderSweepId = everyAcrossInstances('deadline_reminders', 10 * 60_000, () => {
     import('./notifications')
       .then(({ sendDeadlineReminders }) => sendDeadlineReminders())
       .catch((err) => console.error('[reminders] sweep failed:', err));
-  }, 10 * 60_000);
+  });
 
   // Conference reminders. The window is 15 minutes, so a 5-minute cadence
   // gives every scheduled meeting at least two chances to be caught before
   // it starts — one missed sweep (restart, slow job) doesn't lose the notice.
-  const conferenceReminderId = setInterval(() => {
+  const conferenceReminderId = everyAcrossInstances('conference_reminder', 5 * 60_000, () => {
     enqueueJob({ type: 'conference_reminder', data: {} }).catch(() => {});
-  }, 5 * 60_000);
+  });
 
   // Retention sweep. Like the reminders, the handler was registered but
   // never fed, so it had never run once. Daily is ample for a 30-day window;
   // the first pass runs a minute after boot so a restart is enough to see it.
-  const cleanupId = setInterval(() => {
+  const cleanupId = everyAcrossInstances('cleanup_expired', 24 * 60 * 60_000, () => {
     enqueueJob({ type: 'cleanup_expired', data: {}, priority: 'low' }).catch(() => {});
-  }, 24 * 60 * 60_000);
+  });
   const firstCleanupId = setTimeout(() => {
     enqueueJob({ type: 'cleanup_expired', data: {}, priority: 'low' }).catch(() => {});
   }, 60_000);
@@ -543,9 +544,9 @@ export function startJobQueue(): () => void {
   // repository. Ten minutes bounds how far behind the public record can lag
   // the live chain; the first pass runs two minutes after boot so a restart
   // is enough to catch up anything missed while down.
-  const anchorSweepId = setInterval(() => {
+  const anchorSweepId = everyAcrossInstances('chain_anchor', 10 * 60_000, () => {
     enqueueJob({ type: 'chain_anchor', data: {}, priority: 'low' }).catch(() => {});
-  }, 10 * 60_000);
+  });
   const firstAnchorId = setTimeout(() => {
     enqueueJob({ type: 'chain_anchor', data: {}, priority: 'low' }).catch(() => {});
   }, 2 * 60_000);
@@ -553,13 +554,13 @@ export function startJobQueue(): () => void {
   // Member-removal votes close on their own deadline. Votes also settle the
   // moment anyone looks at them, so a quarter of an hour is only the
   // backstop for a vote nobody opens.
-  const removalSweepId = setInterval(() => {
+  const removalSweepId = everyAcrossInstances('removal_vote_sweep', 15 * 60_000, () => {
     enqueueJob({ type: 'removal_vote_sweep', data: {}, priority: 'low' }).catch(() => {});
-  }, 15 * 60_000);
+  });
   // "Closes in under a day" posts for Discord-connected communities.
-  const discordSweepId = setInterval(() => {
+  const discordSweepId = everyAcrossInstances('discord_closing_sweep', 15 * 60_000, () => {
     enqueueJob({ type: 'discord_closing_sweep', data: {}, priority: 'low' }).catch(() => {});
-  }, 15 * 60_000);
+  });
 
   return () => {
     stopWorker();

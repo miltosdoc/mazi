@@ -1,8 +1,7 @@
 # Running Mazi
 
 The complete runbook: what to install, what to configure, and which services
-to start. Mazi runs as **three processes** — PostgreSQL, the Node app, and a
-Python ballot-validation service.
+to start. Mazi is one Node process and one PostgreSQL database.
 
 ## 1. Prerequisites
 
@@ -21,12 +20,6 @@ cd mazi
 
 # Node app + the @mazi/voting workspace package
 npm install
-
-# Python ballot service (separate virtualenv)
-cd ballot_service
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-cd ..
 ```
 
 ## 3. Database
@@ -63,13 +56,12 @@ Copy `.env.example` to `.env`. Key variables:
 | `SESSION_SECRET` | yes | any long random string |
 | `PORT` | no | Node app port (default 3000; dev commonly 3001) |
 | `VOTING_BACKEND` | no | `hash-chain` (default) or `electionguard` |
-| `BALLOT_SERVICE_URL` | no | default `http://localhost:8000` |
 | `EG_GUARDIANS` / `EG_THRESHOLD` | no | ElectionGuard trustee quorum (dev: 1-of-1) |
 | `LLM_API_KEY` / `LLM_API_URL` | no | proposal quality validation |
 
 ## 5. Start the services
 
-Three processes. Start them in separate terminals (or via `docker compose up`).
+Start PostgreSQL, then the app (or `docker compose up` for both).
 
 ### PostgreSQL
 Your system PostgreSQL service — port **5432**. Everything depends on it.
@@ -81,22 +73,25 @@ PORT=3001 npm run dev
 Serves the API and, via Vite middleware, the client. Health:
 `curl http://localhost:3001/api/health`.
 
-### Ballot service (Python / FastAPI) — port 8000
-```bash
-cd ballot_service
-DATABASE_URL="postgresql://USER@localhost:5432/mazi" \
-  SALT_KEY="<stable secret>" \
-  .venv/bin/uvicorn main:app --port 8000
-```
-Validates uploaded Gov.gr Responsible-Declaration PDFs (signature check +
-identity extraction). Health: `curl http://localhost:8000/api/health`.
+### More than one instance
+The app can run as several instances behind a load balancer against the same
+database. Sessions are stored in PostgreSQL, periodic jobs are claimed so
+each runs once per interval, and live notifications cross instances through
+PostgreSQL `LISTEN`/`NOTIFY`. Two things are still per-instance: the request
+rate limits (each instance counts separately, so the effective limit is the
+configured one times the number of instances) and the one-time codes of the
+Android sign-in hand-off (use sticky sessions, or one instance, if the Android
+app is in use). Keep `DB_POOL_MAX` × instances below PostgreSQL's
+`max_connections`.
 
-- The app runs fine **without** it — only Gov.gr identity verification will
-  fail with *"Ballot validation service unavailable."*
-- `SALT_KEY` must stay **stable and secret**: voter and document hashes are
-  derived from it, so changing it invalidates existing verifications.
+| Variable | Default | Meaning |
+|---|---|---|
+| `DB_POOL_MAX` | 10 | Connections per instance |
+| `DB_CONNECT_TIMEOUT_MS` | 10000 | A request fails if no connection is free within this |
+| `DB_STATEMENT_TIMEOUT_MS` | 30000 | PostgreSQL cancels a statement that runs longer |
+| `DB_IDLE_TIMEOUT_MS` | 30000 | An idle connection is closed after this |
 
-> **Retired:** the former Python `economy-service` is gone. Democracy Points
+> **Retired:** the former Python `economy-service` is gone. Participation Points
 > are now implemented natively in the Node app (`server/economy/`) — there is
 > no separate economy process to run.
 
@@ -111,7 +106,6 @@ curl http://localhost:3001/api/ballot/health # → ballot-validator healthy
 
 | Symptom | Cause / fix |
 |---|---|
-| "Ballot validation service unavailable" | The Python ballot service isn't running — start it (step 5). |
 | `EADDRINUSE` on dev restart | A prior `tsx watch` didn't release the port: `lsof -ti tcp:3001 \| xargs kill -9`, then restart. |
 | App vanishes after several edits | `tsx watch` can crash on rapid reloads — same fix as above. |
 | Voting shows `0` results / wrong backend | Check `VOTING_BACKEND`; restart the app after changing env. |

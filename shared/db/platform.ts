@@ -140,3 +140,12 @@ export type Tag = InferSelectModel<typeof tags>;
 export type EntityTag = InferSelectModel<typeof entityTags>;
 
 export type NewsletterSubscriber = InferSelectModel<typeof newsletterSubscribers>;
+
+// ─── Periodic jobs ────────────────────────────────────────────────────────────
+// One row per sweep, holding when it last ran. Several server instances each
+// tick their own timer; the atomic claim in server/utils/sweep-claim.ts lets
+// exactly one of them run a sweep per interval.
+export const scheduledSweeps = pgTable("scheduled_sweeps", {
+  name: text("name").primaryKey(),
+  lastRunAt: timestamp("last_run_at").notNull().defaultNow(),
+});

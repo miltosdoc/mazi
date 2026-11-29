@@ -505,6 +505,13 @@
       "when": 1776947113195,
       "tag": "0069_drop_govgr",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1776947114195,
+      "tag": "0070_index_foreign_keys",
+      "breakpoints": true
     }
   ]
 }

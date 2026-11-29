@@ -1,3 +1,5 @@
+> **Note for Mazi.** Parts of this guide describe AgoraX's Python ballot service and Gov.gr verification, which Mazi does not have. Those sections are kept for reference to the engine's history and do not apply.
+
 # Mazi Debugging Guide
 
 A practical guide for debugging the Mazi participatory democracy platform. Covers common failure modes, diagnostic commands, and recovery procedures.

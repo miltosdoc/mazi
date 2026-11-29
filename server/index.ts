@@ -107,6 +107,17 @@ app.use((req, res, next) => {
   const { assertDatabaseRules } = await import('./utils/database-guard');
   await assertDatabaseRules();
 
+  // Live notifications across server instances, through the shared database.
+  {
+    const { pool } = await import('./db');
+    const pg = (await import('pg')).default;
+    const { notificationBus, NOTIFY_CHANNEL } = await import('./utils/notification-bus');
+    notificationBus.bridge(
+      (payload) => pool.query('SELECT pg_notify($1, $2)', [NOTIFY_CHANNEL, payload]),
+      () => new pg.Client({ connectionString: process.env.DATABASE_URL }),
+    );
+  }
+
   const server = await registerRoutes(app);
 
 
