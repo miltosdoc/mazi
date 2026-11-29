@@ -2,7 +2,7 @@
  * User Repository
  *
  * Handles all user-related database operations: CRUD, authentication,
- * Gov.gr verification, account activity tracking, location verification,
+ * account activity tracking, location verification,
  * and duplicate account detection.
  */
 
@@ -73,15 +73,6 @@ export class UserRepository {
         eq(users.providerId, providerId),
         eq(users.provider, provider)
       ));
-    return user;
-  }
-
-  /** Get user by Gov.gr voter hash. */
-  async getUserByVoterHash(voterHash: string): Promise<User | undefined> {
-    const [user] = await db
-      .select()
-      .from(users)
-      .where(eq(users.govgrVoterHash, voterHash));
     return user;
   }
 
@@ -401,10 +392,6 @@ export class UserRepository {
         accountFlags: null,
         accountStatus: 'erased',
         requiresConsent: true,
-        govgrFirstName: null,
-        govgrLastName: null,
-        govgrMunicipality: null,
-        govgrPostcode: null,
       }).where(eq(users.id, targetUserId));
 
       // 6. Withdraw any still-active consent rows (Art. 7(3)).
@@ -499,7 +486,7 @@ export class UserRepository {
           .where(eq(polls.creatorId, userId));
         const pollIds = owned.map((p) => p.id);
         if (pollIds.length > 0) {
-          // FK-safe order; ballot_votes and poll_notifications cascade.
+          // FK-safe order; poll_notifications cascade.
           const questionIds = (
             await tx
               .select({ id: pollQuestions.id })

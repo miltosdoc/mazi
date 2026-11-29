@@ -116,7 +116,6 @@ export interface CommunitySettingsInput {
   amendmentThreshold?: unknown;
   amendmentInclusionThreshold?: unknown;
   maxAmendmentsPerProposal?: unknown;
-  requireGovgrVerification?: unknown;
   proposalPolicy?: unknown;
   joinPolicy?: unknown;
   memberListVisibility?: unknown;
@@ -164,7 +163,6 @@ export interface CommunityCreateSettings {
   amendmentThreshold: string;
   amendmentInclusionThreshold: string;
   maxAmendmentsPerProposal: number;
-  requireGovgrVerification: boolean;
   proposalPolicy: CommunityProposalPolicy;
   joinPolicy: CommunityJoinPolicy;
   memberListVisibility: CommunityVisibilityLevel;
@@ -209,7 +207,6 @@ const DEFAULT_COMMUNITY_SETTINGS = {
   amendmentThreshold: '0.5',
   amendmentInclusionThreshold: '0.6',
   maxAmendmentsPerProposal: -1,
-  requireGovgrVerification: false,
   proposalPolicy: 'all_members',
   joinPolicy: 'open',
   memberListVisibility: 'public',
@@ -390,7 +387,6 @@ export function sanitizeCommunityCreateInput(input: CommunitySettingsInput): Com
     amendmentThreshold: decimalString(input.amendmentThreshold, DEFAULT_COMMUNITY_SETTINGS.amendmentThreshold ?? '0.5', 0, 1, 'amendmentThreshold must be between 0 and 1'),
     amendmentInclusionThreshold: decimalString(input.amendmentInclusionThreshold, DEFAULT_COMMUNITY_SETTINGS.amendmentInclusionThreshold, 0, 1, 'amendmentInclusionThreshold must be between 0 and 1'),
     maxAmendmentsPerProposal: unlimitedOrPositiveInteger(input.maxAmendmentsPerProposal, DEFAULT_COMMUNITY_SETTINGS.maxAmendmentsPerProposal ?? -1, 'maxAmendmentsPerProposal must be -1 or greater than 0'),
-    requireGovgrVerification: booleanValue(input.requireGovgrVerification, DEFAULT_COMMUNITY_SETTINGS.requireGovgrVerification ?? false),
     // Forced for autonomous the way governanceModel is: the stored value must
     // never describe a restriction the community's type cannot have.
     proposalPolicy: type === 'managed'
@@ -493,8 +489,6 @@ export function sanitizeCommunityUpdateInput(input: CommunitySettingsInput): Com
   const maxAmendmentsPerProposal = optionalUnlimitedOrPositiveInteger(input.maxAmendmentsPerProposal, 'maxAmendmentsPerProposal must be -1 or greater than 0');
   if (maxAmendmentsPerProposal !== undefined) updates.maxAmendmentsPerProposal = maxAmendmentsPerProposal;
 
-  const requireGovgrVerification = optionalBoolean(input.requireGovgrVerification);
-  if (requireGovgrVerification !== undefined) updates.requireGovgrVerification = requireGovgrVerification;
 
   const proposalPolicy = optionalEnumValue(input.proposalPolicy, COMMUNITY_PROPOSAL_POLICIES, 'Invalid proposal policy');
   if (proposalPolicy !== undefined) updates.proposalPolicy = proposalPolicy;

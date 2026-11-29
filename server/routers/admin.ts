@@ -67,21 +67,4 @@ export function registerAdminRoutes(app: Express): void {
       res.status(500).json({ message: "Σφάλμα κατά την έγκριση του λογαριασμού χρήστη" });
     }
   });
-  // ============================================
-  // GOV.GR BALLOT VOTING ROUTES
-  // ============================================
-  // These routes proxy to the Python ballot validation service
-  // for verifying Gov.gr Solemn Declaration PDFs as certified ballots
-  // multer imported at top
-  const ballotUpload = multer({
-    storage: multer.memoryStorage(),
-    limits: { fileSize: 10 * 1024 * 1024 }, // 10MB max
-    fileFilter: async (req, file, cb) => {
-      if (file.mimetype === 'application/pdf') {
-        cb(null, true);
-      } else {
-        cb(new Error('Only PDF files are allowed'));
-      }
-    }
-  });
 }

@@ -29,7 +29,6 @@ export interface IStorage {
   getUserByUsername(username: string): Promise<User | undefined>;
   getUserByEmail(email: string): Promise<User | undefined>;
   getUserByProviderId(providerId: string, provider: string): Promise<User | undefined>;
-  getUserByVoterHash(voterHash: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   updateUser(userId: number, updates: Partial<User>): Promise<User>;
   deleteUser(userId: number, deletePolls: boolean): Promise<boolean>;

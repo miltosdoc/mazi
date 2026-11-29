@@ -498,6 +498,13 @@
       "when": 1776947112195,
       "tag": "0068_drop_legacy_groups",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1776947113195,
+      "tag": "0069_drop_govgr",
+      "breakpoints": true
     }
   ]
 }

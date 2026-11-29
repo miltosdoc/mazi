@@ -22,7 +22,7 @@ const DOMAINS = {
   voting: {
     router: null,
     storage: "storage/voting.ts",
-    utils: ["ballot-client.ts"]
+    utils: []
   },
   debate: {
     router: "routers/debate.ts",

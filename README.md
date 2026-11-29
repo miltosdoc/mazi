@@ -19,10 +19,7 @@ Mazi is derived from [AgoraX](https://github.com/miltosdoc/agorax-platform),
 the direct-democracy platform, and shares its engine, history and licence
 (CC BY-NC 4.0, © Meditalks eHealth AB). See
 [`docs/generalization-plan.md`](docs/generalization-plan.md) for what was
-inherited and what is still being adapted. Some inherited features described
-below — Gov.gr identity verification, the certified polling panel, Democracy
-Points — were built for Greek civic use and are not yet adapted for
-general communities.
+inherited and what was changed.
 
 > **Status: pilot.** Mazi runs as a single self-hosted instance and is
 > intended for **consultative** decisions — verifiable, but with no legal force of its
@@ -62,9 +59,7 @@ Details and the third-party verification procedure: [docs/VOTE_CHAIN_ANCHORING.m
   (every governable setting is a liquid majority vote; the value tracks
   the plurality choice and ties keep the current value). Apply-to-join is
   per-community: open, approval-gated, or invite-only.
-- **Gov.gr identity verification** — citizens verify with a digitally signed
-  Responsible Declaration, giving one account per real person.
-- **Democracy Points** — civic participation is recorded as contribution
+- **Participation Points** — civic participation is recorded as contribution
   credit (*ο μισθός εκκλησιαστικός*), honestly phase-gated and never a token.
 - **Real-time meetings (LiveKit)** — community conferences and private
   sortition-body deliberation rooms run on a self-hosted LiveKit SFU.
@@ -113,7 +108,7 @@ Details and the third-party verification procedure: [docs/VOTE_CHAIN_ANCHORING.m
   an AI Poll Compiler with an adversarial methodology reviewer (objections
   trigger a neutral rewrite, then ship as visible flags — drafts are always
   produced and fully editable before fielding), a piggyback tracker module
-  on every poll, quality-gated Democracy Points, raking-weighted results
+  on every poll, quality-gated Participation Points, raking-weighted results
   (raw + weighted always together), and an auto-generated methodology page
   per poll. Two hard-separated tiers: community (unofficial) and certified
   (the only published findings). Bilingual el/en. See
@@ -151,11 +146,11 @@ Progression is forward-only and each transition is validated at the API layer.
 ## Architecture
 
 ```
-┌──────────────┐   ┌───────────────────┐   ┌──────────────────────┐
-│  Web client  │   │  Application API  │   │  Ballot service      │
-│  React + TS  │◀─▶│  Express + TS     │◀─▶│  FastAPI (Python)    │
-└──────┬───────┘   └─────────┬─────────┘   │  Gov.gr PDF validation│
-       │                     │             └──────────────────────┘
+┌──────────────┐   ┌───────────────────┐
+│  Web client  │   │  Application API  │
+│  React + TS  │◀─▶│  Express + TS     │
+└──────┬───────┘   └─────────┬─────────┘
+       │                     │
        │  Anonymous voting:  │
        │  1. Browser generates token
        │  2. Browser blinds token
@@ -237,25 +232,19 @@ for every backend.
 
 ---
 
-## Identity verification
+## Who is a member
 
-Citizens verify their identity by uploading a **Gov.gr Responsible Declaration**
-(Υπεύθυνη Δήλωση). The Python ballot service validates the document's PAdES
-digital signature offline — it never contacts Gov.gr — and extracts a minimal
-verified-identity set (name, date of birth, place of birth, residence). The Tax
-ID (ΑΦΜ) is stored only as a salted hash, which guarantees **one account per
-real person**. ID-card number, parents' names, phone and street address are
-deliberately not stored.
+Mazi does not identify people against any state register. An account is an
+email address; who belongs to a community is decided by that community's own
+join policy (open, by approval, or by invitation). One ballot per account per
+vote is enforced by the database. For a closed association that is the
+guarantee a membership register gives; in an open community one person can
+hold several accounts.
 
-This verification is a **one-time registration step**, not a per-vote check.
-In anonymous voting mode, the verified identity is used only to confirm the
-voter is eligible; the actual vote is cast with a blind-signed token that is
-cryptographically unlinkable to the voter's identity.
-
-## Democracy Points
+## Participation Points
 
 Civic participation — a validated proposal, a sortition-jury term, a
-ratification vote — earns **Democracy Points**, an append-only record of
+ratification vote — earns **Participation Points**, an append-only record of
 contribution. Points are not a token or cryptocurrency and carry no monetary
 value until the platform reaches a revenue phase; redemption is gated on that
 phase and on identity verification. The earning schedule is fixed and public.
@@ -264,7 +253,7 @@ phase and on identity verification. The earning schedule is fixed and public.
 
 ## Getting started
 
-**Prerequisites:** Node.js 20+, Python 3.11+, PostgreSQL 14+.
+**Prerequisites:** Node.js 20+, PostgreSQL 14+ with `pgcrypto`.
 
 ```bash
 git clone https://github.com/miltosdoc/mazi.git
@@ -275,24 +264,8 @@ npm run db:migrate                # build the database from migrations/
 cp .env.example .env              # then set DATABASE_URL and SESSION_SECRET
 ```
 
-Mazi runs as **three processes**:
-
-| Service | Command | Port |
-|---|---|---|
-| PostgreSQL | your system service | 5432 |
-| Mazi app (Node) | `npm run dev` | 3001 |
-| Ballot service (Python) | see below | 8000 |
-
-```bash
-# Ballot service — Gov.gr PDF validation (a separate FastAPI app):
-cd ballot_service
-python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-DATABASE_URL="postgresql://USER@localhost:5432/mazi" SALT_KEY="<stable secret>" \
-  .venv/bin/uvicorn main:app --port 8000
-```
-
-The app runs without the ballot service — only Gov.gr identity verification is
-then unavailable. `npm run db:seed` loads demo content. The full runbook,
+Mazi is one Node process and one PostgreSQL database (`npm run dev`, port
+3001). `npm run db:seed` loads demo content. The full runbook,
 including Docker (`docker compose up`), is in [docs/RUNNING.md](docs/RUNNING.md).
 
 ---
@@ -305,7 +278,6 @@ server/            Express API — domain routers, repositories, economy, voting
 shared/            Drizzle schema + types shared by client and server
 packages/
   voting-sdk/      @mazi/voting — ElectionGuard 2.1 protocol implementation
-ballot_service/    FastAPI service — Gov.gr declaration validation
 mobile/            Capacitor Android wrapper (APK via GitHub Releases)
 stats-sidecar/     Optional Python raking service (stdlib-only)
 migrations/        Ordered SQL migrations (0000 … 0031)
@@ -370,7 +342,7 @@ hash-chain backend and the anonymous voting mode.
   data in a structured JSON bundle.
 - **Art. 17 erasure request** — `POST /api/user/erasure-request` initiates
   account deletion. Vote rows undergo *crypto-shred* (user_id nulled, chain
-  integrity preserved). Democracy Points balance is deleted and transactions
+  integrity preserved). Participation Points balance is deleted and transactions
   anonymized (migration 0019).
 - **Consent gate** — `requires_consent` middleware blocks Art. 9 actions
   (voting, proposal creation) until the member accepts the privacy text.
@@ -399,19 +371,17 @@ when attempting to read identity tables.
 
 - *Tamper-evidence:* the hash-chain backend writes a per-proposal SHA-256
   chain. Any post-hoc edit is detected by `/api/proposals/:id/election/verify`.
-- *One vote per real person:* the salted-AFM hash from a Gov.gr Solemn
-  Declaration (Υπεύθυνη Δήλωση) enforces this.
+- *One ballot per account:* enforced by the database. Whether one account is
+  one person depends on the community's own admission control.
 - *Anonymous mode:* blind-signed tokens (RFC 9474) provide zero linkage
   between voter identity and vote choice. Opt-in per proposal.
 - *Consultative outcome:* the result is a reliable expression of the
   participating community's will, **not** a legally binding electoral count
   under Greek law.
 
-**Data flow you are accepting.** Identity verification stores the
-verified-identity set (first/last name, DOB, municipality, postcode) and a
-salted AFM hash; ID-card number, parents' names, phone and street address
-are deliberately not collected. In pseudonymous mode, ballot choices are
-linkable to the verified identity — GDPR Art. 9 special-category processing
+**Data flow you are accepting.** An account holds a name, a username and an
+email address. In pseudonymous mode, ballot choices are
+linkable to the account — GDPR Art. 9 special-category processing
 requiring explicit consent at onboarding. In anonymous mode, the vote is
 cryptographically unlinkable to identity. Proposal text is treated as Art. 9
 data and **does not leave the instance**: the previous external LLM

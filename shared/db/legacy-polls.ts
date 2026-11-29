@@ -64,19 +64,6 @@ export const pollNotifications = pgTable("poll_notifications", {
   pollNotificationUnique: uniqueIndex('poll_notification_unique').on(table.userId, table.pollId),
 }));
 
-// Gov.gr Ballot Votes (for verified voting via Solemn Declaration)
-export const ballotVotes = pgTable("ballot_votes", {
-  id: serial("id").primaryKey(),
-  pollId: integer("poll_id").notNull().references(() => polls.id, { onDelete: "cascade" }),
-  voterHash: text("voter_hash").notNull(), // SHA256(AFM + SALT) - never store raw AFM
-  fileHash: text("file_hash").notNull().unique(), // SHA256 of PDF - prevents duplicate uploads
-  voteChoice: text("vote_choice").notNull(),
-  signerName: text("signer_name"), // Certificate signer for audit trail
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-}, (table) => ({
-  pollVoterUnique: uniqueIndex('ballot_poll_voter_unique').on(table.pollId, table.voterHash),
-}));
-
 // Survey Poll Tables (Δημοσκοπική Ψηφοφορία)
 export const pollQuestions = pgTable("poll_questions", {
   id: serial("id").primaryKey(),
@@ -166,12 +153,6 @@ export const pollNotificationsRelations = relations(pollNotifications, ({ one })
   }),
 }));
 
-export const ballotVotesRelations = relations(ballotVotes, ({ one }) => ({
-  poll: one(polls, {
-    fields: [ballotVotes.pollId],
-    references: [polls.id],
-  }),
-}));
 
 export const pollQuestionsRelations = relations(pollQuestions, ({ one, many }) => ({
   poll: one(polls, {
@@ -342,7 +323,6 @@ export type PollAnswer = typeof pollAnswers.$inferSelect;
 
 export type PollUserResponse = typeof pollUserResponses.$inferSelect;
 
-export type BallotVote = typeof ballotVotes.$inferSelect;
 
 // Extended types
 export type PollWithOptions = Poll & {

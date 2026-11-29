@@ -4,7 +4,7 @@
  * The liquid-settings view used to derive its key from the setting name at
  * runtime (`community.${snake_case(key)}`). scripts/check-i18n-keys.mjs only
  * sees literal `t('...')` calls, so it could not check derived keys — which is
- * how `governanceModel`, `joinPolicy`, `requireGovgrVerification` and
+ * how `governanceModel`, `joinPolicy` and
  * `maxAmendmentsPerProposal` shipped with no entry at all and showed Greek
  * members the raw string `community.governance_model`.
  *
@@ -27,7 +27,6 @@ export const SETTING_LABEL_KEYS: Record<GovernableSettingKey, string> = {
   contentVisibility: 'community.content_visibility',
   sortitionMode: 'community.sortition_mode',
   synthesisMode: 'community.synthesis_mode',
-  requireGovgrVerification: 'community.require_govgr_verification',
   maxConcurrentVotes: 'community.max_concurrent_votes',
   minParticipationPct: 'community.min_participation_pct',
   sortitionSize: 'community.sortition_size',

@@ -11,7 +11,7 @@ The backend follows a strict domain-driven design with 11 independent domains:
 | Proposals | `routers/proposals.ts` | `storage/proposals.ts` | `proposal-state-machine.ts`, `proposal-structuring.ts` |
 | Amendments | `routers/amendments.ts` | `storage/amendments.ts` | `amendment-merger.ts`, `amendment-similarity.ts` |
 | Sortition | `routers/sortition.ts` | `storage/sortition.ts` | `sortition.ts`, `sortition-timeout.ts` |
-| Voting | (part of proposals) | `storage/voting.ts` | `ballot-client.ts` |
+| Voting | (part of proposals) | `storage/voting.ts` | — |
 | Debate | `routers/debate.ts` | `storage/debate.ts` | `debate.ts` |
 | Communities | `routers/communities.ts` | `storage/communities.ts` | `community-manager.ts` |
 | Users | `routers/users.ts` | `storage/users.ts` | `location-validator.ts`, `geo-region-detector.ts` |

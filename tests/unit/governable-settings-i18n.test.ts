@@ -71,7 +71,6 @@ describe('governable settings i18n', () => {
     expect(settingValueLabel(t, 'amendmentInclusionThreshold', '0.6')).toBe('60%');
     // -1 is a sentinel, not a number members should have to decode.
     expect(settingValueLabel(t, 'maxConcurrentVotes', '-1')).toBe(el['community.value_unlimited']);
-    expect(settingValueLabel(t, 'requireGovgrVerification', 'false')).toBe(el['community.value_false']);
     expect(settingValueLabel(t, 'governanceModel', 'no_admin')).toBe(el['community.governance_no_admin']);
   });
 
@@ -100,9 +99,6 @@ describe('governable settings i18n', () => {
       );
     });
 
-    it('keeps gov.gr verification off the ballot while nothing enforces it', () => {
-      expect(ACTIVE_GOVERNABLE_SETTING_KEYS).not.toContain('requireGovgrVerification');
-    });
   });
 
   it('gives every enum setting a value prefix', () => {

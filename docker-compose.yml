@@ -1,5 +1,5 @@
 # Mazi - Docker Compose Configuration
-# Services: PostgreSQL, Node.js API, React frontend, Python ballot service
+# Services: PostgreSQL, Node.js API (serves the React client), LiveKit
 
 services:
   # ─── PostgreSQL Database ───────────────────────────────────────────────────
@@ -45,7 +45,6 @@ services:
       APP_ENV: ${APP_ENV:-local}
       NODE_ENV: ${NODE_ENV:-production}
       PORT: 3000
-      BALLOT_SERVICE_URL: http://ballot-service:8000
     ports:
       - "0.0.0.0:3000:3000"
     volumes:
@@ -55,34 +54,6 @@ services:
       interval: 10s
       timeout: 5s
       retries: 3
-
- # ─── Python Ballot Validation Service ──────────────────────────────────────
-  ballot-service:
-    build:
-      context: ballot_service
-      dockerfile: Dockerfile
-    container_name: mazi_ballot
-    restart: unless-stopped
-    depends_on:
-      db:
-        condition: service_healthy
-    environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-mazi}:${POSTGRES_PASSWORD:-mazi}@db:5432/${POSTGRES_DB:-mazi}
-      SALT_KEY: ${SALT_KEY:?SALT_KEY is required}
-      DEBUG: ${DEBUG:-False}
-      HOST: "0.0.0.0"
-      PORT: 8000
-    ports:
-      - "${BALLOT_PORT:-8000}:8000"
-    healthcheck:
-      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')\" || exit 1"]
-      interval: 10s
-      timeout: 5s
-      retries: 3
-
-  # The Python economy-service has been retired. Democracy Points are now
-  # implemented natively in the Node app (server/economy/) — see
-  # economy_service/DEPRECATED.md.
 
   # ─── LiveKit SFU (real-time video/audio) ───────────────────────────────────
   # Self-hosted WebRTC selective-forwarding unit. Issues join tokens out of

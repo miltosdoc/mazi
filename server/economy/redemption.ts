@@ -4,7 +4,7 @@
  * Redemption converts points to EUR. It is honestly gated twice:
  *  - the economy phase must be past `pre_revenue` (the platform must have
  *    real revenue to back a payout), and
- *  - the citizen must be identity-verified (Gov.gr) — this, not the ledger,
+ *  - the member must have a confirmed email address — this, not the ledger,
  *    is what stops Sybil farming from cashing out.
  *
  * A request debits (holds) the points immediately and records a
@@ -33,14 +33,19 @@ export interface RedemptionResult {
   eurAmount?: number;
 }
 
-/** Identity-verified (Gov.gr) — required before any redemption. */
+/**
+ * A confirmed email address — required before any redemption. This is a
+ * placeholder for a real identity check: redemption pays money, and it is
+ * closed (economy phase `pre_revenue`). Before it opens, decide how a payee
+ * is identified.
+ */
 export async function isVerified(userId: number): Promise<boolean> {
   const [u] = await db
-    .select({ hash: users.govgrVoterHash })
+    .select({ confirmed: users.emailVerifiedAt })
     .from(users)
     .where(eq(users.id, userId))
     .limit(1);
-  return Boolean(u?.hash);
+  return Boolean(u?.confirmed);
 }
 
 /** Request a redemption — phase- and verification-gated; debits on success. */

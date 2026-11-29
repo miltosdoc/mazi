@@ -61,10 +61,6 @@ export class DatabaseStorage {
     return this.users.getUserByProviderId(providerId, provider);
   }
 
-  async getUserByVoterHash(voterHash: string) {
-    return this.users.getUserByVoterHash(voterHash);
-  }
-
   async createUser(user: any) {
     return this.users.createUser(user);
   }

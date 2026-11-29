@@ -112,12 +112,6 @@ function sanitizeUser(user: User): SafeUser {
     isAdmin: user.isAdmin,
     accountStatus: user.accountStatus,
     requiresConsent: user.requiresConsent,
-    govgrVerified: user.govgrVerified,
-    govgrVerifiedAt: user.govgrVerifiedAt,
-    govgrFirstName: user.govgrFirstName,
-    govgrLastName: user.govgrLastName,
-    govgrMunicipality: user.govgrMunicipality,
-    govgrPostcode: user.govgrPostcode,
     locale: user.locale,
     theme: user.theme,
     usernameChangedAt: (user as any).usernameChangedAt ?? null,
@@ -191,7 +185,6 @@ export const requireAuth = (req: any, res: any, next: any) => {
         name: 'Demo User',
         profilePicture: null,
         isAdmin: true,
-        govgrVerified: true,
       };
     }
     return next();
@@ -547,7 +540,7 @@ export function setupAuth(app: Express) {
 
       // Explicit whitelist. Spreading the request body let a caller set ANY
       // users column that this handler didn't happen to override — verified:
-      // a plain POST with govgrVerified:true produced an identity-verified
+      // a plain POST with isAdmin:true produced an administrator
       // account, and isAdmin sits on the same path. Never spread req.body
       // into an insert.
       const user = await storage.createUser({

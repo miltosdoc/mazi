@@ -1599,14 +1599,12 @@ const el: TranslationDictionary = {
   // cannot see them — tests/unit/governable-settings-i18n.test.ts does.
   'community.governance_model': 'Μοντέλο διακυβέρνησης',
   'community.join_policy': 'Πολιτική εγγραφής',
-  'community.require_govgr_verification': 'Υποχρεωτική επαλήθευση gov.gr',
   'community.max_amendments_per_proposal': 'Μέγιστες τροπολογίες ανά πρόταση',
   'community.value_unlimited': 'Απεριόριστο',
   'community.value_true': 'Ναι',
   'community.value_false': 'Όχι',
   'community.governance_model_help': 'Πόση διοικητική δομή έχει η κοινότητα: χωρίς διαχειριστές, με ομάδα διαχειριστών, ή υβριδικό.',
   'community.sortition_mode_help': 'Αν το κληρωτό σώμα έχει σταθερό αριθμό μελών («απόλυτος αριθμός») ή ποσοστό επί των μελών της κοινότητας.',
-  'community.require_govgr_verification_help': 'Καταγράφεται ως απόφαση της κοινότητας, αλλά δεν εφαρμόζεται ακόμη από την πλατφόρμα: προς το παρόν κανένα μέλος δεν αποκλείεται επειδή δεν έχει επαληθευτεί μέσω gov.gr.',
   'community.max_concurrent_votes_help': 'Πόσες προτάσεις μπορούν να βρίσκονται ταυτόχρονα σε ψηφοφορία. Δώσε -1 για απεριόριστες.',
   'community.min_participation_pct_help': 'Απαρτία: το ελάχιστο ποσοστό των μελών που πρέπει να ψηφίσει για να μετρήσει το αποτέλεσμα. Δώσε 0 για καμία απαίτηση απαρτίας.',
   'community.sortition_size_help': 'Πόσα μέλη κληρώνονται για το τελικό κείμενο (από 3 έως 500), ή τι ποσοστό των μελών με «Ποσοστό μελών». Αν τα διαθέσιμα μέλη είναι λιγότερα, κληρώνονται όλα.',
@@ -2006,7 +2004,6 @@ const el: TranslationDictionary = {
   'nav.myProposals': 'Οι ψηφοφορίες μου',
   'nav.myCommunities': 'Οι κοινότητές μου',
   'nav.mySurveys': 'Οι δημοσκοπήσεις μου',
-  'nav.govgrVerify': 'Επαλήθευση με Gov.gr',
   'nav.help': 'Βοήθεια',
   'nav.settings': 'Ρυθμίσεις',
 

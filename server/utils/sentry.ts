@@ -22,7 +22,6 @@ const PII_SENSITIVE_PATH_PATTERNS: RegExp[] = [
   /\/api\/user\/consent(\/.*)?/,
   /\/api\/user\/data-export/,
   /\/api\/user\/erasure-request/,
-  /\/api\/user\/verify-govgr/,
   /\/api\/register/,
   /\/api\/login/,
 ];

@@ -1,8 +1,7 @@
 /**
  * Mazi serves any kind of community, so its consent text must not describe
  * itself as a political platform or ask members to agree to an identity
- * check nobody is offered — and the server must not run that check unless an
- * operator has switched it on.
+ * check that does not exist.
  */
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -39,16 +38,11 @@ describe('consent text for general communities', () => {
   });
 });
 
-describe('Gov.gr verification is off unless switched on', () => {
-  const users = read('server/routers/users.ts');
-
-  it('guards the upload and the challenge behind GOVGR_VERIFICATION', () => {
-    expect(users).toMatch(/process\.env\.GOVGR_VERIFICATION/);
-    expect(users).toMatch(/app\.post\("\/api\/user\/verify-govgr", requireAuth, requireGovgrEnabled,/);
-    expect(users).toMatch(/app\.get\("\/api\/user\/verify-govgr\/challenge", requireAuth, requireGovgrEnabled,/);
-  });
-
-  it('still lets a member remove a verification', () => {
-    expect(users).toMatch(/app\.delete\("\/api\/user\/verify-govgr", requireAuth, async/);
+describe('Gov.gr verification is gone', () => {
+  it('has no route, no column and no service', () => {
+    expect(read('server/routers/users.ts')).not.toMatch(/govgr/i);
+    expect(read('shared/db/users.ts')).not.toMatch(/govgr/i);
+    expect(read('docker-compose.yml')).not.toMatch(/ballot/i);
+    expect(read('migrations/0069_drop_govgr.sql')).toMatch(/DROP COLUMN IF EXISTS "govgr_voter_hash"/);
   });
 });

@@ -14,7 +14,6 @@ export { registerDebateRoutes } from './debate';
 export { registerNotificationsRoutes } from './notifications';
 export { registerEmailPrefsRoutes } from './email-prefs';
 export { registerPlatformRoutes } from './platform';
-export { registerBallotRoutes } from './ballot';
 export { registerAdminRoutes } from './admin';
 export { registerAnalyticsRoutes } from './analytics';
 export { registerMiscRoutes } from './misc';

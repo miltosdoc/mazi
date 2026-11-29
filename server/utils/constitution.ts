@@ -171,10 +171,6 @@ export function buildArticles(c: CommunityRow, lang: Lang): Article[] {
     invite_only: el ? 'Νέα μέλη εντάσσονται μόνο με πρόσκληση.' : 'New members join by invitation only.',
   }[c.joinPolicy] ?? c.joinPolicy;
 
-  const verified = c.requireGovgrVerification
-    ? (el ? ' Απαιτείται επαλήθευση ταυτότητας μέσω gov.gr.' : ' Identity verification through gov.gr is required.')
-    : '';
-
   const submit = {
     all_members: el ? 'Κάθε μέλος μπορεί να υποβάλει πρόταση.' : 'Every member may submit a proposal.',
     admins: el ? 'Προτάσεις υποβάλλουν μόνο οι διαχειριστές.' : 'Only admins may submit proposals.',
@@ -292,7 +288,7 @@ export function buildArticles(c: CommunityRow, lang: Lang): Article[] {
 
   return [
     { title: el ? 'Διακυβέρνηση' : 'Governance', body: governance },
-    { title: el ? 'Μέλη' : 'Membership', body: join + verified },
+    { title: el ? 'Μέλη' : 'Membership', body: join },
     { title: el ? 'Ορατότητα' : 'Visibility', body: el
         ? `Τη λίστα μελών τη βλέπουν ${vis(c.memberListVisibility)}. Το περιεχόμενο (προτάσεις, συζητήσεις, ψηφοφορίες) το βλέπουν ${vis(c.contentVisibility)}.`
         : `The member list is visible to ${vis(c.memberListVisibility)}. Content (proposals, discussions, votes) is visible to ${vis(c.contentVisibility)}.` },

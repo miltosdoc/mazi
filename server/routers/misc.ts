@@ -241,7 +241,6 @@ export function registerMiscRoutes(app: Express): void {
           name: 'Demo User',
           profilePicture: null,
           isAdmin: true,
-          govgrVerified: true,
           locationConfirmed: false,
           locationVerified: false,
         };

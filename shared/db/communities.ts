@@ -53,7 +53,6 @@ export const communities = pgTable("communities", {
   mergedInto: integer("merged_into"),
 
   // Verification settings
-  requireGovgrVerification: boolean("require_govgr_verification").default(false),
 
   // Phase time limits (hours). 0 = unlimited (no auto-advance)
   authorReviewHours: integer("author_review_hours").default(72),

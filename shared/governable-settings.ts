@@ -29,7 +29,6 @@ export const GOVERNABLE_SETTING_KEYS = [
   'contentVisibility',
   'sortitionMode',
   'synthesisMode',
-  'requireGovgrVerification',
   'maxConcurrentVotes',
   'minParticipationPct',
   'sortitionSize',
@@ -82,7 +81,6 @@ export const GOVERNABLE_SETTING_DESCRIPTORS: Record<GovernableSettingKey, Govern
   contentVisibility:             { key: 'contentVisibility',             type: 'enum',    allowed: COMMUNITY_VISIBILITY_LEVELS },
   sortitionMode:                 { key: 'sortitionMode',                 type: 'enum',    allowed: COMMUNITY_SORTITION_MODES },
   synthesisMode:                 { key: 'synthesisMode',                 type: 'enum',    allowed: COMMUNITY_SYNTHESIS_MODES },
-  requireGovgrVerification:      { key: 'requireGovgrVerification',      type: 'boolean' },
   maxConcurrentVotes:            { key: 'maxConcurrentVotes',            type: 'unlimited_or_positive_integer' },
   minParticipationPct:           { key: 'minParticipationPct',           type: 'decimal', min: 0,    max: 100, unit: 'percent' },
   sortitionSize:                 { key: 'sortitionSize',                 type: 'integer', min: 3,    max: 500 },
@@ -144,17 +142,12 @@ export const GOVERNABLE_SETTING_KIND: Partial<Record<GovernableSettingKey, Propo
  * behind the community's back through PATCH, and restoring it is a one-line
  * change. It is simply not offered, not shown and not votable.
  *
- * requireGovgrVerification: nothing in the codebase reads it — no route, no
- * guard, no screen. gov.gr verification is not part of the product today, so
- * putting an inert flag on the ballot asks members to decide something that
- * has no effect. Take it off this list the day something enforces it.
- *
- * governanceModel: same story, with a twist — it is now derived from the
+ * governanceModel: nothing reads the stored value — it is now derived from the
  * community's `type` (see governanceModelForType), which is the field the
  * permission checks actually read. A vote on it could only have set a label
  * that contradicts the type it is derived from.
  */
-export const RETIRED_GOVERNABLE_SETTING_KEYS = ['requireGovgrVerification', 'governanceModel'] as const;
+export const RETIRED_GOVERNABLE_SETTING_KEYS = ['governanceModel'] as const;
 
 /** The settings members actually vote on. */
 export const ACTIVE_GOVERNABLE_SETTING_KEYS: readonly GovernableSettingKey[] =

@@ -31,18 +31,6 @@ export const users = pgTable("users", {
   accountFlags: jsonb("account_flags"),
   accountStatus: text("account_status").default("active"),
 
-  // Gov.gr Identity Verification
-  govgrVerified: boolean("govgr_verified").default(false),
-  govgrVerifiedAt: timestamp("govgr_verified_at"),
-  govgrVoterHash: text("govgr_voter_hash"), // SHA256(AFM + SALT) — one-person key
-  govgrDocCodeHash: text("govgr_doc_code_hash"), // SHA256(doc code + SALT) — anti-replay
-  // Verified demographics extracted from the Responsible Declaration. By
-  // data-minimisation, identifiers (ID-card number, parents) are NOT stored.
-  govgrFirstName: text("govgr_first_name"),
-  govgrLastName: text("govgr_last_name"),
-  govgrMunicipality: text("govgr_municipality"),
-  govgrPostcode: text("govgr_postcode"),
-
   // GDPR consent gate. Default TRUE — any new row (OAuth, manual insert)
   // is locked out of Art. 9 routes until the member accepts the canonical
   // privacy text. /api/register sets this FALSE explicitly after recording
@@ -257,12 +245,6 @@ export type SafeUser = Pick<
   | 'isAdmin'
   | 'accountStatus'
   | 'requiresConsent'
-  | 'govgrVerified'
-  | 'govgrVerifiedAt'
-  | 'govgrFirstName'
-  | 'govgrLastName'
-  | 'govgrMunicipality'
-  | 'govgrPostcode'
   | 'locale'
   | 'theme'
   | 'emailVerifiedAt'

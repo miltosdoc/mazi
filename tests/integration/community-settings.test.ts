@@ -37,7 +37,6 @@ describe('community settings contract', () => {
       sortitionResponseHours: 96,
       amendmentThreshold: '0.65',
       maxAmendmentsPerProposal: 8,
-      requireGovgrVerification: true,
       creatorId: 999,
       id: 999,
     });
@@ -56,7 +55,6 @@ describe('community settings contract', () => {
       amendmentThreshold: '0.65',
       amendmentInclusionThreshold: '0.6',
       maxAmendmentsPerProposal: 8,
-      requireGovgrVerification: true,
       proposalPolicy: 'all_members',
       joinPolicy: 'open',
       memberListVisibility: 'public',
@@ -102,7 +100,6 @@ describe('community settings contract', () => {
       amendmentThreshold: '0.5',
       amendmentInclusionThreshold: '0.6',
       maxAmendmentsPerProposal: -1,
-      requireGovgrVerification: false,
       proposalPolicy: 'all_members',
       joinPolicy: 'open',
       memberListVisibility: 'public',
@@ -162,13 +159,11 @@ describe('community settings contract', () => {
       creatorId: 1,
       democracyScore: '999',
       createdAt: new Date(),
-      requireGovgrVerification: false,
       sortitionResponseHours: 48,
     });
 
     expect(result).toEqual({
       name: 'Updated',
-      requireGovgrVerification: false,
       sortitionResponseHours: 48,
     });
   });

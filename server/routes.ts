@@ -3,7 +3,7 @@
  *
  * This file imports and registers domain-specific routers.
  * Each router handles its own domain:
- *   - Users: profile, location, Gov.gr verification
+ *   - Users: profile, consent, data export and erasure
  *   - Communities: CRUD, members, merging
  *   - Proposals: lifecycle, amendments, voting
  *   - Amendments: review, rejection, similarity
@@ -11,7 +11,6 @@
  *   - Debate: arguments, support/oppose
  *   - Notifications: user & sortition notifications
  *   - Platform: settings, search
- *   - Ballot: PDF validation, signature verification
  *   - Admin: account management
  *   - Analytics: dashboards
  *   - Misc: health check, OG images, SEO
@@ -33,7 +32,6 @@ import { registerSortitionRoutes } from "./routers/sortition";
 import { registerDebateRoutes } from "./routers/debate";
 import { registerNotificationsRoutes } from "./routers/notifications";
 import { registerPlatformRoutes } from "./routers/platform";
-import { registerBallotRoutes } from "./routers/ballot";
 import { registerAdminRoutes } from "./routers/admin";
 import { registerAnalyticsRoutes } from "./routers/analytics";
 import { registerEconomyRoutes } from "./routers/economy";
@@ -68,7 +66,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerDebateRoutes(app);
   registerNotificationsRoutes(app);
   registerPlatformRoutes(app);
-  registerBallotRoutes(app);
   registerAdminRoutes(app);
   registerAnalyticsRoutes(app);
   registerEconomyRoutes(app);

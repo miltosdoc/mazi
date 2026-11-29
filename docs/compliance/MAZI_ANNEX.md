@@ -11,7 +11,7 @@ Every other document in this folder was written for AgoraX: a closed direct-demo
 | Who uses it | Members of a political or civic community | Any community: associations, buildings, clubs, cooperatives, unions, parishes, patient groups |
 | Special-category data | Political opinions, always | Depends on the community. May be political opinions, religious or philosophical beliefs, trade-union membership or health data, or none. Treated as special-category throughout |
 | Lawful basis, Art. 9 | 9(2)(d) primary, 9(2)(a) backstop | **9(2)(a) only.** Explicit consent is asked of every member at registration (`shared/consent.ts`, version 2026-11-29.1). 9(2)(d) is dropped from the privacy notice: the operator of a general platform is not itself a body with a political, philosophical, religious or trade-union aim |
-| Identity verification | Gov.gr Solemn Declaration; salted AFM hash; named demographics | **Off.** No screen offers it, the consent text does not cover it, and the server refuses the upload unless `GOVGR_VERIFICATION=on`. One account per email address; the community's own admission control decides who is a member |
+| Identity verification | Gov.gr Solemn Declaration; salted AFM hash; named demographics | **Removed** (code, service and stored data; migration `0069`). One account per email address; the community's own admission control decides who is a member |
 | One person, one vote | AFM hash guarantees one account per real person | Not guaranteed by the platform. Rests on each community's join policy (open, approval, invite-only). Email addresses are not required to be verified before voting |
 | Polling panel | Certified polls weighted to Greek population margins; separate consent (`shared/polling.ts`, `DPIA_POLLING.md`) | Kept, by decision (29 Nov 2026), unchanged. It asks for Greek region and past vote because certified polls are weighted to the Greek population; its own consent and `DPIA_POLLING.md` still apply as written |
 
@@ -23,7 +23,7 @@ The vote-linkage audit, the anonymous-voting design, the crypto audit, the servi
 
 1. **Controller sign-off** on the lawful basis above, in particular dropping Art. 9(2)(d). This is a legal judgment and has not been reviewed by a lawyer or DPO.
 2. **DPIA** (`DPIA.md`): redo the necessity and risk sections for general communities. New risks to assess: members of a small community being identifiable from their posts; communities whose very membership is special-category data (a patients' association, a union branch); weaker one-person-one-vote.
-3. **ROPA** (`ROPA.md`): remove the Gov.gr processing activity, restate purposes and categories of data subjects.
+3. **ROPA** (`ROPA.md`): remove the Gov.gr processing activity (the processing itself no longer exists), restate purposes and categories of data subjects.
 4. **Privacy notice** (`PRIVACY_NOTICE.md`): this file is the AgoraX text. The notice members actually see is `client/src/pages/privacy.tsx`, which has been adapted; bring this file in line with it or delete it.
 5. **Roles**: for a closed community run by an association, decide whether the operator is sole controller, joint controller with the association, or its processor. AgoraX never had to answer this; Mazi does, and it changes the notice and the contracts.
 6. **Terms, section 7** still says votes are consultative. Decide whether that is the position for an association that adopts its statute by a Mazi vote.

@@ -1,7 +1,7 @@
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import {
-  IconUsersGroup, IconCalendarEvent, IconCoins, IconShieldCheck,
+  IconUsersGroup, IconCalendarEvent, IconCoins,
   IconMail, IconClock, IconBookmark, IconFileText,
 } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/use-translation";
@@ -198,14 +198,6 @@ export function ProfileSummaryRail() {
           </span>
           <p className="mt-3 font-serif text-lg leading-tight text-ink">{user.name}</p>
           <p className="mt-0.5 font-mono text-xs text-ink-faint">@{user.username}</p>
-          {user.govgrVerified && (
-            <span className="mt-2">
-              <Chip tone="accent">
-                <IconShieldCheck size={11} stroke={2} className="mr-1" aria-hidden="true" />
-                {t('admin.verified')}
-              </Chip>
-            </span>
-          )}
         </div>
 
         <div className="mt-4">

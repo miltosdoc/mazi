@@ -1593,14 +1593,12 @@ const en: TranslationDictionary = {
   // cannot see them — tests/unit/governable-settings-i18n.test.ts does.
   'community.governance_model': 'Governance model',
   'community.join_policy': 'Join policy',
-  'community.require_govgr_verification': 'Require gov.gr verification',
   'community.max_amendments_per_proposal': 'Maximum amendments per proposal',
   'community.value_unlimited': 'Unlimited',
   'community.value_true': 'Yes',
   'community.value_false': 'No',
   'community.governance_model_help': 'How much administrative structure the community has: no admins, an admin team, or hybrid.',
   'community.sortition_mode_help': 'Whether the sortition body is a fixed number of members ("absolute") or a share of the community.',
-  'community.require_govgr_verification_help': 'Recorded as a community decision, but the platform does not enforce it yet: no member is currently kept out for not having verified through gov.gr.',
   'community.max_concurrent_votes_help': 'How many proposals may be in voting at the same time. Use -1 for unlimited.',
   'community.min_participation_pct_help': 'Quorum: the minimum share of members that must vote for the result to count. Use 0 for no quorum requirement.',
   'community.sortition_size_help': 'How many members are drawn to write the final text (3 to 500), or what share of the members with "Percentage of members". If fewer members are available, all of them are drawn.',
@@ -2000,7 +1998,6 @@ const en: TranslationDictionary = {
   'nav.myProposals': 'My votes',
   'nav.myCommunities': 'My communities',
   'nav.mySurveys': 'My surveys',
-  'nav.govgrVerify': 'Verify with Gov.gr',
   'nav.help': 'Help',
   'nav.settings': 'Settings',
 
