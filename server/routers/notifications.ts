@@ -13,6 +13,7 @@ import { eq, and, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { sortitionNotifications } from '@shared/schema';
 import { notificationBus, type NotificationEvent } from '../utils/notification-bus';
+import { reportRouteError } from '../utils/route-error';
 
 export function registerNotificationsRoutes(app: Express): void {
 
@@ -22,6 +23,7 @@ export function registerNotificationsRoutes(app: Express): void {
       const notifications = await notificationRepo.getUserNotifications(userId);
       res.json(notifications);
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Σφάλμα κατά την ανάκτηση ειδοποιήσεων" });
     }
   });
@@ -40,6 +42,7 @@ export function registerNotificationsRoutes(app: Express): void {
       const updatedNotification = await notificationRepo.markNotificationAsRead(notificationId);
       res.json({ success: true, notification: updatedNotification });
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Σφάλμα κατά την ενημέρωση ειδοποίησης" });
     }
   });
@@ -50,6 +53,7 @@ export function registerNotificationsRoutes(app: Express): void {
       const unreadCount = notifications.filter(n => !n.read).length;
       res.json({ count: unreadCount });
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Σφάλμα κατά την ανάκτηση μη αναγνωσμένων ειδοποιήσεων" });
     }
   });
@@ -74,6 +78,7 @@ export function registerNotificationsRoutes(app: Express): void {
       const userId = req.user!.id;
       res.json(await notificationRepo.getSortitionNotifications(userId, options));
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to fetch notifications" });
     }
   });
@@ -86,6 +91,7 @@ export function registerNotificationsRoutes(app: Express): void {
         .where(and(eq(sortitionNotifications.userId, userId), eq(sortitionNotifications.read, false)));
       res.json({ count: row?.count ?? 0 });
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to fetch unread count" });
     }
   });
@@ -109,6 +115,7 @@ export function registerNotificationsRoutes(app: Express): void {
         .where(eq(sortitionNotifications.id, notificationId));
       res.json({ success: true });
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to mark as read" });
     }
   });
@@ -158,6 +165,7 @@ export function registerNotificationsRoutes(app: Express): void {
         .where(and(eq(sortitionNotifications.userId, userId), eq(sortitionNotifications.read, false)));
       res.json({ success: true });
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to mark all as read" });
     }
   });
@@ -182,6 +190,7 @@ export function registerNotificationsRoutes(app: Express): void {
       }
       res.json({ success: true, deleted: removed.length });
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to delete notification" });
     }
   });
@@ -201,6 +210,7 @@ export function registerNotificationsRoutes(app: Express): void {
         .returning({ id: sortitionNotifications.id });
       res.json({ success: true, deleted: removed.length });
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to clear notifications" });
     }
   });
@@ -212,6 +222,7 @@ export function registerNotificationsRoutes(app: Express): void {
       const prefs = await getOrCreatePreferences(userId);
       res.json(prefs);
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to fetch preferences" });
     }
   });
@@ -222,6 +233,7 @@ export function registerNotificationsRoutes(app: Express): void {
       await updatePreferences(userId, req.body);
       res.json({ success: true });
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to update preferences" });
     }
   });

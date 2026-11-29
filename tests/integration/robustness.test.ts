@@ -1,0 +1,93 @@
+/**
+ * A failure must be visible to the operator, a stop must be orderly, and a
+ * load balancer must be able to tell whether to send requests here.
+ */
+import { describe, expect, it, vi } from 'vitest';
+import { readFileSync, readdirSync } from 'node:fs';
+import { EventEmitter } from 'node:events';
+
+const root = new URL('../../', import.meta.url);
+const read = (p: string) => readFileSync(new URL(p, root), 'utf8');
+
+describe('route errors', () => {
+  it('are reported by every handler that answers 500', () => {
+    const files = [...readdirSync(new URL('server/routers/', root)).map((f) => `server/routers/${f}`), 'server/auth.ts'];
+    const silent: string[] = [];
+    for (const file of files) {
+      const src = read(file);
+      for (const m of src.matchAll(/catch\s*(\([^)]*\))?\s*\{([^{}]|\{[^{}]*\})*?res\.status\(500\)/g)) {
+        if (!/reportRouteError|logger\.|console\.(error|warn)/.test(m[0])) silent.push(`${file}: ${m[0].slice(0, 60)}`);
+      }
+    }
+    expect(silent).toEqual([]);
+  });
+
+  it('logs the failure with its path, and counts it', async () => {
+    vi.resetModules();
+    const { logger } = await import('../../server/utils/logger');
+    const spy = vi.spyOn(logger, 'error').mockImplementation(() => {});
+    const { reportRouteError, routeFailureCounts } = await import('../../server/utils/route-error');
+    reportRouteError({ method: 'POST', path: '/api/communities/3/proposals', user: { id: 5 } }, new Error('relation missing'));
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy.mock.calls[0][0]).toContain('POST /api/communities/3/proposals failed: relation missing');
+    expect(routeFailureCounts()).toEqual({ total: 1, unlinkable: 0 });
+    spy.mockRestore();
+  });
+
+  it('only counts a failure on an anonymous-voting path, and writes nothing', async () => {
+    vi.resetModules();
+    const { logger } = await import('../../server/utils/logger');
+    const spy = vi.spyOn(logger, 'error').mockImplementation(() => {});
+    const { reportRouteError, routeFailureCounts, isUnlinkablePath } = await import('../../server/utils/route-error');
+    reportRouteError({ method: 'POST', path: '/api/proposals/9/anonymous-vote' }, new Error('params: token=abc choice=yes'));
+    reportRouteError({ method: 'POST', path: '/api/proposals/9/blind-sign' }, new Error('x'));
+    expect(spy).not.toHaveBeenCalled();
+    expect(routeFailureCounts()).toEqual({ total: 2, unlinkable: 2 });
+    expect(isUnlinkablePath('/api/proposals/9/vote')).toBe(false);
+    expect(isUnlinkablePath('/api/surveys/4/respond')).toBe(true);
+    spy.mockRestore();
+  });
+
+  it('uses the same path list as request logging', () => {
+    expect(read('server/index.ts')).toMatch(/const isVoteEndpoint = isUnlinkablePath;/);
+  });
+});
+
+describe('shutdown', () => {
+  it('closes the server, then runs the registered stops in reverse order', async () => {
+    vi.resetModules();
+    const { lifecycle } = await import('../../server/utils/lifecycle');
+    const order: string[] = [];
+    const server = Object.assign(new EventEmitter(), {
+      close: (cb: () => void) => { order.push('server'); cb(); },
+      closeIdleConnections: () => {}, closeAllConnections: () => {},
+    });
+    lifecycle.onShutdown('first', () => { order.push('first'); });
+    lifecycle.onShutdown('failing', () => { throw new Error('boom'); });
+    lifecycle.onShutdown('last', async () => { order.push('last'); });
+    expect(lifecycle.shuttingDown).toBe(false);
+    await lifecycle.shutdown(server as any, 'test');
+    expect(order).toEqual(['server', 'last', 'first']);
+    expect(lifecycle.shuttingDown).toBe(true);
+    await lifecycle.shutdown(server as any, 'again');
+    expect(order).toHaveLength(3);
+  });
+
+  it('is wired for the job queue, the notification bridge and the database pool', () => {
+    const index = read('server/index.ts');
+    for (const name of ['job queue', 'notification bridge', 'database pool']) expect(index).toContain(`lifecycle.onShutdown('${name}'`);
+    expect(index).toMatch(/lifecycle\.install\(server\)/);
+  });
+});
+
+describe('health and readiness', () => {
+  const misc = read('server/routers/misc.ts');
+  it('do not hand error text to an anonymous caller', () => {
+    expect(misc).not.toMatch(/error: String\(error\)/);
+  });
+  it('answer 503 while stopping or when the database is incomplete', () => {
+    expect(misc).toMatch(/app\.get\("\/api\/ready"/);
+    expect(misc).toMatch(/reason: 'shutting_down'/);
+    expect(misc).toMatch(/reason: 'database_incomplete'/);
+  });
+});

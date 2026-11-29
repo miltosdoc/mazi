@@ -18,6 +18,7 @@ import {
   isVerified,
   treasurySummary,
 } from '../economy/redemption';
+import { reportRouteError } from '../utils/route-error';
 
 export function registerEconomyRoutes(app: Express): void {
   // The published participation → points schedule + economy phase. Public.
@@ -33,7 +34,8 @@ export function registerEconomyRoutes(app: Express): void {
         redemptionOpen: redemptionOpen(phase),
         schedule: publishedSchedule(),
       });
-    } catch {
+    } catch (error) {
+      reportRouteError(_req, error);
       res.status(500).json({ message: 'Failed to load economy schedule' });
     }
   });
@@ -42,7 +44,8 @@ export function registerEconomyRoutes(app: Express): void {
   app.get('/api/economy/treasury', async (_req, res) => {
     try {
       res.json(await treasurySummary());
-    } catch {
+    } catch (error) {
+      reportRouteError(_req, error);
       res.status(500).json({ message: 'Failed to load treasury' });
     }
   });
@@ -56,7 +59,8 @@ export function registerEconomyRoutes(app: Express): void {
         getEconomyPhase(),
       ]);
       res.json({ ...summary, verified, redemptionOpen: redemptionOpen(phase) });
-    } catch {
+    } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: 'Failed to load points' });
     }
   });
@@ -76,7 +80,8 @@ export function registerEconomyRoutes(app: Express): void {
   app.get('/api/me/redemptions', requireAuth, async (req: any, res) => {
     try {
       res.json(await listRedemptions(req.user.id));
-    } catch {
+    } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: 'Failed to load redemptions' });
     }
   });
@@ -85,7 +90,8 @@ export function registerEconomyRoutes(app: Express): void {
   app.get('/api/admin/redemptions', requireAdmin, async (_req, res) => {
     try {
       res.json(await listRedemptions());
-    } catch {
+    } catch (error) {
+      reportRouteError(_req, error);
       res.status(500).json({ message: 'Failed to load redemptions' });
     }
   });

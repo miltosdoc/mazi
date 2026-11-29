@@ -30,21 +30,20 @@ export const poolOptions = {
   idleTimeoutMillis: intEnv('DB_IDLE_TIMEOUT_MS', 30_000),
   connectionTimeoutMillis: intEnv('DB_CONNECT_TIMEOUT_MS', 10_000),
   statement_timeout: intEnv('DB_STATEMENT_TIMEOUT_MS', 30_000),
+  options: '-c TimeZone=UTC',
 };
 
 export const pool = new Pool({ connectionString: process.env.DATABASE_URL, ...poolOptions });
 // An idle client that errors (server restart, network drop) must not crash
 // the process: pg emits it on the pool, and an unhandled 'error' event throws.
 pool.on('error', (err) => console.error('[db] idle client error:', err.message));
-// Force every connection to UTC so `NOW()` writes UTC wallclock into our
-// `timestamp` (no-TZ) columns and the node-pg driver's symmetric "treat
-// bare wallclocks as UTC" read produces the correct Date. Without this,
-// the Postgres server's local timezone (Europe/Stockholm) was shifting
-// every stored createdAt forward by +2h, which made notifications render
-// as if they were 2 hours in the future on the client.
-pool.on('connect', (client) => {
-  client.query(`SET TIME ZONE 'UTC'`).catch(() => { /* noop */ });
-});
+// Every connection runs in UTC, so `NOW()` writes UTC wallclock into our
+// `timestamp` (no-TZ) columns and the driver's "treat bare wallclocks as UTC"
+// read produces the correct Date. Without it, a server in Europe/Stockholm
+// shifted every stored createdAt by two hours. It is a start-up option of the
+// connection (see poolOptions.options) rather than a query sent on connect:
+// that query raced the first real one on the same client, which node-postgres
+// warns about and will refuse in its next major version.
 export const db = drizzle(pool, { schema });
 
 // ─── Vote-path connection (B3: DB-grant enforcement) ────────────────────────
@@ -65,9 +64,6 @@ let configuredVoteDb: typeof db | null = null;
 if (process.env.VOTE_DATABASE_URL) {
   votePool = new Pool({ connectionString: process.env.VOTE_DATABASE_URL, ...poolOptions, max: intEnv('VOTE_DB_POOL_MAX', 5) });
   votePool.on('error', (err) => console.error('[db] idle vote client error:', err.message));
-  votePool.on('connect', (client) => {
-    client.query(`SET TIME ZONE 'UTC'`).catch(() => { /* noop */ });
-  });
   configuredVoteDb = drizzle(votePool, { schema });
 }
 

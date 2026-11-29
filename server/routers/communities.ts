@@ -48,6 +48,7 @@ import {
   isMemberListPublic,
   visibleCommunityIdSet,
 } from '../utils/community-visibility';
+import { reportRouteError } from '../utils/route-error';
 
 export function registerCommunitiesRoutes(app: Express): void {
   // Discord sign-in and each community's Discord channel (routers/discord.ts).
@@ -65,7 +66,8 @@ export function registerCommunitiesRoutes(app: Express): void {
         .returning({ pinnedAt: communityMembers.pinnedAt });
       if (!row) return res.status(404).json({ message: 'You are not a member of this community' });
       res.json({ pinnedAt: row.pinnedAt });
-    } catch {
+    } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: 'Failed to pin community' });
     }
   });
@@ -231,6 +233,7 @@ export function registerCommunitiesRoutes(app: Express): void {
 
       res.json(enriched);
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to fetch communities" });
     }
   });
@@ -256,6 +259,7 @@ export function registerCommunitiesRoutes(app: Express): void {
       if (!community) return res.status(404).json({ message: "Community not found" });
       res.json(community);
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to fetch community" });
     }
   });
@@ -287,6 +291,7 @@ export function registerCommunitiesRoutes(app: Express): void {
         contentHidden: !canViewContent,
       });
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to fetch community summary" });
     }
   });
@@ -336,6 +341,7 @@ export function registerCommunitiesRoutes(app: Express): void {
       const community = await communityRepo.updateCommunity(communityId, communitySettings);
       res.json(community);
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to update community" });
     }
   });
@@ -349,6 +355,7 @@ export function registerCommunitiesRoutes(app: Express): void {
       const rows = await communityRepo.listAllSettingTallies(communityId, userId);
       res.json(rows);
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to load setting votes" });
     }
   });
@@ -377,6 +384,7 @@ export function registerCommunitiesRoutes(app: Express): void {
       const tally = await communityRepo.tallySettingVotes(communityId, settingKey);
       res.json({ yourVote: canonical, currentValue: winner, tally });
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to cast setting vote" });
     }
   });
@@ -395,6 +403,7 @@ export function registerCommunitiesRoutes(app: Express): void {
       const tally = await communityRepo.tallySettingVotes(communityId, settingKey);
       res.json({ yourVote: null, currentValue: winner, tally });
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to clear setting vote" });
     }
   });
@@ -431,6 +440,7 @@ export function registerCommunitiesRoutes(app: Express): void {
       }
       res.json({ membersHidden: false, memberCount: rows.length, members: rows });
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to fetch members" });
     }
   });
@@ -470,6 +480,7 @@ export function registerCommunitiesRoutes(app: Express): void {
       const member = await communityRepo.addCommunityMember(communityId, userId);
       res.status(201).json(member);
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to join community" });
     }
   });
@@ -493,6 +504,7 @@ export function registerCommunitiesRoutes(app: Express): void {
 
       res.json(requests.map(r => ({ ...r, user: userById.get(r.userId) ?? null })));
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to fetch join requests" });
     }
   });
@@ -535,6 +547,7 @@ export function registerCommunitiesRoutes(app: Express): void {
       }
       res.json(decided);
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to update join request" });
     }
   });
@@ -648,6 +661,7 @@ export function registerCommunitiesRoutes(app: Express): void {
 
       res.status(201).json(invite);
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to create invitation" });
     }
   });
@@ -678,6 +692,7 @@ export function registerCommunitiesRoutes(app: Express): void {
         invitedUser: i.invitedUserId != null ? (userById.get(i.invitedUserId) ?? null) : null,
       })));
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to fetch invitations" });
     }
   });
@@ -697,6 +712,7 @@ export function registerCommunitiesRoutes(app: Express): void {
       if (!revoked) return res.status(404).json({ message: "Pending invitation not found" });
       res.json(revoked);
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to revoke invitation" });
     }
   });
@@ -711,6 +727,7 @@ export function registerCommunitiesRoutes(app: Express): void {
       const invite = await communityRepo.getPendingInviteForUser(communityId, req.user.id);
       res.json(invite ? { token: invite.token, role: invite.role, message: invite.message, expiresAt: invite.expiresAt } : null);
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to fetch invitation" });
     }
   });
@@ -744,6 +761,7 @@ export function registerCommunitiesRoutes(app: Express): void {
         alreadyMember: req.user != null && await communityRepo.isCommunityMember(community.id, req.user.id),
       });
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to fetch invitation" });
     }
   });
@@ -782,6 +800,7 @@ export function registerCommunitiesRoutes(app: Express): void {
 
       res.status(201).json({ communityId: invite.communityId, role: invite.role });
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to accept invitation" });
     }
   });
@@ -799,6 +818,7 @@ export function registerCommunitiesRoutes(app: Express): void {
       await communityRepo.removeCommunityMember(communityId, userId);
       res.json({ success: true });
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to leave community" });
     }
   });
@@ -832,6 +852,7 @@ export function registerCommunitiesRoutes(app: Express): void {
       const updated = await communityRepo.updateMemberRole(communityId, targetUserId, role);
       res.json(updated);
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to update member role" });
     }
   });
@@ -1041,6 +1062,7 @@ export function registerCommunitiesRoutes(app: Express): void {
         },
       });
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to merge communities" });
     }
   });
@@ -1050,6 +1072,7 @@ export function registerCommunitiesRoutes(app: Express): void {
       const merged = await communityRepo.getMergedCommunities(communityId);
       res.json(merged);
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to fetch merged communities" });
     }
   });
@@ -1096,6 +1119,7 @@ export function registerCommunitiesRoutes(app: Express): void {
         redirectUrl: `/sortition/${result.bodyId}/ceremony`,
       });
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to create sortition body" });
     }
   });
@@ -1118,6 +1142,7 @@ export function registerCommunitiesRoutes(app: Express): void {
       const result = await previewSortition(communityId, panelSize, storage, mode);
       res.json(result);
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to preview sortition" });
     }
   });
@@ -1147,6 +1172,7 @@ export function registerCommunitiesRoutes(app: Express): void {
       );
       res.json(enriched);
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to list sortition bodies" });
     }
   });
@@ -1172,6 +1198,7 @@ export function registerCommunitiesRoutes(app: Express): void {
         grade: getDemocracyGrade(result.score),
       });
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to calculate self-governance score" });
     }
   });

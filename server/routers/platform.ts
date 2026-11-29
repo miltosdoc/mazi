@@ -8,6 +8,7 @@ import type { Express, Request, Response } from 'express';
 import { platformRepo } from '../storage';
 import { isWritablePlatformSettingKey } from '@shared/platform-setting-keys';
 import { requireAuth, requireAdmin } from '../auth';
+import { reportRouteError } from '../utils/route-error';
 
 export function registerPlatformRoutes(app: Express): void {
   // Get platform settings
@@ -16,6 +17,7 @@ export function registerPlatformRoutes(app: Express): void {
       const settings = await platformRepo.getPlatformSettings();
       res.json(settings);
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to get platform settings" });
     }
   });
@@ -46,6 +48,7 @@ export function registerPlatformRoutes(app: Express): void {
       const setting = await platformRepo.updatePlatformSetting(key, String(value), userId);
       res.json(setting);
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to update platform setting" });
     }
   };

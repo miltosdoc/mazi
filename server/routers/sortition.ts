@@ -19,6 +19,7 @@ import {
   proposals,
   castProposalVoteSchema,
 } from '@shared/schema';
+import { reportRouteError } from '../utils/route-error';
 
 export function registerSortitionRoutes(app: Express): void {
   app.get("/api/sortition/my-bodies", requireAuth, async (req: any, res) => {
@@ -77,6 +78,7 @@ export function registerSortitionRoutes(app: Express): void {
       );
       res.json(enriched);
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to list sortition bodies" });
     }
   });
@@ -123,6 +125,7 @@ export function registerSortitionRoutes(app: Express): void {
           enrichedMembers.find(m => m.userId === req.user.id)?.assignmentId ?? null,
       });
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to fetch ceremony view" });
     }
   });
@@ -150,6 +153,7 @@ export function registerSortitionRoutes(app: Express): void {
         memberCount: enrichedMembers.length,
       });
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to get sortition body" });
     }
   });
@@ -180,6 +184,7 @@ export function registerSortitionRoutes(app: Express): void {
       const completed = await sortitionRepo.completeSortitionBody(bodyId);
       res.json(completed);
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to complete sortition body" });
     }
   });
@@ -231,6 +236,7 @@ export function registerSortitionRoutes(app: Express): void {
         isYours: sortMember.userId === req.user.id,
       });
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to fetch assignment" });
     }
   });
@@ -268,6 +274,7 @@ export function registerSortitionRoutes(app: Express): void {
       });
       res.json({ success: true, member: updated });
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to submit score" });
     }
   });
@@ -287,6 +294,7 @@ export function registerSortitionRoutes(app: Express): void {
       const result = await synthesizeSortitionScores(bodyId, storage);
       res.json(result);
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to synthesize scores" });
     }
   });

@@ -24,6 +24,7 @@ import { isContentPublic } from '../utils/community-visibility';
 import {
   DiscordError, connect, disconnect, getConnection, normalizeWebhookUrl, sendTestMessage, setAllowPrivate,
 } from '../utils/discord';
+import { reportRouteError } from '../utils/route-error';
 
 const DISCORD_API = 'https://discord.com/api';
 const STATE_TTL_MS = 10 * 60_000;
@@ -213,7 +214,8 @@ export function registerDiscordRoutes(app: Express): void {
         lastError: conn?.lastError ?? null,
         connectedAt: conn?.createdAt ?? null,
       });
-    } catch {
+    } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: 'Failed to load Discord settings' });
     }
   });
@@ -241,6 +243,7 @@ export function registerDiscordRoutes(app: Express): void {
       const testError = await sendTestMessage(communityId);
       res.json({ success: true, webhookName: info.name, testError });
     } catch (error) {
+      reportRouteError(req, error);
       if (error instanceof DiscordError) return res.status(400).json({ message: error.message });
       res.status(500).json({ message: 'Failed to connect Discord' });
     }
@@ -255,7 +258,8 @@ export function registerDiscordRoutes(app: Express): void {
       const error = await sendTestMessage(communityId);
       if (error) return res.status(502).json({ message: error });
       res.json({ success: true });
-    } catch {
+    } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: 'Failed to send test message' });
     }
   });
@@ -268,7 +272,8 @@ export function registerDiscordRoutes(app: Express): void {
       if (!allowed) return res.status(403).json({ message: 'Not authorized' });
       await disconnect(communityId);
       res.json({ success: true });
-    } catch {
+    } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: 'Failed to disconnect Discord' });
     }
   });

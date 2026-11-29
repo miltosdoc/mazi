@@ -18,6 +18,7 @@ import {
   saveFinalText,
 } from '../utils/amendment-processor';
 import { withAuthorLabels } from '../utils/author-labels';
+import { reportRouteError } from '../utils/route-error';
 
 /** True if `userId` belongs to a sortition body assigned to `proposalId`. */
 async function isSortitionMember(proposalId: number, userId: number): Promise<boolean> {
@@ -71,6 +72,7 @@ export function registerAmendmentsRoutes(app: Express): void {
       });
       res.json(await withAuthorLabels(enriched));
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to fetch amendments" });
     }
   });
@@ -184,6 +186,7 @@ export function registerAmendmentsRoutes(app: Express): void {
           : null,
       });
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to create amendment" });
     }
   });
@@ -215,6 +218,7 @@ export function registerAmendmentsRoutes(app: Express): void {
       void enqueueJob({ type: 'refresh_final_text', data: { proposalId: amendment.proposalId } }).catch(() => {});
       res.json({ success: true, decision });
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to review amendment" });
     }
   });
@@ -240,6 +244,7 @@ export function registerAmendmentsRoutes(app: Express): void {
       void enqueueJob({ type: 'refresh_final_text', data: { proposalId: amendment.proposalId } }).catch(() => {});
       res.json({ success: true });
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to cast vote" });
     }
   };
@@ -280,6 +285,7 @@ export function registerAmendmentsRoutes(app: Express): void {
       }
       res.json(grouped);
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to fetch amendment comments" });
     }
   });
@@ -348,6 +354,7 @@ export function registerAmendmentsRoutes(app: Express): void {
       );
       res.json({ proposalId, groups });
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to detect duplicate amendments" });
     }
   });
@@ -360,6 +367,7 @@ export function registerAmendmentsRoutes(app: Express): void {
       const signals = await calculateCommunitySignals(proposalId, proposal.communityId);
       res.json(signals);
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to fetch signals" });
     }
   });
@@ -374,6 +382,7 @@ export function registerAmendmentsRoutes(app: Express): void {
       const input = await buildSortitionInput(proposalId, proposal.communityId);
       res.json(input);
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to fetch sortition input" });
     }
   });
@@ -407,6 +416,7 @@ export function registerAmendmentsRoutes(app: Express): void {
       });
       res.status(201).json(amendment);
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to submit sortition revision" });
     }
   });
@@ -438,6 +448,7 @@ export function registerAmendmentsRoutes(app: Express): void {
           })),
       );
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to fetch sortition revisions" });
     }
   });
@@ -463,6 +474,7 @@ export function registerAmendmentsRoutes(app: Express): void {
       await saveFinalText(proposalId, finalText);
       res.json({ success: true });
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to save final text" });
     }
   });

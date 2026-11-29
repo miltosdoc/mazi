@@ -8,6 +8,8 @@ import { registerRoutes } from "./routes";
 import { serveStatic, log } from "./static";
 import { validateRuntimeConfig } from "./config";
 import { startJobQueue } from "./utils/job-handlers";
+import { isUnlinkablePath } from './utils/route-error';
+import { lifecycle } from './utils/lifecycle';
 
 validateRuntimeConfig();
 initSentry();
@@ -66,27 +68,8 @@ app.use(csrfMiddleware);
 // creates a timing correlation vector between authenticated token issuance
 // and unauthenticated vote casting, defeating blind-signature unlinkability.
 // See docs/compliance/AUDIT_IDENTITY_VOTE_ANONYMITY.md §G7
-const VOTE_ENDPOINTS = new Set([
-  "/blind-sign",
-  "/anonymous-vote",
-  "/verify-receipt",
-  "/blind-key",
-  // Anonymous panel paths — same unlinkability rationale (the enrollment
-  // token and panel-token-authenticated requests must not be timestamped
-  // next to authenticated /panel/enroll/sign calls in the same log).
-  "/panel/register",
-  "/panel/me",
-  "/panel/profile",
-  "/instrument",
-  "/respond",
-]);
-
-function isVoteEndpoint(path: string): boolean {
-  for (const suffix of VOTE_ENDPOINTS) {
-    if (path.endsWith(suffix)) return true;
-  }
-  return false;
-}
+// The list lives in utils/route-error.ts, which applies the same rule to errors.
+const isVoteEndpoint = isUnlinkablePath;
 
 app.use((req, res, next) => {
   const start = Date.now();
@@ -112,10 +95,10 @@ app.use((req, res, next) => {
     const { pool } = await import('./db');
     const pg = (await import('pg')).default;
     const { notificationBus, NOTIFY_CHANNEL } = await import('./utils/notification-bus');
-    notificationBus.bridge(
+    lifecycle.onShutdown('notification bridge', notificationBus.bridge(
       (payload) => pool.query('SELECT pg_notify($1, $2)', [NOTIFY_CHANNEL, payload]),
       () => new pg.Client({ connectionString: process.env.DATABASE_URL }),
-    );
+    ));
   }
 
   const server = await registerRoutes(app);
@@ -158,6 +141,13 @@ app.get('/health', (_req, res) => {
   // The literal NODE_ENV check lets esbuild (--define) eliminate the
   // dynamic import in the production bundle — vite is a devDependency
   // and must never be required at runtime in production.
+  // An unknown /api path is a 404 in JSON. Without this it fell through to
+  // the client's catch-all and answered 200 with the HTML of the app, which a
+  // caller then failed to parse.
+  app.use('/api', (_req: Request, res: Response) => {
+    res.status(404).json({ message: 'Not found' });
+  });
+
   if (process.env.NODE_ENV === "development") {
     const { setupVite } = await import("./vite");
     await setupVite(app, server);
@@ -172,6 +162,17 @@ app.get('/health', (_req, res) => {
     logger.info(`Server started on port ${port}`, { port, env: process.env.NODE_ENV });
     
     // Start background job queue worker
-    startJobQueue();
+    lifecycle.onShutdown('job queue', startJobQueue());
   });
+
+  // Stop cleanly when the platform asks (a deploy, a scale-down, Ctrl-C):
+  // stop taking requests, let the ones in flight finish, stop the timers,
+  // then close the database connections. /api/ready answers 503 from the
+  // first moment, so a load balancer stops sending traffic here.
+  lifecycle.onShutdown('database pool', async () => {
+    const { pool, votePoolConn } = await import('./db');
+    if (votePoolConn !== pool) await votePoolConn.end().catch(() => {});
+    await pool.end().catch(() => {});
+  });
+  lifecycle.install(server);
 })();

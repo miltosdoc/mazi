@@ -51,6 +51,7 @@ import { safeDecodeHeader } from '../utils/media-rules';
 import { isLlmConfigured } from '../utils/llm-client';
 import type { VoterView } from '../voting';
 import { createServer, type Server } from 'http';
+import { reportRouteError } from '../utils/route-error';
 
 const greekNumber = (n: number) => n.toLocaleString('el-GR');
 
@@ -191,6 +192,7 @@ export function registerProposalsRoutes(app: Express): void {
       const visible = await visibleCommunityIdSet(all.map((p) => p.communityId), req.user?.id);
       res.json(await withAuthorHandles(all.filter((p) => visible.has(p.communityId)).filter(visibleTo(req.user?.id))));
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to fetch proposals" });
     }
   });
@@ -207,6 +209,7 @@ export function registerProposalsRoutes(app: Express): void {
       });
       res.json(await withAuthorHandles(proposals.filter(visibleTo(req.user?.id))));
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to fetch proposals" });
     }
   });
@@ -431,6 +434,7 @@ export function registerProposalsRoutes(app: Express): void {
       const [withHandle] = await withAuthorHandles([proposal as any]);
       res.json(withHandle);
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to fetch proposal" });
     }
   });
@@ -471,6 +475,7 @@ export function registerProposalsRoutes(app: Express): void {
       const updated = await proposalRepo.updateProposal(proposalId, updates);
       res.json(updated);
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to update proposal" });
     }
   });
@@ -680,6 +685,7 @@ export function registerProposalsRoutes(app: Express): void {
         },
       });
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to submit proposal" });
     }
   });
@@ -778,6 +784,7 @@ export function registerProposalsRoutes(app: Express): void {
         authorRefineInstruction: (proposal as any).authorRefineInstruction ?? null,
       });
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to load final review" });
     }
   });
@@ -793,6 +800,7 @@ export function registerProposalsRoutes(app: Express): void {
       const support = await proposalRepo.getProposalSupport(proposalId);
       res.status(201).json(support);
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to create support" });
     }
   });
@@ -802,6 +810,7 @@ export function registerProposalsRoutes(app: Express): void {
       const support = await proposalRepo.getProposalSupport(parseInt(req.params.id), userId);
       res.json(support);
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to fetch support" });
     }
   });
@@ -863,6 +872,7 @@ export function registerProposalsRoutes(app: Express): void {
       });
       res.status(201).json(receipt);
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to cast vote" });
     }
   });
@@ -893,6 +903,7 @@ export function registerProposalsRoutes(app: Express): void {
       const pub = await ensureKey(proposalId);
       res.json(pub);
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to fetch blind key" });
     }
   });
@@ -962,6 +973,7 @@ export function registerProposalsRoutes(app: Express): void {
       }
       res.json({ signature, publicKey: pub });
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to issue blind signature" });
     }
   });
@@ -1046,6 +1058,7 @@ export function registerProposalsRoutes(app: Express): void {
         throw err;
       }
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to cast anonymous vote" });
     }
   });
@@ -1074,6 +1087,7 @@ export function registerProposalsRoutes(app: Express): void {
         .limit(1);
       res.json(row ? { found: true, castAt: row.castAt } : { found: false });
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to check inclusion" });
     }
   });
@@ -1098,6 +1112,7 @@ export function registerProposalsRoutes(app: Express): void {
       // learn the vote. Inclusion only, same as /receipt-inclusion.
       res.json({ found: true, castAt: row.castAt, rowHash: row.rowHash });
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to verify receipt" });
     }
   });
@@ -1115,6 +1130,7 @@ export function registerProposalsRoutes(app: Express): void {
       const proof = await getVotingBackend().getProof({ proposalId });
       res.json(proof);
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to fetch election proof" });
     }
   });
@@ -1157,6 +1173,7 @@ export function registerProposalsRoutes(app: Express): void {
         })),
       });
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to fetch anchors" });
     }
   });
@@ -1174,6 +1191,7 @@ export function registerProposalsRoutes(app: Express): void {
       const result = await getVotingBackend().verify({ proposalId });
       res.json(result);
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to verify election" });
     }
   });
@@ -1195,6 +1213,7 @@ export function registerProposalsRoutes(app: Express): void {
       });
       res.json(await computeVoteResults(proposal, view));
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to fetch vote results" });
     }
   });
@@ -1246,6 +1265,7 @@ export function registerProposalsRoutes(app: Express): void {
         .catch(() => {});
       res.json({ proposal: updated, results });
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to finalize proposal" });
     }
   });
@@ -1337,6 +1357,7 @@ export function registerProposalsRoutes(app: Express): void {
       await triggerSideEffects(proposal.status, newState, updated);
       res.json(updated);
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to transition proposal" });
     }
   });
@@ -1370,6 +1391,7 @@ export function registerProposalsRoutes(app: Express): void {
         : null;
       res.json({ summary, userMemberId, userAttendance, responseDeadline });
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to get attendance" });
     }
   });
@@ -1436,6 +1458,7 @@ export function registerProposalsRoutes(app: Express): void {
         }
       res.json({ attendance, summary });
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to update attendance" });
     }
   });
@@ -1494,6 +1517,7 @@ export function registerProposalsRoutes(app: Express): void {
         baseline: proposal.finalText ?? proposal.solution,
       });
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to fetch sortition body" });
     }
   });
@@ -1510,6 +1534,7 @@ export function registerProposalsRoutes(app: Express): void {
       const result = await aiMergeAmendments(proposalId);
       res.json(result);
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to compute merge preview" });
     }
   });
@@ -1537,6 +1562,7 @@ export function registerProposalsRoutes(app: Express): void {
       const result = await saveAiMergedFinalText(proposalId);
       res.json(result);
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to save merge" });
     }
   });
@@ -1676,6 +1702,7 @@ export function registerProposalsRoutes(app: Express): void {
         },
       });
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to re-validate proposal" });
     }
   });

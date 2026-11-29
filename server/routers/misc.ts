@@ -12,6 +12,7 @@ import { requireAuth, requireAdmin } from '../auth';
 import { db } from '../db';
 import { eq } from 'drizzle-orm';
 import { surveyPolls, communities } from '@shared/schema';
+import { reportRouteError } from '../utils/route-error';
 
 const SOCIAL_BOT_RE = /facebookexternalhit|twitterbot|linkedinbot|whatsapp|telegrambot|skypeuripreview|slackbot|discordbot|viber|pinterest|redditbot|mastodon/i;
 
@@ -226,6 +227,7 @@ export function registerMiscRoutes(app: Express): void {
       res.setHeader('Content-Disposition', 'inline; filename="poll-preview.png"');
       res.send(pngBuffer);
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).send("Error generating image");
     }
   });
@@ -325,7 +327,8 @@ export function registerMiscRoutes(app: Express): void {
       }, null, 2));
 
       res.status(201).json({ ok: true });
-    } catch {
+    } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Το μήνυμα δεν στάλθηκε. Δοκιμάστε ξανά." });
     }
   });
@@ -366,25 +369,39 @@ export function registerMiscRoutes(app: Express): void {
 
       res.status(201).json({ ok: true });
     } catch (err) {
+      reportRouteError(req, err);
       res.status(500).json({ message: "Failed to store feedback" });
     }
   });
 
-  app.get("/api/health", async (req, res) => {
+  // Liveness: the process is up and can reach the database. Says nothing
+  // more than that to an anonymous caller.
+  app.get("/api/health", async (_req, res) => {
     try {
       const { db } = await import('../db');
       await db.execute('SELECT 1');
-      res.json({
-        status: 'healthy',
-        timestamp: new Date().toISOString(),
-        database: 'connected',
-        version: '0.1.0'
-      });
+      res.json({ status: 'healthy', timestamp: new Date().toISOString(), database: 'connected' });
     } catch (error) {
-      res.status(500).json({
-        status: 'unhealthy',
-        error: String(error)
-      });
+      reportRouteError(_req, error);
+      res.status(503).json({ status: 'unhealthy', database: 'unreachable' });
+    }
+  });
+
+  // Readiness: should a load balancer send requests here? No while the
+  // process is stopping, the database is unreachable, or the database lacks
+  // a rule the application relies on.
+  app.get("/api/ready", async (_req, res) => {
+    const { lifecycle } = await import('../utils/lifecycle');
+    const { routeFailureCounts } = await import('../utils/route-error');
+    if (lifecycle.shuttingDown) return res.status(503).json({ ready: false, reason: 'shutting_down' });
+    try {
+      const { missingDatabaseRules } = await import('../utils/database-guard');
+      const missing = await missingDatabaseRules();
+      if (missing.length > 0) return res.status(503).json({ ready: false, reason: 'database_incomplete' });
+      res.json({ ready: true, failuresSinceStart: routeFailureCounts() });
+    } catch (error) {
+      reportRouteError(_req, error);
+      res.status(503).json({ ready: false, reason: 'database_unreachable' });
     }
   });
   // ── Feedback triage report (admins only) ───────────────────────────────

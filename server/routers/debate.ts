@@ -13,6 +13,7 @@ import { db } from '../db';
 import { debateArguments, debateThreads } from '@shared/schema';
 import { eq } from 'drizzle-orm';
 import { withAuthorLabelsDeep } from '../utils/author-labels';
+import { reportRouteError } from '../utils/route-error';
 
 /**
  * Voting on debate content is participation, same as writing it: it
@@ -55,6 +56,7 @@ export function registerDebateRoutes(app: Express): void {
       const arguments_ = await debateRepo.getDebateArguments(parseInt(req.params.id));
       res.json(arguments_);
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to fetch arguments" });
     }
   });
@@ -77,6 +79,7 @@ export function registerDebateRoutes(app: Express): void {
       });
       res.status(201).json(argument);
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to create argument" });
     }
   });
@@ -90,6 +93,7 @@ export function registerDebateRoutes(app: Express): void {
       const argument = await debateRepo.supportDebateArgument(argumentId, req.user.id);
       res.json(argument);
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to support argument" });
     }
   });
@@ -103,6 +107,7 @@ export function registerDebateRoutes(app: Express): void {
       const argument = await debateRepo.opposeDebateArgument(argumentId, req.user.id);
       res.json(argument);
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to oppose argument" });
     }
   });
@@ -116,6 +121,7 @@ export function registerDebateRoutes(app: Express): void {
       const threads = await debateService.getThreads(proposalId);
       res.json(await withAuthorLabelsDeep(threads as any));
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to fetch debate threads" });
     }
   });
@@ -128,6 +134,7 @@ export function registerDebateRoutes(app: Express): void {
       const stats = await debateService.getThreadStats(proposalId);
       res.json(stats);
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to fetch debate stats" });
     }
   });
@@ -150,6 +157,7 @@ export function registerDebateRoutes(app: Express): void {
         : await debateService.createThread(proposalId, req.user.id, content);
       res.status(201).json(thread);
     } catch (error) {
+      reportRouteError(req, error);
       if (error instanceof debateService.DebateError) {
         const status = error.code === 'not_found' ? 404 : error.code === 'closed' ? 409 : 400;
         return res.status(status).json({ message: error.message });
@@ -171,6 +179,7 @@ export function registerDebateRoutes(app: Express): void {
       const updated = await debateService.voteThread(threadId, req.user.id, direction);
       res.json(updated);
     } catch (error) {
+      reportRouteError(req, error);
       if (error instanceof debateService.DebateError) {
         const status = error.code === 'not_found' ? 404 : error.code === 'closed' ? 409 : 400;
         return res.status(status).json({ message: error.message });

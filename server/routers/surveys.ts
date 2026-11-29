@@ -40,6 +40,7 @@ import { materializeModuleItems } from '../utils/survey-module';
 import { buildInstrument, submitResponse, completionStats, loadPoll } from '../utils/survey-engine';
 import { computeAndStoreResults, buildMethodology, computeResults } from '../utils/survey-results';
 import { awardPoints } from '../economy/points';
+import { reportRouteError } from '../utils/route-error';
 
 /** Host items start at this position; module items occupy 0..k-1 in front. */
 const HOST_POSITION_BASE = 100;
@@ -70,6 +71,7 @@ export function registerSurveysRoutes(app: Express): void {
         consentText: POLLING_CONSENT_TEXT,
       });
     } catch (err: any) {
+      reportRouteError(req, err);
       res.status(500).json({ message: err?.message ?? 'Enrollment key unavailable' });
     }
   });
@@ -110,6 +112,7 @@ export function registerSurveysRoutes(app: Express): void {
         sourceChannel: 'organic',
       });
     } catch (err: any) {
+      reportRouteError(req, err);
       res.status(500).json({ message: err?.message ?? 'Enrollment signing failed' });
     }
   });
@@ -163,6 +166,7 @@ export function registerSurveysRoutes(app: Express): void {
     try {
       compiled = await compileSurvey(intent);
     } catch (err) {
+      reportRouteError(req, err);
       if (err instanceof CompilerRefusedError) {
         // Keep an audit row for refused push-poll attempts.
         await db.insert(surveyPolls).values({

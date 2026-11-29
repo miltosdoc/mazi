@@ -27,6 +27,7 @@ import {
   categoryDefault,
   type EmailCategoryKey,
 } from '@shared/email-categories';
+import { reportRouteError } from '../utils/route-error';
 
 const updateSchema = z.object({
   masterEnabled: z.boolean().optional(),
@@ -62,6 +63,7 @@ export function registerEmailPrefsRoutes(app: Express): void {
         })),
       });
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: 'Δεν ήταν δυνατή η ανάκτηση των ρυθμίσεων ειδοποιήσεων' });
     }
   });
@@ -85,6 +87,7 @@ export function registerEmailPrefsRoutes(app: Express): void {
         })),
       });
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: 'Δεν ήταν δυνατή η αποθήκευση των ρυθμίσεων' });
     }
   });
@@ -121,6 +124,7 @@ export function registerEmailPrefsRoutes(app: Express): void {
       await unsubscribeAllByToken(token);
       res.json({ ok: true });
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ ok: false, message: 'Η ενέργεια απέτυχε. Δοκιμάστε ξανά.' });
     }
   });

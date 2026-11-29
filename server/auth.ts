@@ -59,6 +59,7 @@ import {
   hashVerificationToken,
   isVerificationTokenLive,
 } from "./utils/email-verification";
+import { reportRouteError } from './utils/route-error';
 
 // Extend session interface to include returnTo property
 declare module "express-session" {
@@ -713,7 +714,8 @@ export function setupAuth(app: Express) {
       });
 
       res.json({ ok: true });
-    } catch {
+    } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ ok: false });
     }
   });
@@ -740,7 +742,8 @@ export function setupAuth(app: Express) {
       // Same answer whether a link went out or the address was already
       // confirmed — neither is an error the member needs to act on.
       res.json({ ok: true });
-    } catch {
+    } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Δεν στάλθηκε ο σύνδεσμος. Δοκιμάστε ξανά." });
     }
   });
@@ -758,7 +761,8 @@ export function setupAuth(app: Express) {
     try {
       await db.update(users).set({ locale }).where(eq(users.id, req.user.id));
       res.json({ ok: true, locale });
-    } catch {
+    } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Η γλώσσα δεν αποθηκεύτηκε" });
     }
   });
@@ -776,7 +780,8 @@ export function setupAuth(app: Express) {
     try {
       await db.update(users).set({ theme }).where(eq(users.id, req.user.id));
       res.json({ ok: true, theme });
-    } catch {
+    } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Το θέμα δεν αποθηκεύτηκε" });
     }
   });
@@ -796,7 +801,8 @@ export function setupAuth(app: Express) {
     try {
       await db.update(users).set({ name }).where(eq(users.id, req.user.id));
       res.json({ ok: true, name });
-    } catch {
+    } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Το όνομα δεν αποθηκεύτηκε" });
     }
   });
@@ -859,7 +865,8 @@ export function setupAuth(app: Express) {
         .set({ username, usernameChangedAt: new Date() })
         .where(eq(users.id, req.user.id));
       res.json({ ok: true, username });
-    } catch {
+    } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Το όνομα χρήστη δεν αποθηκεύτηκε" });
     }
   });
@@ -927,6 +934,7 @@ export function setupAuth(app: Express) {
         username: target.username,
       });
     } catch (error: any) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Δεν δημιουργήθηκε σύνδεσμος επαναφοράς" });
     }
   });
@@ -1119,6 +1127,7 @@ export function setupAuth(app: Express) {
       // an inbox they may not own must still prove they can sign in.
       res.json({ ok: true });
     } catch (error: any) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Η επαναφορά απέτυχε. Δοκιμάστε ξανά." });
     }
   });
@@ -1221,6 +1230,7 @@ export function setupAuth(app: Express) {
         });
       }
     } catch (error) {
+      reportRouteError(req, error);
       res.status(500).json({
         success: false,
         message: "Σφάλμα κατά τη διαγραφή του λογαριασμού"

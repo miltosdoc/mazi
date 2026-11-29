@@ -8,6 +8,7 @@ import type { Express, Request, Response } from 'express';
 import multer from 'multer';
 import { userRepo } from '../storage';
 import { requireAdmin } from '../auth';
+import { reportRouteError } from '../utils/route-error';
 
 export function registerAdminRoutes(app: Express): void {
   app.get("/api/admin/accounts", requireAdmin, async (req, res) => {
@@ -20,6 +21,7 @@ export function registerAdminRoutes(app: Express): void {
       const users = await userRepo.getAllUsersWithAccountInfo(filters);
       res.json(users);
     } catch (error: any) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Σφάλμα κατά την ανάκτηση των λογαριασμών χρηστών" });
     }
   });
@@ -32,6 +34,7 @@ export function registerAdminRoutes(app: Express): void {
       const activity = await userRepo.getUserAccountActivity(userId);
       res.json(activity);
     } catch (error: any) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Σφάλμα κατά την ανάκτηση του ιστορικού δραστηριότητας" });
     }
   });
@@ -48,6 +51,7 @@ export function registerAdminRoutes(app: Express): void {
         user: updatedUser
       });
     } catch (error: any) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Σφάλμα κατά τον αποκλεισμό του λογαριασμού χρήστη" });
     }
   });
@@ -64,6 +68,7 @@ export function registerAdminRoutes(app: Express): void {
         user: updatedUser
       });
     } catch (error: any) {
+      reportRouteError(req, error);
       res.status(500).json({ message: "Σφάλμα κατά την έγκριση του λογαριασμού χρήστη" });
     }
   });

@@ -90,6 +90,18 @@ app is in use). Keep `DB_POOL_MAX` × instances below PostgreSQL's
 | `DB_CONNECT_TIMEOUT_MS` | 10000 | A request fails if no connection is free within this |
 | `DB_STATEMENT_TIMEOUT_MS` | 30000 | PostgreSQL cancels a statement that runs longer |
 | `DB_IDLE_TIMEOUT_MS` | 30000 | An idle connection is closed after this |
+| `SHUTDOWN_GRACE_MS` | 15000 | On SIGTERM, how long requests in flight get to finish |
+
+Connections ask for UTC and the statement timeout as start-up parameters. A
+pooler in front of PostgreSQL has to pass them through (for PgBouncer:
+`ignore_startup_parameters = options`, and set the time zone and timeout on
+the database role instead).
+
+### Health checks
+- `GET /api/health` — the process is up and reaches the database (liveness).
+- `GET /api/ready` — send traffic here: 503 while the process is stopping,
+  the database is unreachable, or the database was not built from the
+  migrations. It also reports how many requests have failed since start.
 
 > **Retired:** the former Python `economy-service` is gone. Participation Points
 > are now implemented natively in the Node app (`server/economy/`) — there is

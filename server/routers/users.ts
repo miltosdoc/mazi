@@ -17,6 +17,7 @@ import {
 } from '../../shared/consent';
 import { consentTextHash } from '../utils/consent-hash';
 import { logAdminAction } from '../utils/admin-audit';
+import { reportRouteError } from '../utils/route-error';
 
 // Abuse defense on GDPR rights endpoints. Tight ceiling for the
 // state-changing ones (consent accept/withdraw, erasure-request) and a
@@ -184,6 +185,7 @@ export function registerUsersRoutes(app: Express): void {
       });
       res.json(result);
     } catch (err: any) {
+      reportRouteError(req, err);
       const msg = err?.message || 'Failed to process erasure request';
       if (/not found/i.test(msg)) return res.status(404).json({ message: msg });
       if (/already processed/i.test(msg)) return res.status(409).json({ message: msg });
