@@ -8,7 +8,6 @@
  */
 export * from "./db/common";
 export * from "./db/users";
-export * from "./db/legacy-polls";
 export * from "./db/communities";
 export * from "./db/proposals";
 export * from "./db/amendments";

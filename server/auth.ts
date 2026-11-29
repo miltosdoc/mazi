@@ -1133,13 +1133,7 @@ export function setupAuth(app: Express) {
 
     try {
       const userId = req.user.id;
-      const { deletePolls } = req.query;
-
-      // Convert query param to boolean
-      const shouldDeletePolls = deletePolls === 'true';
-
-      // Delete the user and handle their polls according to preference
-      const success = await userRepo.deleteUser(userId, shouldDeletePolls);
+      const success = await userRepo.deleteUser(userId);
 
       if (success) {
         // Log the user out after successful deletion
@@ -1150,9 +1144,7 @@ export function setupAuth(app: Express) {
 
           res.json({
             success: true,
-            message: shouldDeletePolls
-              ? "Ο λογαριασμός σας και όλες οι ψηφοφορίες σας έχουν διαγραφεί επιτυχώς"
-              : "Ο λογαριασμός σας έχει διαγραφεί επιτυχώς. Οι ψηφοφορίες σας έχουν μεταφερθεί στην κοινότητα"
+            message: "Ο λογαριασμός σας έχει διαγραφεί επιτυχώς.",
           });
         });
       } else {

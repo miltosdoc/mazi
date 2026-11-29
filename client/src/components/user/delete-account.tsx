@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "@/hooks/use-translation";
 import { useLocation } from "wouter";
@@ -11,7 +10,6 @@ import { api } from "@/lib/api";
 export function DeleteAccount() {
   const { t } = useTranslation();
   const [isLoading, setIsLoading] = useState(false);
-  const [deletePolls, setDeletePolls] = useState(false);
   const [open, setOpen] = useState(false);
   const { toast } = useToast();
   const [_, setLocation] = useLocation();
@@ -23,7 +21,7 @@ export function DeleteAccount() {
       // rejected by the CSRF middleware) and throws ApiError with the
       // server's message on failure.
       const { data } = await api.delete<{ message: string }>(
-        `/api/user?deletePolls=${deletePolls}`
+        '/api/user'
       );
       
       // Close the dialog
@@ -68,26 +66,6 @@ export function DeleteAccount() {
             {t('notification.deleteAccountWarning')}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        
-        <div className="flex items-start space-x-2 py-4">
-          <Checkbox
-            id="delete-polls"
-            checked={deletePolls}
-            onCheckedChange={(checked) => setDeletePolls(checked as boolean)}
-            className="mt-1"
-          />
-          <div className="grid gap-1.5 leading-none">
-            <label
-              htmlFor="delete-polls"
-              className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-            >
-              {t('notification.alsoDeletePolls')}
-            </label>
-            <p className="text-sm text-muted-foreground">
-              {t('notification.pollsTransferNote')}
-            </p>
-          </div>
-        </div>
         
         <AlertDialogFooter>
           <AlertDialogCancel>{t('general.cancel')}</AlertDialogCancel>

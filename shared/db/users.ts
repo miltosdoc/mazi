@@ -6,7 +6,6 @@ import { proposalAmendments } from "./amendments";
 import { passwordPolicySchema } from "./common";
 import { communityMembers } from "./communities";
 import { debateArguments } from "./debate";
-import { comments, polls, votes } from "./legacy-polls";
 import { adminActions } from "./platform";
 import { proposalSupport, proposals } from "./proposals";
 import { sortitionMembers } from "./sortition";
@@ -168,9 +167,6 @@ export const passwordResetRequests = pgTable("password_reset_requests", {
 
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
-  polls: many(polls),
-  votes: many(votes),
-  comments: many(comments),
   accountActivity: many(accountActivity),
   communityMemberships: many(communityMembers),
   proposals: many(proposals),

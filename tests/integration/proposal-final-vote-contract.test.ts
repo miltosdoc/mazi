@@ -8,22 +8,25 @@ describe('Proposal Final Vote Contract', () => {
     'utf8'
   );
 
-  const votingStorage = readFileSync(
-    join(__dirname, '../../server/storage/voting.ts'),
+  const proposalStorage = readFileSync(
+    join(__dirname, '../../server/storage/proposals.ts'),
     'utf8'
   );
 
   describe('Storage Contract', () => {
-    it('exposes vote-related methods', () => {
-      expect(votingStorage).toMatch(/createVote|hasUserVoted|getPollResults/);
+    it('casts every ballot through the hash chain', () => {
+      expect(proposalStorage).toMatch(/castProposalVoteWithChain\(/);
+      expect(proposalStorage).toMatch(/castAnonymousVoteWithChain\(/);
     });
 
-    it('implements vote creation', () => {
-      expect(votingStorage).toMatch(/async createVote/);
+    it('casts an anonymous ballot on the vote connection, which cannot read identity tables', () => {
+      expect(proposalStorage).toMatch(/castAnonymousVoteWithChain\(\{[^}]*database: voteDb/);
     });
 
-    it('checks if user has voted', () => {
-      expect(votingStorage).toMatch(/hasUserVoted/);
+    it('looks a receipt up without ever returning the choice', () => {
+      const lookups = proposalStorage.slice(proposalStorage.indexOf('async findBallotByRowHash('));
+      expect(lookups).toMatch(/async findBallotByToken\(/);
+      expect(lookups.slice(0, lookups.indexOf('async engagement('))).not.toMatch(/proposalVotes\.choice|select\(\)/);
     });
   });
 

@@ -519,6 +519,13 @@
       "when": 1795945560180,
       "tag": "0071_users_username_case_insensitive_unique",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1795946270501,
+      "tag": "0072_drop_first_generation_polls",
+      "breakpoints": true
     }
   ]
 }

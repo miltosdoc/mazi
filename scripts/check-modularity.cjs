@@ -19,11 +19,6 @@ const DOMAINS = {
     storage: "storage/sortition.ts",
     utils: ["sortition.ts", "sortition-timeout.ts"]
   },
-  voting: {
-    router: null,
-    storage: "storage/voting.ts",
-    utils: []
-  },
   debate: {
     router: "routers/debate.ts",
     storage: "storage/debate.ts",

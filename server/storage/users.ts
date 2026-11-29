@@ -18,13 +18,6 @@ import {
   pointTransactions,
   pointBalances,
   pointRedemptions,
-  polls,
-  pollOptions,
-  pollQuestions,
-  pollAnswers,
-  pollUserResponses,
-  votes,
-  comments,
   communityMembers,
   communities,
   type User,
@@ -492,38 +485,11 @@ export class UserRepository {
    * Self-service account deletion. Runs the shared Art. 17 erasure core
    * (anonymise-in-place — a hard DELETE FROM users is impossible: dozens of
    * tables reference users.id with NO ACTION FKs, so it always failed with
-   * an FK violation). With deletePolls=false the member's polls survive
-   * under the anonymised "Erased Member" row — the "transferred to the
-   * community" behaviour the UI promises.
+   * an FK violation). What the member wrote stays under the anonymised
+   * "Erased Member" row.
    */
-  async deleteUser(userId: number, deletePolls: boolean): Promise<boolean> {
+  async deleteUser(userId: number): Promise<boolean> {
     await db.transaction(async (tx) => {
-      if (deletePolls) {
-        const owned = await tx
-          .select({ id: polls.id })
-          .from(polls)
-          .where(eq(polls.creatorId, userId));
-        const pollIds = owned.map((p) => p.id);
-        if (pollIds.length > 0) {
-          // FK-safe order; poll_notifications cascade.
-          const questionIds = (
-            await tx
-              .select({ id: pollQuestions.id })
-              .from(pollQuestions)
-              .where(inArray(pollQuestions.pollId, pollIds))
-          ).map((q) => q.id);
-          await tx.delete(pollUserResponses).where(inArray(pollUserResponses.pollId, pollIds));
-          if (questionIds.length > 0) {
-            await tx.delete(pollAnswers).where(inArray(pollAnswers.questionId, questionIds));
-            await tx.delete(pollQuestions).where(inArray(pollQuestions.id, questionIds));
-          }
-          await tx.delete(votes).where(inArray(votes.pollId, pollIds));
-          await tx.delete(pollOptions).where(inArray(pollOptions.pollId, pollIds));
-          await tx.delete(comments).where(inArray(comments.pollId, pollIds));
-          await tx.delete(polls).where(inArray(polls.id, pollIds));
-        }
-      }
-
       // Record a pre-processed erasure request so votes deferred on active
       // proposals get crypto-shredded when those proposals close —
       // processDeferredErasuresForProposal keys off processed requests.

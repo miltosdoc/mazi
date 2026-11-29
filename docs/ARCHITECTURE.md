@@ -30,7 +30,7 @@ Not yet kept: 35 of the 67 files in `server/utils/` query the database directly.
 
 ## The database
 
-- **`shared/db/`** holds the schema as sixteen modules by domain: `users`, `communities`, `proposals`, `amendments`, `sortition`, `debate`, `voting`, `economy`, `platform`, `media`, `conferences`, `notifications`, `forum`, `moderation`, `legacy-polls`, `common`. `shared/schema.ts` re-exports them all; import from there.
+- **`shared/db/`** holds the schema as fifteen modules by domain: `users`, `communities`, `proposals`, `amendments`, `sortition`, `debate`, `voting`, `economy`, `platform`, `media`, `conferences`, `notifications`, `forum`, `moderation`, `common`. `shared/schema.ts` re-exports them all; import from there.
 - **`migrations/`** is how a database is built and changed: ordered SQL files applied by `npm run db:migrate`. The schema modules describe tables for the application's queries; the migrations also create what the schema does not declare — partial unique indexes, check constraints, most plain indexes. See [MIGRATION_STRATEGY.md](MIGRATION_STRATEGY.md).
 - **`server/utils/database-guard.ts`** lists the unique rules the application relies on (first among them: an anonymous voting token can be used once) and stops a production server whose database lacks one.
 - Every foreign key has an index on the referencing column; a test fails if one is added without.

@@ -128,6 +128,12 @@ if (process.env.SMOKE_PROMOTE_ADMIN === '1' && process.env.DATABASE_URL) {
   step('poll: admin routes are refused to members', await B('GET', '/api/admin/question-bank'), (r) => r.status === 401 || r.status === 403);
 }
 step('my data export', await B('GET', '/api/user/data-export'));
+const C = client();
+step('register a member who will leave', await C('POST', '/api/register', { username: `dora${stamp}`, email: `dora${stamp}@example.org`, name: 'Anna Founder', password: 'Correct-Horse-Battery-9!', consent, locale: 'en' }));
+step('delete own account', await C('DELETE', '/api/user'), (r) => r.status === 200 && r.json?.success === true);
+step('a deleted account is signed out', await C('GET', '/api/user'), (r) => r.status === 401);
+step('the freed handle cannot sign in', await client()('POST', '/api/login', { username: `dora${stamp}`, password: 'Correct-Horse-Battery-9!' }), (r) => r.status === 401);
+
 step('logout', await B('POST', '/api/logout'));
 step('after logout, private data is refused', await B('GET', '/api/user'), (r) => r.status === 401);
 console.log(`\n${results.filter(Boolean).length} of ${results.length} steps passed`);
