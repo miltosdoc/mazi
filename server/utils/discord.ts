@@ -79,7 +79,7 @@ async function postToWebhook(url: string, embed: Embed): Promise<string | null> 
       headers: { 'Content-Type': 'application/json' },
       signal: AbortSignal.timeout(TIMEOUT_MS),
       body: JSON.stringify({
-        username: 'AgoraX',
+        username: 'Mazi',
         // Titles are member-written: never let one ping @everyone or a role.
         allowed_mentions: { parse: [] },
         embeds: [{

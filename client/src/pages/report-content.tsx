@@ -15,7 +15,7 @@ const panelClass = 'rounded-2xl border border-line bg-surface p-5 sm:p-6';
 function noticeError(error: unknown, en: boolean): string {
   if (en) return error instanceof Error ? error.message : 'The request failed. Please retry.';
   const known: Record<string, string> = {
-    'Use a URL belonging to this platform': 'Δώστε σύνδεσμο της Αγοράς ή τοπική διαδρομή, π.χ. /proposals/12.',
+    'Use a URL belonging to this platform': 'Δώστε σύνδεσμο του Mazi ή τοπική διαδρομή, π.χ. /proposals/12.',
     'Notice not found or tracking key invalid': 'Δεν βρέθηκε η αναφορά ή το ιδιωτικό κλειδί δεν είναι σωστό.',
     'A review can be requested after a decision': 'Η επανεξέταση μπορεί να ζητηθεί μετά την έκδοση απόφασης.',
     'Provide a valid reference and tracking key': 'Ελέγξτε τον αριθμό αναφοράς και το ιδιωτικό κλειδί.',
@@ -174,7 +174,7 @@ export default function ReportContentPage() {
     <AppShell requireConsent={false} title={tx('Αναφορά περιεχομένου', 'Report content')}>
       <div className="mx-auto max-w-3xl space-y-7">
         <div className="space-y-3 text-base leading-relaxed text-ink-soft">
-          <p>{tx('Αν θεωρείτε ότι περιεχόμενο στην Αγορά είναι παράνομο, υποβάλετε αναφορά χωρίς να χρειάζεται λογαριασμός. Δώστε την ακριβή τοποθεσία και εξηγήστε τους λόγους σας.', 'If you believe content on Agora is illegal, submit a notice without an account. Provide its exact location and explain your reasons.')}</p>
+          <p>{tx('Αν θεωρείτε ότι περιεχόμενο στο Mazi είναι παράνομο, υποβάλετε αναφορά χωρίς να χρειάζεται λογαριασμός. Δώστε την ακριβή τοποθεσία και εξηγήστε τους λόγους σας.', 'If you believe content on Mazi is illegal, submit a notice without an account. Provide its exact location and explain your reasons.')}</p>
           <p>{tx('Η διαχείριση εξετάζει την αναφορά. Η υποβολή δεν αποκρύπτει αυτόματα περιεχόμενο και δεν αποτελεί ψηφοφορία της κοινότητας.', 'Administrators review the notice. Submission does not automatically hide content and is not a community vote.')}</p>
           <p className="text-sm">{tx('Μην επισυνάπτετε ή αναπαράγετε υλικό σεξουαλικής κακοποίησης παιδιών. Δώστε μόνο την τοποθεσία και την αναγκαία περιγραφή.', 'Do not attach or reproduce child sexual abuse material. Provide only its location and the necessary description.')}</p>
         </div>

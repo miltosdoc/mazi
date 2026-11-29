@@ -254,7 +254,7 @@ export default function LandingPage() {
               <p className="tour-end-links">
                 <Link href="/walkthrough">{copy.end.story} ↗</Link>
                 <Link href="/how-it-works">{copy.end.how} ↗</Link>
-                <a href="https://github.com/miltosdoc/agorax-platform" target="_blank" rel="noreferrer">{copy.end.source} ↗</a>
+                <a href="https://github.com/miltosdoc/mazi" target="_blank" rel="noreferrer">{copy.end.source} ↗</a>
               </p>
               <p className="tour-fine">{copy.end.fine}</p>
             </Reveal>

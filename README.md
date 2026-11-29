@@ -1,3 +1,21 @@
+# Mazi
+
+**Where an association, a neighbourhood or a group discusses, votes and decides.**
+
+Mazi is a general-purpose edition of [AgoraX](https://github.com/miltosdoc/agorax-platform):
+the same deliberation and verifiable-voting engine, offered to any community
+rather than framed for civic and political use. It shares AgoraX's history and
+licence (CC BY-NC 4.0, © Meditalks eHealth AB) and tracks it as `upstream`, so
+fixes to the voting core can be merged across.
+
+> **State of this repository.** The product name and user-facing copy have been
+> renamed. Everything below this line is still the AgoraX README and describes
+> the engine accurately, but its framing, links and badges are AgoraX's and
+> have not been rewritten yet. See `docs/generalization-plan.md` for what
+> changes next.
+
+---
+
 # AgoraX
 
 [![CI](https://github.com/miltosdoc/agorax-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/miltosdoc/agorax-platform/actions/workflows/ci.yml)

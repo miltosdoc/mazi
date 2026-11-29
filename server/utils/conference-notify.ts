@@ -156,7 +156,7 @@ export function buildIcs(input: IcsInput): string {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Agora//Conference//EN',
+    'PRODID:-//Mazi//Conference//EN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',

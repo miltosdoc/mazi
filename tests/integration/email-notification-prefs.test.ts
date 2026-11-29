@@ -503,7 +503,7 @@ describe('templates', () => {
     // Blocked, the logo shows its alt text: the platform's name in the
     // mail's language, where the header always had its wordmark.
     expect(imgs[0]).toMatch(/alt="\$\{BRAND_NAME\[locale\]\}"/);
-    expect(templates).toMatch(/BRAND_NAME[^=]*= \{ el: 'Αγορά', en: 'Agora' \}/);
+    expect(templates).toMatch(/BRAND_NAME[^=]*= \{ el: 'Mazi', en: 'Mazi' \}/);
     expect(imgs[0]).toMatch(/\/email-logo\.png/);
     expect(templates).not.toMatch(/background-image/i);
   });

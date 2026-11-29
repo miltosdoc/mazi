@@ -11,7 +11,7 @@
  *       'current' takes the CSS color around it (one ink).
  */
 import { cn } from '@/lib/utils';
-import { LETTERS_A, LETTERS_B, MARK, TAGLINE } from './logo-paths';
+import { MARK } from './logo-paths';
 
 type Tone = 'paper' | 'ink' | 'current';
 
@@ -33,13 +33,26 @@ function a11y(title?: string) {
   return title ? { role: 'img', 'aria-label': title } : { 'aria-hidden': true as const };
 }
 
-/** The mark and the letters; with `tagline`, the line underneath as well. */
-export function AgoraLogo({ tone = 'paper', tagline = false, className, title }: Props & { tagline?: boolean }) {
+/**
+ * The mark and the name. Mazi keeps AgoraX's network mark and sets its own
+ * name in the theme's display face until it has drawn letters of its own;
+ * AgoraX's letter and tagline paths stay in logo-paths.ts, unused here.
+ * `tagline` is accepted so callers need not change, and draws nothing.
+ */
+export function AgoraLogo({ tone = 'paper', className, title }: Props & { tagline?: boolean }) {
   const [a, b, soft] = INKS[tone];
   return (
     <svg viewBox="0 0 1000 229.76" width="1000" height="229.76" className={cn('block', className)} focusable="false" {...a11y(title)}>
-      <path d={MARK + LETTERS_A} style={{ fill: a }} />
-      <path d={LETTERS_B + (tagline ? TAGLINE : '')} style={{ fill: b, fillOpacity: soft }} />
+      <path d={MARK} style={{ fill: a }} />
+      <text
+        x="262"
+        y="176"
+        textLength="600"
+        lengthAdjust="spacingAndGlyphs"
+        style={{ fill: b, fillOpacity: soft, fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 168, letterSpacing: 8 }}
+      >
+        MAZI
+      </text>
     </svg>
   );
 }

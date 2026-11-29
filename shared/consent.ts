@@ -27,7 +27,7 @@ export type ConsentLocale = 'el' | 'en';
 export const CONSENT_TEXT: Record<ConsentLocale, string> = {
   el: `Συγκατάθεση για επεξεργασία δεδομένων ειδικής κατηγορίας — έκδοση ${CURRENT_CONSENT_VERSION}
 
-Με την εγγραφή μου στην πλατφόρμα Αγορά συναινώ ρητά:
+Με την εγγραφή μου στην πλατφόρμα Mazi συναινώ ρητά:
 
 1. Στην επεξεργασία των πολιτικών μου απόψεων (ψήφοι, σχόλια, προτάσεις), που αποτελούν δεδομένα ειδικής κατηγορίας κατά το Άρθρο 9 του ΓΚΠΔ.
 2. Στην ταυτοποίησή μου μέσω Gov.gr (αποθηκεύεται μόνο το hash του ΑΦΜ και τα ονομαστικά στοιχεία της Υπεύθυνης Δήλωσης — όχι το ίδιο το PDF).
@@ -39,7 +39,7 @@ export const CONSENT_TEXT: Record<ConsentLocale, string> = {
 
   en: `Consent to processing of special-category data — version ${CURRENT_CONSENT_VERSION}
 
-By registering on the Agora platform I explicitly consent to:
+By registering on the Mazi platform I explicitly consent to:
 
 1. Processing of my political opinions (votes, comments, proposals), which constitute special-category data under GDPR Article 9.
 2. Identity verification via Gov.gr (only the salted hash of my AFM and the named demographics from the Solemn Declaration are retained — never the PDF itself).

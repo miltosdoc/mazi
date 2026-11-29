@@ -86,8 +86,8 @@ async function ensureAndroidChannel(): Promise<void> {
   try {
     await plugin.createChannel({
       id: ANDROID_CHANNEL_ID,
-      name: 'Agora',
-      description: 'Agora notifications',
+      name: 'Mazi',
+      description: 'Mazi notifications',
       importance: 5,        // HIGH: heads-up banner + sound
       visibility: 1,        // public on lock screen
       vibration: true,

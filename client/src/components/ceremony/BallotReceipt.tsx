@@ -36,7 +36,7 @@ export function BallotReceipt({ rowHash, castAt, proposalId }: Props) {
     if (!proposalId) return;
     const base = window.location.origin;
     const body = [
-      'Αγορά / Agora — Πιστοποιητικό Καταχώρησης Ψήφου / Ballot Inclusion Certificate',
+      'Mazi — Πιστοποιητικό Καταχώρησης Ψήφου / Ballot Inclusion Certificate',
       '='.repeat(72),
       '',
       `Πρόταση / Proposal: ${base}/proposals/${proposalId}`,

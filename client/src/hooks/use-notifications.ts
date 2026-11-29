@@ -26,8 +26,8 @@ async function fireLocalNotification(title: string, body: string, viewerId: numb
       try {
         await plugin.createChannel({
           id: ANDROID_CHANNEL_ID,
-          name: 'Agora',
-          description: 'Agora notifications',
+          name: 'Mazi',
+          description: 'Mazi notifications',
           importance: 5,
           visibility: 1,
           vibration: true,
