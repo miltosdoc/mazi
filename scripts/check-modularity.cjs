@@ -59,7 +59,7 @@ const DOMAINS = {
 // Shared infrastructure - allowed for all domains
 const SHARED = [
   "auth.ts", "storage.ts", "db.ts", "schema.ts", "types.ts",
-  "job-queue.ts", "job-handlers.ts", "llm-validation.ts", "osm-seed.ts",
+  "job-queue.ts", "job-handlers.ts", "llm-validation.ts",
   "storage/types.ts"
 ];
 
@@ -160,8 +160,7 @@ for (const dir of ["utils", "storage", "voting", "economy"]) {
 // new one fails the check, and so does a listed file that no longer does it.
 const UTILS_WITH_DIRECT_DB = [ "ai-merger.ts",
   "amendment-processor.ts", "chain-anchor.ts", "debate.ts", "discord.ts", "email-service.ts",
-  "job-handlers.ts", "job-queue.ts", "media-scripts.ts", "notifications.ts", "osm-seed.ts", "panel.ts", "survey-engine.ts", "survey-module.ts",
-  "survey-results.ts", "vote-chain.ts",
+  "job-handlers.ts", "job-queue.ts", "media-scripts.ts", "notifications.ts", "vote-chain.ts",
 ];
 const utilsDir = path.join(__dirname, "..", "server", "utils");
 const utilFiles = fs.readdirSync(utilsDir).filter((f) => f.endsWith(".ts"));

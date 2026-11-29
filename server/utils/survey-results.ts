@@ -12,15 +12,9 @@
  * enter any marginal; the number excluded is reported in the methodology
  * block, never hidden.
  */
-import { and, eq, inArray } from 'drizzle-orm';
-import { db, voteDb } from '../db';
-import {
-  surveyPolls, surveyItems, surveyResponses, surveyItemAnswers,
-  panelists, panelProfiles,
-  type SurveyPoll, type SurveyItem,
-} from '@shared/schema';
+import { surveyRepo } from '../storage';
+import type { SurveyPoll, SurveyItem } from '@shared/schema';
 import { PUBLISHABLE_CHANNELS, MIN_WEIGHTED_N } from '@shared/polling';
-import { surveyResults } from '@shared/schema';
 import { computeWeights, type RespondentStrata } from '../stats/raking';
 import { DEFAULT_RAKING_VARS } from '../stats/population-margins';
 
@@ -65,18 +59,7 @@ export async function computeResults(
   cohort: 'published' | 'all' = 'published',
 ): Promise<ComputedResults> {
   // ── Respondent set: completed, quality-passed, cohort-filtered ──
-  const respondentRows = await voteDb
-    .select({
-      responseId: surveyResponses.id,
-      panelistId: surveyResponses.panelistId,
-      qualityPassed: surveyResponses.qualityPassed,
-      sourceChannel: panelists.sourceChannel,
-      profile: panelProfiles,
-    })
-    .from(surveyResponses)
-    .innerJoin(panelists, eq(surveyResponses.panelistId, panelists.id))
-    .leftJoin(panelProfiles, eq(panelProfiles.panelistId, panelists.id))
-    .where(and(eq(surveyResponses.pollId, poll.id), eq(surveyResponses.status, 'completed')));
+  const respondentRows = await surveyRepo.listCompletedRespondents(poll.id);
 
   const cohortRows = respondentRows.filter((r) =>
     cohort === 'all' ? true : PUBLISHABLE_CHANNELS.includes(r.sourceChannel as any),
@@ -124,19 +107,10 @@ export async function computeResults(
   }
 
   // ── Marginals per item ──
-  const items: SurveyItem[] = await db
-    .select()
-    .from(surveyItems)
-    .where(eq(surveyItems.pollId, poll.id));
-  items.sort((a, b) => a.position - b.position);
+  const items: SurveyItem[] = await surveyRepo.listItems(poll.id);
 
   const responseIds = qualityRows.map((r) => r.responseId);
-  const answers = responseIds.length > 0
-    ? await voteDb
-        .select()
-        .from(surveyItemAnswers)
-        .where(inArray(surveyItemAnswers.responseId, responseIds))
-    : [];
+  const answers = await surveyRepo.listAnswers(responseIds);
 
   const answersByItem = new Map<number, typeof answers>();
   for (const a of answers) {
@@ -201,7 +175,7 @@ export async function computeAndStoreResults(
   cohort: 'published' | 'all' = 'published',
 ): Promise<ComputedResults> {
   const results = await computeResults(poll, cohort);
-  await db.insert(surveyResults).values({
+  await surveyRepo.saveResult({
     pollId: poll.id,
     cohort,
     completes: results.completes,
@@ -211,18 +185,6 @@ export async function computeAndStoreResults(
     designEffect: results.weighting.designEffect?.toString() ?? null,
     weightingVars: results.weighting.variablesUsed,
     weightSummary: { trimmedCount: results.weighting.trimmedCount, engine: results.weighting.engine, qualityExcluded: results.qualityExcluded },
-  }).onConflictDoUpdate({
-    target: [surveyResults.pollId, surveyResults.cohort],
-    set: {
-      completes: results.completes,
-      raw: results.marginals,
-      weighted: results.weighting.applied ? results.marginals.map((m) => ({ itemId: m.itemId, weightedShares: m.weightedShares })) : null,
-      effectiveN: results.weighting.effectiveN?.toString() ?? null,
-      designEffect: results.weighting.designEffect?.toString() ?? null,
-      weightingVars: results.weighting.variablesUsed,
-      weightSummary: { trimmedCount: results.weighting.trimmedCount, engine: results.weighting.engine, qualityExcluded: results.qualityExcluded },
-      computedAt: new Date(),
-    },
   });
   return results;
 }

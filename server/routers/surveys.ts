@@ -31,7 +31,7 @@ import {
   registerPanelist, resolvePanelist, getProfile, updateProfile, hashClaimCode,
 } from '../utils/panel';
 import { compileSurvey, planAttentionCheck, CompilerRefusedError } from '../utils/poll-compiler';
-import { materializeModuleItems } from '../utils/survey-module';
+import { fieldPoll } from '../utils/survey-module';
 import { buildInstrument, submitResponse, completionStats, loadPoll } from '../utils/survey-engine';
 import { computeAndStoreResults, buildMethodology, computeResults } from '../utils/survey-results';
 import { awardPoints } from '../economy/points';
@@ -330,13 +330,10 @@ export function registerSurveysRoutes(app: Express): void {
     }
     if (poll.status !== 'draft') return res.status(409).json({ message: `Cannot field a ${poll.status} poll` });
 
-    await materializeModuleItems(poll.id);
+    // Going live and receiving the platform's module items are one step.
     const closesAt = req.body?.closesAt ? new Date(req.body.closesAt) : null;
-    const updated = await surveyRepo.updatePoll(poll.id, {
-      status: 'live',
-      opensAt: new Date(),
-      closesAt: closesAt && !isNaN(closesAt.getTime()) ? closesAt : null,
-    });
+    const updated = await fieldPoll(poll.id, closesAt && !isNaN(closesAt.getTime()) ? closesAt : null);
+    if (!updated) return res.status(409).json({ message: 'This poll has already been opened' });
     res.json({ poll: updated });
   });
 

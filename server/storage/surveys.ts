@@ -14,10 +14,11 @@
 
 import { db, voteDb } from '../db';
 import {
-  surveyPolls, surveyItems, surveyResponses, surveyResults, panelEnrollments, questionBank,
-  type SurveyPoll,
+  surveyPolls, surveyItems, surveyResponses, surveyItemAnswers, surveyResults, panelEnrollments, questionBank,
+  moduleItems, panelists, panelProfiles,
+  type SurveyPoll, type SurveyResponse,
 } from '../../shared/schema';
-import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 
 type NewSurveyPoll = typeof surveyPolls.$inferInsert;
 type NewSurveyItem = typeof surveyItems.$inferInsert;
@@ -188,5 +189,141 @@ export class SurveyRepository {
       ))
       .returning({ id: surveyResponses.id });
     return burned.length > 0;
+  }
+
+  // ── opening a poll ─────────────────────────────────────────────────────
+
+  /** Insert items and return their ids in the order given. */
+  async insertItemsReturningIds(rows: NewSurveyItem[]): Promise<number[]> {
+    if (rows.length === 0) return [];
+    const created = await db.insert(surveyItems).values(rows).returning({ id: surveyItems.id });
+    return created.map((r) => r.id);
+  }
+
+  /**
+   * Open a draft for answers: it goes live and receives the platform's
+   * module items in the same transaction. Undefined when it was no longer a
+   * draft, so opening twice cannot add the module items twice.
+   */
+  async fieldPoll(pollId: number, moduleRows: NewSurveyItem[], closesAt: Date | null): Promise<SurveyPoll | undefined> {
+    return db.transaction(async (tx) => {
+      const [poll] = await tx.update(surveyPolls)
+        .set({ status: 'live', opensAt: new Date(), closesAt })
+        .where(and(eq(surveyPolls.id, pollId), eq(surveyPolls.status, 'draft')))
+        .returning();
+      if (!poll) return undefined;
+      if (moduleRows.length > 0) await tx.insert(surveyItems).values(moduleRows);
+      return poll;
+    });
+  }
+
+  /** The platform's rotating questions for one pool version, in their fixed order. */
+  async loadModulePool(poolVersion: number) {
+    return db
+      .select({ moduleItem: moduleItems, bank: questionBank })
+      .from(moduleItems)
+      .innerJoin(questionBank, eq(moduleItems.questionBankId, questionBank.id))
+      .where(and(eq(moduleItems.poolVersion, poolVersion), eq(moduleItems.active, true)))
+      .orderBy(asc(moduleItems.position));
+  }
+
+  /** The ids of a poll's module items that carry these bank questions, in order. */
+  async moduleItemIdsFor(pollId: number, bankIds: number[]): Promise<number[]> {
+    if (bankIds.length === 0) return [];
+    const rows = await db
+      .select({ id: surveyItems.id })
+      .from(surveyItems)
+      .where(and(
+        eq(surveyItems.pollId, pollId),
+        eq(surveyItems.isModuleItem, true),
+        inArray(surveyItems.questionBankId, bankIds),
+      ))
+      .orderBy(asc(surveyItems.position));
+    return rows.map((r) => r.id);
+  }
+
+  // ── responses (vote connection) ────────────────────────────────────────
+
+  async getResponse(pollId: number, panelistId: number): Promise<SurveyResponse | undefined> {
+    const [row] = await voteDb.select().from(surveyResponses)
+      .where(and(eq(surveyResponses.pollId, pollId), eq(surveyResponses.panelistId, panelistId)))
+      .limit(1);
+    return row || undefined;
+  }
+
+  /** Start a panelist's response, or return the one they already started. */
+  async startResponse(values: typeof surveyResponses.$inferInsert): Promise<SurveyResponse> {
+    const [created] = await voteDb.insert(surveyResponses).values(values).onConflictDoNothing().returning();
+    if (created) return created;
+    const existing = await this.getResponse(values.pollId, values.panelistId);
+    if (!existing) throw new Error('survey response could not be started');
+    return existing;
+  }
+
+  /**
+   * Store the answers and mark the response completed, together. False when
+   * it was already completed: of two submissions arriving at once, one is
+   * recorded and the other changes nothing.
+   */
+  async completeResponse(
+    responseId: number,
+    answers: Array<{ itemId: number; value: unknown; timeMs: number | null }>,
+    completion: Pick<typeof surveyResponses.$inferInsert, 'completedAt' | 'durationMs' | 'qualityFlags' | 'qualityPassed' | 'claimCodeHash'>,
+  ): Promise<boolean> {
+    return voteDb.transaction(async (tx) => {
+      const marked = await tx.update(surveyResponses)
+        .set({ status: 'completed', ...completion })
+        .where(and(eq(surveyResponses.id, responseId), ne(surveyResponses.status, 'completed')))
+        .returning({ id: surveyResponses.id });
+      if (marked.length === 0) return false;
+      if (answers.length > 0) {
+        await tx.insert(surveyItemAnswers)
+          .values(answers.map((a) => ({ responseId, itemId: a.itemId, value: a.value as any, timeMs: a.timeMs })))
+          .onConflictDoNothing();
+      }
+      return true;
+    });
+  }
+
+  /** How many completed a poll, and how many of those passed the quality gate. */
+  async completionStats(pollId: number): Promise<{ completed: number; qualityPassed: number }> {
+    const [row] = await voteDb
+      .select({
+        completed: sql<number>`cast(count(*) as int)`,
+        qualityPassed: sql<number>`cast(count(*) filter (where ${surveyResponses.qualityPassed} is true) as int)`,
+      })
+      .from(surveyResponses)
+      .where(and(eq(surveyResponses.pollId, pollId), eq(surveyResponses.status, 'completed')));
+    return { completed: row?.completed ?? 0, qualityPassed: row?.qualityPassed ?? 0 };
+  }
+
+  /** Everyone who completed a poll, with the channel they were recruited through and their profile. */
+  async listCompletedRespondents(pollId: number) {
+    return voteDb
+      .select({
+        responseId: surveyResponses.id,
+        panelistId: surveyResponses.panelistId,
+        qualityPassed: surveyResponses.qualityPassed,
+        sourceChannel: panelists.sourceChannel,
+        profile: panelProfiles,
+      })
+      .from(surveyResponses)
+      .innerJoin(panelists, eq(surveyResponses.panelistId, panelists.id))
+      .leftJoin(panelProfiles, eq(panelProfiles.panelistId, panelists.id))
+      .where(and(eq(surveyResponses.pollId, pollId), eq(surveyResponses.status, 'completed')));
+  }
+
+  async listAnswers(responseIds: number[]) {
+    if (responseIds.length === 0) return [];
+    return voteDb.select().from(surveyItemAnswers).where(inArray(surveyItemAnswers.responseId, responseIds));
+  }
+
+  /** Store a poll's computed result for one cohort, replacing an earlier computation. */
+  async saveResult(values: typeof surveyResults.$inferInsert): Promise<void> {
+    const { pollId: _pollId, cohort: _cohort, ...rest } = values;
+    await db.insert(surveyResults).values(values).onConflictDoUpdate({
+      target: [surveyResults.pollId, surveyResults.cohort],
+      set: { ...rest, computedAt: new Date() },
+    });
   }
 }

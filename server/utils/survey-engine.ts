@@ -21,12 +21,8 @@
  * marginals and earns no Participation Points.
  */
 import { createHash, randomBytes } from 'node:crypto';
-import { and, asc, eq, inArray } from 'drizzle-orm';
-import { db, voteDb } from '../db';
-import {
-  surveyPolls, surveyItems, surveyResponses, surveyItemAnswers,
-  type SurveyPoll, type SurveyItem, type SurveyResponse,
-} from '@shared/schema';
+import { surveyRepo } from '../storage';
+import type { SurveyPoll, SurveyItem } from '@shared/schema';
 import type { ResponseQualityFlags } from '@shared/polling';
 import { respondentModuleItemIds } from './survey-module';
 import { makeClaimCode } from './panel';
@@ -76,8 +72,7 @@ export interface Instrument {
 // ─── Instrument build ────────────────────────────────────────────────────────
 
 export async function loadPoll(pollId: number): Promise<SurveyPoll | null> {
-  const [poll] = await db.select().from(surveyPolls).where(eq(surveyPolls.id, pollId)).limit(1);
-  return poll ?? null;
+  return (await surveyRepo.getSurveyPoll(pollId)) ?? null;
 }
 
 /**
@@ -86,35 +81,20 @@ export async function loadPoll(pollId: number): Promise<SurveyPoll | null> {
  */
 export async function buildInstrument(poll: SurveyPoll, panelistId: number): Promise<Instrument> {
   // Get-or-create the response row (unique on poll+panelist).
-  let [response] = await voteDb
-    .select()
-    .from(surveyResponses)
-    .where(and(eq(surveyResponses.pollId, poll.id), eq(surveyResponses.panelistId, panelistId)))
-    .limit(1);
-
+  let response = await surveyRepo.getResponse(poll.id, panelistId);
   if (!response) {
     const moduleIds = await respondentModuleItemIds(poll.id, panelistId);
-    [response] = await voteDb.insert(surveyResponses).values({
+    response = await surveyRepo.startResponse({
       pollId: poll.id,
       panelistId,
       orderSeed: randomBytes(16).toString('hex'),
       moduleItemIds: moduleIds,
       hostTopicTag: poll.topicTag,
-    }).onConflictDoNothing().returning();
-    if (!response) {
-      [response] = await voteDb
-        .select()
-        .from(surveyResponses)
-        .where(and(eq(surveyResponses.pollId, poll.id), eq(surveyResponses.panelistId, panelistId)))
-        .limit(1);
-    }
+    });
   }
+  const started = response;
 
-  const allItems: SurveyItem[] = await db
-    .select()
-    .from(surveyItems)
-    .where(eq(surveyItems.pollId, poll.id))
-    .orderBy(asc(surveyItems.position));
+  const allItems: SurveyItem[] = await surveyRepo.listItems(poll.id);
 
   const assignedModuleIds = new Set((response.moduleItemIds as number[]) ?? []);
   const moduleItemsList = allItems.filter((i) => i.isModuleItem && assignedModuleIds.has(i.id));
@@ -127,7 +107,7 @@ export async function buildInstrument(poll: SurveyPoll, panelistId: number): Pro
       text: item.text,
       itemType: item.itemType,
       options: options
-        ? displayOrder(options, item.randomizeOptions, response.orderSeed, item.id)
+        ? displayOrder(options, item.randomizeOptions, started.orderSeed, item.id)
             .map((idx) => ({ index: idx, text: options[idx] }))
         : null,
       required: item.required,
@@ -200,18 +180,11 @@ export async function submitResponse(
   panelistId: number,
   answers: SubmittedAnswer[],
 ): Promise<SubmitResult> {
-  const [response] = await voteDb
-    .select()
-    .from(surveyResponses)
-    .where(and(eq(surveyResponses.pollId, poll.id), eq(surveyResponses.panelistId, panelistId)))
-    .limit(1);
+  const response = await surveyRepo.getResponse(poll.id, panelistId);
   if (!response) return { ok: false, status: 400, message: 'No instrument requested for this poll' };
   if (response.status === 'completed') return { ok: false, status: 409, message: 'Already completed' };
 
-  const allItems: SurveyItem[] = await db
-    .select()
-    .from(surveyItems)
-    .where(eq(surveyItems.pollId, poll.id));
+  const allItems: SurveyItem[] = await surveyRepo.listItems(poll.id);
   const itemById = new Map(allItems.map((i) => [i.id, i]));
 
   const assignedModuleIds = new Set((response.moduleItemIds as number[]) ?? []);
@@ -270,36 +243,22 @@ export async function submitResponse(
 
   // Persist answers + completion atomically.
   const claim = qualityPassed ? makeClaimCode() : null;
-  await voteDb.transaction(async (tx) => {
-    for (const [itemId, a] of answerByItem) {
-      await tx.insert(surveyItemAnswers).values({
-        responseId: response.id,
-        itemId,
-        value: a.value as any,
-        timeMs: typeof a.timeMs === 'number' && a.timeMs >= 0 && a.timeMs < 3_600_000 ? Math.round(a.timeMs) : null,
-      }).onConflictDoNothing();
-    }
-    await tx.update(surveyResponses).set({
-      status: 'completed',
-      completedAt,
-      durationMs,
-      qualityFlags: flags,
-      qualityPassed,
-      claimCodeHash: claim?.codeHash ?? null,
-    }).where(eq(surveyResponses.id, response.id));
-  });
+  const recorded = await surveyRepo.completeResponse(
+    response.id,
+    [...answerByItem].map(([itemId, a]) => ({
+      itemId,
+      value: a.value,
+      timeMs: typeof a.timeMs === 'number' && a.timeMs >= 0 && a.timeMs < 3_600_000 ? Math.round(a.timeMs) : null,
+    })),
+    { completedAt, durationMs, qualityFlags: flags, qualityPassed, claimCodeHash: claim?.codeHash ?? null },
+  );
+  // A second submission that arrived while this one was being checked.
+  if (!recorded) return { ok: false, status: 409, message: 'Already completed' };
 
   return { ok: true, qualityPassed, flags, claimCode: claim?.code ?? null };
 }
 
 /** Completed-response counts for a poll (dashboards / auto-close checks). */
 export async function completionStats(pollId: number): Promise<{ completed: number; qualityPassed: number }> {
-  const rows = await voteDb
-    .select({ qualityPassed: surveyResponses.qualityPassed })
-    .from(surveyResponses)
-    .where(and(eq(surveyResponses.pollId, pollId), eq(surveyResponses.status, 'completed')));
-  return {
-    completed: rows.length,
-    qualityPassed: rows.filter((r) => r.qualityPassed === true).length,
-  };
+  return surveyRepo.completionStats(pollId);
 }

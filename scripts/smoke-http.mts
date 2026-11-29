@@ -83,6 +83,11 @@ if (decision.json?.id) {
   const a = await cast(A, 'founder', 'yes');
   await cast(B, 'second member', 'no');
   step('the same ballot token cannot vote twice', await client()('POST', `/api/proposals/${pid}/anonymous-vote`, { ...a.ballot, choice: 'no' }), (r) => r.status === 409);
+  // One signature is good for one token. A fresh token next to a signature
+  // that is valid for another must not count as a new ballot.
+  const forgedToken = bytesToBase64(crypto.getRandomValues(new Uint8Array(32)).reduce((bytes, b, i) => { bytes[i] = b; return bytes; }, new Uint8Array(40)));
+  step('a signature cannot be reused with a fresh token (no ballot stuffing)', await client()('POST', `/api/proposals/${pid}/anonymous-vote`, { ...a.ballot, token: forgedToken, choice: 'yes' }), (r) => r.status === 400);
+  step('the count is still two ballots', await A('GET', `/api/proposals/${pid}/vote-results`), (r) => r.status === 200 && (r.json?.ballotCount ?? r.json?.total) === 2);
   step('a member cannot get a second ballot token', await A('POST', `/api/proposals/${pid}/blind-sign`, { blindedToken: (await blind((await A('GET', `/api/proposals/${pid}/blind-key`)).json, Date.now())).blinded }), (r) => r.status === 409);
   const verify = await B('GET', `/api/proposals/${pid}/election/verify`);
   step(`ballot box verifies after voting: ${JSON.stringify(verify.json).slice(0, 90)}`, verify);
@@ -121,6 +126,42 @@ if (process.env.SMOKE_PROMOTE_ADMIN === '1' && process.env.DATABASE_URL) {
   step('poll: answering needs a panel token', await B('GET', `/api/surveys/${pid}/instrument`), (r) => r.status === 401);
   step('poll: results stay closed to others while it runs', await B('GET', `/api/surveys/${pid}/results`), (r) => r.status === 403);
   step('poll: a made-up reward code is refused', await B('POST', `/api/surveys/${pid}/claim`, { claimCode: 'not-a-real-code' }), (r) => r.status === 404);
+  // The anonymous panel, the way the browser does it: the member gets a
+  // blind signature while signed in, then registers and answers with no
+  // session at all, so the server never sees the token next to an account.
+  {
+    const { blind, unblind, bytesToBase64 } = await import('../shared/blind-sig.ts');
+    const anon = async (method, path, body, token) => {
+      const res = await fetch(BASE + path, {
+        method,
+        headers: { 'content-type': 'application/json', ...(token ? { 'x-panel-token': token } : {}) },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      const text = await res.text(); let json = null; try { json = JSON.parse(text); } catch {}
+      return { status: res.status, json, text };
+    };
+    const key = step('panel: enrollment key and consent text', await B('GET', '/api/panel/enroll/key'), (r) => r.status === 200 && r.json?.alreadyEnrolled === false);
+    const req = await blind(key.json.publicKey, Date.now());
+    const signBody = { blindedToken: req.blinded, consentVersion: key.json.consentVersion, consentLocale: 'en' };
+    const signed = step('panel: blind signature for a signed-in member', await B('POST', '/api/panel/enroll/sign', signBody));
+    step('panel: one enrollment per member', await B('POST', '/api/panel/enroll/sign', signBody), (r) => r.status === 409);
+    const signature = await unblind(signed.json.signature, req.token, req.preparedMsg, req.blindingFactor, signed.json.publicKey);
+    const token = bytesToBase64(req.token);
+    const registration = {
+      token, preparedMsg: bytesToBase64(req.preparedMsg), signature, sourceChannel: 'organic',
+      profile: { ageBand: '35-44', gender: 'female', region: 'EL30', education: 'primary', urbanity: 'urban', pastVote2023: 'nd', benchmarks: { smoker: false, household_car: true, household_size: 3 } },
+    };
+    step('panel: register anonymously with the token and a profile', await anon('POST', '/api/panel/register', registration), (r) => r.status === 201);
+    step('panel: the same token cannot register twice', await anon('POST', '/api/panel/register', registration), (r) => r.status === 409);
+    step('panel: a forged signature is refused', await anon('POST', '/api/panel/register', { ...registration, token: bytesToBase64(new Uint8Array(40)) }), (r) => r.status === 403);
+    step('panel: the token opens the panelist\'s own record', await anon('GET', '/api/panel/me', undefined, token), (r) => r.status === 200 && !!r.json?.profile);
+    const instrument = step('panel: the poll\'s questions for this panelist', await anon('GET', `/api/surveys/${pid}/instrument`, undefined, token), (r) => r.status === 200 && r.json?.items?.length >= 2);
+    const answers = (instrument.json?.items ?? []).map((item) => ({ itemId: item.id, value: item.options ? item.options[0].index : 'No comment', timeMs: 2500 }));
+    // Answered within a second of being shown: recorded, but flagged as too fast and paid nothing.
+    step('panel: an answer given too fast is recorded but fails the quality gate', await anon('POST', `/api/surveys/${pid}/respond`, { answers }, token), (r) => r.status === 201 && r.json?.qualityPassed === false && r.json?.claimCode === null);
+    step('panel: answering twice is refused', await anon('POST', `/api/surveys/${pid}/respond`, { answers }, token), (r) => r.status === 409);
+    step('panel: the poll counts one completed answer', await B('GET', `/api/surveys/${pid}`), (r) => r.status === 200 && r.json?.completion?.completed === 1 && r.json?.completion?.qualityPassed === 0);
+  }
   step('poll: close it', await A('POST', `/api/surveys/${pid}/close`, {}), (r) => r.status === 200 && r.json?.poll?.status === 'closed');
   step('poll: results below the anonymity floor are suppressed', await B('GET', `/api/surveys/${pid}/results`), (r) => r.status === 200 && r.json?.suppressed === true);
   step('poll: methodology is published', await B('GET', `/api/surveys/${pid}/methodology`), (r) => r.status === 200);

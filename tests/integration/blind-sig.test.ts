@@ -133,12 +133,22 @@ describe('T3: Forgery rejection', () => {
 
     const tampered = new Uint8Array(req.token);
     tampered[0] ^= 0x01;
-    // Note: verify uses preparedMsg, not the token directly.
-    // Tampering the token doesn't affect the prepared message,
-    // so the signature still verifies. This is correct — the
-    // signature is on the prepared message, not the raw token.
-    // The token is extracted from the prepared message by the client.
-    expect(await verify(tampered, req.preparedMsg, sig, pub)).toBe(true);
+    // The signature covers the prepared message, which ends with the token.
+    // A different token next to the same prepared message must be refused:
+    // otherwise one signature would be good for any number of tokens.
+    expect(await verify(tampered, req.preparedMsg, sig, pub)).toBe(false);
+
+    // A token nobody was issued, with a signature that is perfectly valid
+    // for another one: the replay that would stuff a ballot box.
+    const forged = crypto.getRandomValues(new Uint8Array(req.token.length));
+    expect(await verify(forged, req.preparedMsg, sig, pub)).toBe(false);
+    // Nor can the token be swapped by rebuilding the prepared message around it.
+    const rebuilt = new Uint8Array(req.preparedMsg);
+    rebuilt.set(forged, rebuilt.length - forged.length);
+    expect(await verify(forged, rebuilt, sig, pub)).toBe(false);
+    // A prepared message of the wrong length is refused before any signature check.
+    expect(await verify(req.token, req.preparedMsg.slice(1), sig, pub)).toBe(false);
+    expect(await verify(new Uint8Array(0), req.preparedMsg, sig, pub)).toBe(false);
 
     // But tampering the prepared message breaks verification
     const tamperedPrepared = new Uint8Array(req.preparedMsg);

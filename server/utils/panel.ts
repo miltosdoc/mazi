@@ -10,16 +10,12 @@
  *      sha256(token). The token never appears next to a user id.
  *
  * Subsequent panel requests authenticate with `X-Panel-Token` (the raw
- * token, base64); we hash and look up. All reads/writes here go through
- * voteDb — the connection role that cannot read identity tables.
+ * token, base64); we hash and look up. All reads and writes go through the
+ * panel repository, on the connection role that cannot read identity tables.
  */
 import { createHash, randomBytes } from 'node:crypto';
-import { and, eq } from 'drizzle-orm';
-import { voteDb } from '../db';
-import {
-  panelists, panelProfiles,
-  type Panelist, type PanelProfile,
-} from '@shared/schema';
+import { panelRepo } from '../storage';
+import type { Panelist, PanelProfile } from '@shared/schema';
 import {
   panelProfileSchema, type PanelProfileInput,
   RECRUITMENT_CHANNELS, type RecruitmentChannel,
@@ -69,28 +65,10 @@ export async function registerPanelist(input: RegisterPanelistInput): Promise<Re
   }
   if (!verified) return { ok: false, status: 403, message: 'Invalid enrollment signature' };
 
-  const tokenHash = hashToken(input.token);
-  const [existing] = await voteDb.select().from(panelists).where(eq(panelists.tokenHash, tokenHash)).limit(1);
-  if (existing) return { ok: false, status: 409, message: 'Token already registered' };
-
-  const [panelist] = await voteDb.insert(panelists).values({
-    tokenHash,
-    sourceChannel: channel,
-  }).returning();
-
-  const refreshDueAt = new Date(Date.now() + 365 * 86_400_000);
-  await voteDb.insert(panelProfiles).values({
-    panelistId: panelist.id,
-    ageBand: profileParsed.data.ageBand,
-    gender: profileParsed.data.gender,
-    region: profileParsed.data.region,
-    education: profileParsed.data.education,
-    urbanity: profileParsed.data.urbanity,
-    pastVote2023: profileParsed.data.pastVote2023,
-    benchmarks: profileParsed.data.benchmarks,
-    refreshDueAt,
-  });
-
+  // The panelist and their profile are written together; a token already
+  // registered is refused by the unique index on its hash.
+  const panelist = await panelRepo.register(hashToken(input.token), channel, profileParsed.data);
+  if (!panelist) return { ok: false, status: 409, message: 'Token already registered' };
   return { ok: true, panelistId: panelist.id };
 }
 
@@ -103,24 +81,16 @@ export async function resolvePanelist(tokenB64: string | undefined): Promise<Pan
   } catch {
     return null;
   }
-  const [row] = await voteDb
-    .select()
-    .from(panelists)
-    .where(and(eq(panelists.tokenHash, tokenHash), eq(panelists.status, 'active')))
-    .limit(1);
+  const row = await panelRepo.findActiveByTokenHash(tokenHash);
   if (row) {
     // Best-effort activity stamp; never block the request on it.
-    Promise.resolve(
-      voteDb.update(panelists).set({ lastActiveAt: new Date() }).where(eq(panelists.id, row.id)),
-    ).catch(() => {});
+    panelRepo.touch(row.id).catch(() => {});
   }
-  return row ?? null;
+  return row;
 }
 
 export async function getProfile(panelistId: number): Promise<PanelProfile | null> {
-  const [row] = await voteDb.select().from(panelProfiles)
-    .where(eq(panelProfiles.panelistId, panelistId)).limit(1);
-  return row ?? null;
+  return panelRepo.getProfile(panelistId);
 }
 
 /** Annual refresh / correction. Full replace — partial profiles are invalid. */
@@ -129,17 +99,7 @@ export async function updateProfile(panelistId: number, profile: unknown): Promi
   if (!parsed.success) {
     return { ok: false, message: 'Invalid profile: ' + parsed.error.issues.map(i => i.message).join('; ') };
   }
-  await voteDb.update(panelProfiles).set({
-    ageBand: parsed.data.ageBand,
-    gender: parsed.data.gender,
-    region: parsed.data.region,
-    education: parsed.data.education,
-    urbanity: parsed.data.urbanity,
-    pastVote2023: parsed.data.pastVote2023,
-    benchmarks: parsed.data.benchmarks,
-    updatedAt: new Date(),
-    refreshDueAt: new Date(Date.now() + 365 * 86_400_000),
-  }).where(eq(panelProfiles.panelistId, panelistId));
+  await panelRepo.replaceProfile(panelistId, parsed.data);
   return { ok: true };
 }
 

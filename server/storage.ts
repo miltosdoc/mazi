@@ -23,6 +23,7 @@ export { AnalyticsRepository } from './storage/analytics';
 export { CredentialRepository } from './storage/credentials';
 export { MemberRemovalRepository } from './storage/member-removal';
 export { KeyRepository } from './storage/keys';
+export { PanelRepository } from './storage/panel';
 
 // Pre-instantiated repository instances (for use in routers)
 import { UserRepository } from './storage/users';
@@ -42,6 +43,7 @@ import { AnalyticsRepository } from './storage/analytics';
 import { CredentialRepository } from './storage/credentials';
 import { MemberRemovalRepository } from './storage/member-removal';
 import { KeyRepository } from './storage/keys';
+import { PanelRepository } from './storage/panel';
 
 export const userRepo = new UserRepository();
 export const communityRepo = new CommunityRepository();
@@ -60,3 +62,4 @@ export const analyticsRepo = new AnalyticsRepository();
 export const credentialRepo = new CredentialRepository();
 export const memberRemovalRepo = new MemberRemovalRepository();
 export const keyRepo = new KeyRepository();
+export const panelRepo = new PanelRepository();

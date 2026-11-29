@@ -221,20 +221,34 @@ export async function signBlinded(
   return bytesToBase64(blindSig);
 }
 
+/** Length of the random prefix the Randomized variant puts in front of the message (RFC 9474 §4.1). */
+const PREPARE_PREFIX_BYTES = 32;
+
 /**
- * Verify an RSA-PSS signature on `token` using the public key.
- * The signature produced by the blind signature flow verifies as a
- * standard RSA-PSS signature on the prepared message.
+ * Verify that `signatureB64` is the issuer's signature on this `token`.
  *
- * NOTE: The caller must pass the prepared message that was used during
- * the blind() call, because the Randomized variant injects entropy.
+ * The signature is made on the prepared message, which is 32 random bytes
+ * followed by the token. Both checks are needed:
+ *
+ *   1. the prepared message really ends with this token;
+ *   2. the signature is valid for the prepared message.
+ *
+ * Without the first, a signature obtained for one token would be accepted
+ * next to any other token: one member's single blind signature could be
+ * presented again and again with fresh tokens, each counted as a new ballot,
+ * and the earliest-cast time carried in the token could be rewritten.
  */
 export async function verify(
-  _token: Uint8Array,
+  token: Uint8Array,
   preparedMsg: Uint8Array,
   signatureB64: string,
   publicKey: PublicKey,
 ): Promise<boolean> {
+  if (token.length === 0 || preparedMsg.length !== PREPARE_PREFIX_BYTES + token.length) return false;
+  let difference = 0;
+  for (let i = 0; i < token.length; i++) difference |= token[i] ^ preparedMsg[PREPARE_PREFIX_BYTES + i];
+  if (difference !== 0) return false;
+
   const pubKey = await pubKeyFromBase64(publicKey.n, publicKey.e);
   const sig = base64ToBytes(signatureB64);
   return await suite.verify(pubKey, sig, preparedMsg);

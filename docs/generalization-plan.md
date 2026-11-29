@@ -58,7 +58,7 @@ So for invite-only and approval communities the guarantee is the admission list,
 | F | Democracy Points and Democracy Score vocabulary | `server/economy/`, `server/utils/democracy-score.ts`, `pages/democracy-points.tsx`, community dashboard and rails; "democra*" appears in 56 files | naming + feature flag |
 | G | Polling panel tied to Greek population statistics: NUTS-2 regions, 2023 vote, ELSTAT margins | `shared/polling.ts`, `shared/polling-schema.ts`, `server/stats/population-margins.ts`, `stats-sidecar/` | feature flag, not a rewrite |
 | H | Proposal categories lead with Politics, Local Government, Legislation, Elections, EU | `client/src/components/ui/category-icon.tsx` (Greek literals as keys) | 1 file + data |
-| I | Greek municipality seeding | `server/utils/osm-seed.ts` | feature flag |
+| I | Greek municipality seeding | `server/utils/osm-seed.ts` | removed (nothing called it) |
 | J | Gov.gr identity: columns, routes, Python service | `shared/schema.ts:28-37`, `server/routers/users.ts:195-340`, `server/routers/ballot.ts`, `ballot_service/`; 22 files, 105 references | isolate, do not delete |
 | K | General community auto-enrolment at sign-up | `server/auth.ts:445`, `:595` | product decision |
 | L | Greek text outside the locale files | 121 files in `client/src`, `server`, `shared` (emails, notifications, API messages, `refusalOptionLabel`, verify-ballot page) | not needed for a Greek launch; blocks any non-Greek community |
