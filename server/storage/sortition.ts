@@ -227,4 +227,13 @@ private async bodyIdsForProposal(proposalId: number): Promise<number[]> {
       .where(and(eq(sortitionMembers.bodyId, bodyId), eq(sortitionMembers.userId, userId)));
     return !!row;
   }
+
+  /** Every sortition body of one community, newest first. */
+  async listBodiesForCommunity(communityId: number): Promise<SortitionBody[]> {
+    return db
+      .select()
+      .from(sortitionBodies)
+      .where(eq(sortitionBodies.communityId, communityId))
+      .orderBy(desc(sortitionBodies.createdAt));
+  }
 }

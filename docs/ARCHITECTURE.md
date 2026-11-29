@@ -19,7 +19,7 @@ client (React)  ──HTTP──▶  routers  ──▶  storage  ──▶  Pos
 
 ### The boundary, and where it is not yet kept
 
-`scripts/check-modularity.cjs` runs in CI and enforces two things: a router does not import another domain's storage or utilities, and a router does not import the database client. The second rule has an allow-list of three routers that still query the database directly (`communities`, `proposals`, `surveys`). The list can only shrink: a new offender fails the check, and so does a listed router that no longer offends. About half of `server/utils/` also queries the database directly; that is not checked yet.
+`scripts/check-modularity.cjs` runs in CI and enforces two things: a router does not import another domain's storage or utilities, and a router does not import the database client. The second rule has an allow-list of two routers that still query the database directly (`proposals`, `surveys`). The list can only shrink: a new offender fails the check, and so does a listed router that no longer offends. About half of `server/utils/` also queries the database directly; that is not checked yet.
 
 ## The database
 

@@ -5,22 +5,8 @@
  */
 
 import type { Express, Request, Response } from 'express';
-import {  communityRepo, proposalRepo, sortitionRepo , storage, discoveryRepo } from '../storage';
-
-import { db } from '../db';
+import { communityRepo, proposalRepo, sortitionRepo, storage, discoveryRepo, userRepo } from '../storage';
 import { requireAuth } from '../auth';
-import { eq, ne, and, desc, sql, inArray, or } from 'drizzle-orm';
-import {
-  sortitionMembers,
-  sortitionBodies,
-  sortitionNotifications,
-  communityMembers,
-  communityJoinRequests,
-  proposals,
-  proposalSupport,
-  users,
-  castProposalVoteSchema,
-} from '@shared/schema';
 import { sanitizeCommunityCreateInput, sanitizeCommunityUpdateInput, assertCommunityRanges,
   canSubmitProposal,
   effectiveProposalPolicy,
@@ -60,10 +46,7 @@ export function registerCommunitiesRoutes(app: Express): void {
       const communityId = parseInt(req.params.id);
       if (!Number.isInteger(communityId)) return res.status(400).json({ message: 'Invalid community' });
       const pinned = req.body?.pinned === true;
-      const [row] = await db.update(communityMembers)
-        .set({ pinnedAt: pinned ? new Date() : null })
-        .where(and(eq(communityMembers.communityId, communityId), eq(communityMembers.userId, req.user.id)))
-        .returning({ pinnedAt: communityMembers.pinnedAt });
+      const row = await communityRepo.setPinned(communityId, req.user.id, pinned);
       if (!row) return res.status(404).json({ message: 'You are not a member of this community' });
       res.json({ pinnedAt: row.pinnedAt });
     } catch (error) {
@@ -80,31 +63,10 @@ export function registerCommunitiesRoutes(app: Express): void {
       const ids = list.map((c) => c.id);
 
       // Member counts per community
-      const memberRows = await db
-        .select({
-          communityId: communityMembers.communityId,
-          count: sql<number>`cast(count(*) as int)`,
-        })
-        .from(communityMembers)
-        .where(inArray(communityMembers.communityId, ids))
-        .groupBy(communityMembers.communityId);
-      const memberCounts = new Map(memberRows.map((r) => [r.communityId, r.count]));
+      const memberCounts = await communityRepo.memberCounts(ids);
 
       // Latest proposal per community
-      const latestRows = await db
-        .select({
-          id: proposals.id,
-          communityId: proposals.communityId,
-          question: proposals.question,
-          status: proposals.status,
-          createdAt: proposals.createdAt,
-        })
-        .from(proposals)
-        .where(and(
-          inArray(proposals.communityId, ids),
-          userId ? or(ne(proposals.status, 'draft'), eq(proposals.authorId, userId)) : ne(proposals.status, 'draft'),
-        ))
-        .orderBy(desc(proposals.createdAt));
+      const latestRows = await proposalRepo.listForCommunities(ids, userId);
       const latestByCommunity = new Map<number, typeof latestRows[number]>();
       for (const row of latestRows) {
         if (!latestByCommunity.has(row.communityId)) {
@@ -113,15 +75,7 @@ export function registerCommunitiesRoutes(app: Express): void {
       }
 
       // Most popular proposal per community — by distinct supporters
-      const supportRows = await db
-        .select({
-          proposalId: proposalSupport.proposalId,
-          supporters: sql<number>`cast(count(distinct ${proposalSupport.userId}) as int)`,
-        })
-        .from(proposalSupport)
-        .where(eq(proposalSupport.type, 'support'))
-        .groupBy(proposalSupport.proposalId);
-      const supportByProposal = new Map(supportRows.map((r) => [r.proposalId, r.supporters]));
+      const supportByProposal = await proposalRepo.supporterCounts(latestRows.map((r) => r.id));
 
       const popularByCommunity = new Map<number, { id: number; question: string; supporters: number }>();
       for (const row of latestRows) {
@@ -139,18 +93,7 @@ export function registerCommunitiesRoutes(app: Express): void {
       // Proposal counts per community — the card of the new design states a
       // count next to the member count, and deriving it from latestRows would
       // undercount once that query grows a limit.
-      const proposalCountRows = await db
-        .select({
-          communityId: proposals.communityId,
-          count: sql<number>`cast(count(*) as int)`,
-        })
-        .from(proposals)
-        .where(and(
-          inArray(proposals.communityId, ids),
-          userId ? or(ne(proposals.status, 'draft'), eq(proposals.authorId, userId)) : ne(proposals.status, 'draft'),
-        ))
-        .groupBy(proposals.communityId);
-      const proposalCounts = new Map(proposalCountRows.map((r) => [r.communityId, r.count]));
+      const proposalCounts = await proposalRepo.countByCommunity(ids, userId);
 
       // Which of these the viewer has saved, in one query rather than one per
       // card.
@@ -164,29 +107,13 @@ export function registerCommunitiesRoutes(app: Express): void {
       // The role comes back with the membership, not from a second pass:
       // the proposal policy needs it, and one query per row would turn the
       // directory into N queries.
-      const viewerMemberRows = userId
-        ? await db
-            .select({ communityId: communityMembers.communityId, role: communityMembers.role, pinnedAt: communityMembers.pinnedAt })
-            .from(communityMembers)
-            .where(and(
-              eq(communityMembers.userId, userId),
-              inArray(communityMembers.communityId, ids),
-            ))
-        : [];
+      const viewerMemberRows = userId ? await communityRepo.membershipsOf(userId, ids) : [];
       const roleOf = new Map(viewerMemberRows.map((r) => [r.communityId, r.role ?? 'member']));
       const memberOf = new Set(viewerMemberRows.map((r) => r.communityId));
       const pinnedAt = new Map(viewerMemberRows.filter((r) => r.pinnedAt).map((r) => [r.communityId, r.pinnedAt]));
       // Only THIS viewer's pending state is exposed in the public directory.
       // Request messages and other applicants remain in the admin endpoint.
-      const pendingRows = userId ? await db
-        .select({ communityId: communityJoinRequests.communityId })
-        .from(communityJoinRequests)
-        .where(and(
-          eq(communityJoinRequests.userId, userId),
-          eq(communityJoinRequests.status, 'pending'),
-          inArray(communityJoinRequests.communityId, ids),
-        )) : [];
-      const pendingIn = new Set(pendingRows.map((row) => row.communityId));
+      const pendingIn = userId ? await communityRepo.pendingRequestCommunityIds(userId, ids) : new Set<number>();
       const activeStatuses = new Set<string>(ACTIVE_PROPOSAL_STATES);
       const activeCounts = new Map<number, number>();
       for (const row of latestRows) {
@@ -281,8 +208,7 @@ export function registerCommunitiesRoutes(app: Express): void {
         (p) => p.status !== 'draft' || p.authorId === req.user?.id,
       );
       const authorIds = Array.from(new Set(visibleProposals.map((proposal) => proposal.authorId)));
-      const authorRows = authorIds.length ? await db.select({ id: users.id, name: users.name, username: users.username })
-        .from(users).where(inArray(users.id, authorIds)) : [];
+      const authorRows = await userRepo.getPublicNames(authorIds);
       const authorLabels = new Map(authorRows.map((author) => [author.id, author.name || `@${author.username}`]));
       const summary = buildCommunitySummary(community, visibleProposals, members.length, currentUserRole, req.user?.id);
       res.json({
@@ -412,19 +338,7 @@ export function registerCommunitiesRoutes(app: Express): void {
       const communityId = parseInt(req.params.id);
       const community = await communityRepo.getCommunity(communityId);
       if (!community) return res.status(404).json({ message: "Community not found" });
-      const rows = await db
-        .select({
-          userId: communityMembers.userId,
-          role: communityMembers.role,
-          joinedAt: communityMembers.joinedAt,
-          username: users.username,
-          name: users.name,
-          profilePicture: users.profilePicture,
-        })
-        .from(communityMembers)
-        .innerJoin(users, eq(users.id, communityMembers.userId))
-        .where(eq(communityMembers.communityId, communityId))
-        .orderBy(desc(communityMembers.joinedAt));
+      const rows = await communityRepo.listMembersWithProfile(communityId);
 
       // Hidden member lists still expose officeholders: whoever holds power
       // in the community stays publicly accountable. Members see everyone.
@@ -496,10 +410,7 @@ export function registerCommunitiesRoutes(app: Express): void {
       if (requests.length === 0) return res.json([]);
 
       const userIds = Array.from(new Set(requests.map(r => r.userId)));
-      const userRows = await db
-        .select({ id: users.id, username: users.username, name: users.name, profilePicture: users.profilePicture })
-        .from(users)
-        .where(inArray(users.id, userIds));
+      const userRows = await userRepo.getPublicProfiles(userIds);
       const userById = new Map(userRows.map(u => [u.id, u]));
 
       res.json(requests.map(r => ({ ...r, user: userById.get(r.userId) ?? null })));
@@ -523,14 +434,10 @@ export function registerCommunitiesRoutes(app: Express): void {
 
       // Verify ownership before changing state; an officer of one community
       // must not be able to decide another community's application by id.
-      const [request] = await db.select({ id: communityJoinRequests.id })
-        .from(communityJoinRequests)
-        .where(and(eq(communityJoinRequests.id, requestId), eq(communityJoinRequests.communityId, communityId), eq(communityJoinRequests.status, 'pending')));
+      const request = await communityRepo.getPendingJoinRequestIn(communityId, requestId);
       if (!request) return res.status(404).json({ message: "Pending request not found" });
       if (decision === 'approved') {
-        const [pending] = await db.select({ userId: communityJoinRequests.userId })
-          .from(communityJoinRequests).where(eq(communityJoinRequests.id, requestId));
-        const removal = pending ? await activeRemoval(communityId, pending.userId) : null;
+        const removal = await activeRemoval(communityId, request.userId);
         if (removal) {
           return res.status(409).json({ message: `This person was removed and can rejoin after ${removal.rejoinAfter.toISOString().slice(0, 10)}. Lift the removal in the members list first.` });
         }
@@ -601,10 +508,7 @@ export function registerCommunitiesRoutes(app: Express): void {
       let invitedUserId: number | null = null;
       if (typeof username === 'string' && username.trim()) {
         const handle = username.trim().replace(/^@/, '');
-        const [target] = await db
-          .select({ id: users.id })
-          .from(users)
-          .where(sql`lower(${users.username}) = lower(${handle})`);
+        const target = await userRepo.getUserByUsername(handle);
         if (!target) return res.status(404).json({ message: "No user with that username" });
 
         if (await communityRepo.isCommunityMember(communityId, target.id)) {
@@ -680,10 +584,7 @@ export function registerCommunitiesRoutes(app: Express): void {
       const targetIds = Array.from(new Set(invites.map(i => i.invitedUserId).filter((id): id is number => id != null)));
       const userById = new Map<number, { id: number; username: string; name: string | null; profilePicture: string | null }>();
       if (targetIds.length > 0) {
-        const rows = await db
-          .select({ id: users.id, username: users.username, name: users.name, profilePicture: users.profilePicture })
-          .from(users)
-          .where(inArray(users.id, targetIds));
+        const rows = await userRepo.getPublicProfiles(targetIds);
         rows.forEach(u => userById.set(u.id, u));
       }
 
@@ -1154,11 +1055,7 @@ export function registerCommunitiesRoutes(app: Express): void {
         return res.status(403).json({ message: "Not authorized" });
       }
       // Get all sortition bodies for this community
-      const bodies = await db
-        .select()
-        .from(sortitionBodies)
-        .where(eq(sortitionBodies.communityId, communityId))
-        .orderBy(desc(sortitionBodies.createdAt));
+      const bodies = await sortitionRepo.listBodiesForCommunity(communityId);
       // Enrich with member counts
       const enriched = await Promise.all(
         bodies.map(async (body) => {

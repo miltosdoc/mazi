@@ -590,4 +590,11 @@ export class UserRepository {
     return db.select({ id: users.id, name: users.name, username: users.username })
       .from(users).where(inArray(users.id, ids));
   }
+
+  /** Id, handle, name and picture for a set of members — what a list of people shows. */
+  async getPublicProfiles(ids: number[]): Promise<Array<{ id: number; username: string; name: string; profilePicture: string | null }>> {
+    if (ids.length === 0) return [];
+    return db.select({ id: users.id, username: users.username, name: users.name, profilePicture: users.profilePicture })
+      .from(users).where(inArray(users.id, ids));
+  }
 }

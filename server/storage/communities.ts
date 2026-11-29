@@ -6,7 +6,7 @@
  */
 
 import { db } from '../db';
-import { communities, communityMembers, communityJoinRequests, communityInvites, communitySettingVotes, type Community, type InsertCommunity, type CommunityMember, type CommunityJoinRequest, type CommunityInvite, type CommunitySettingVote } from '../../shared/schema';
+import { communities, communityMembers, communityJoinRequests, communityInvites, communitySettingVotes, users, type Community, type InsertCommunity, type CommunityMember, type CommunityJoinRequest, type CommunityInvite, type CommunitySettingVote } from '../../shared/schema';
 import { eq, and, inArray, desc, sql } from 'drizzle-orm';
 import { randomBytes } from 'node:crypto';
 import {
@@ -527,5 +527,79 @@ export class CommunityRepository {
     return [];
   }
 
-}
+  /** Pin or unpin a community in this member's own lists. Undefined when they are not a member. */
+  async setPinned(communityId: number, userId: number, pinned: boolean): Promise<{ pinnedAt: Date | null } | undefined> {
+    const [row] = await db.update(communityMembers)
+      .set({ pinnedAt: pinned ? new Date() : null })
+      .where(and(eq(communityMembers.communityId, communityId), eq(communityMembers.userId, userId)))
+      .returning({ pinnedAt: communityMembers.pinnedAt });
+    return row || undefined;
+  }
 
+  /** Member count for each of these communities, in one query. */
+  async memberCounts(communityIds: number[]): Promise<Map<number, number>> {
+    if (communityIds.length === 0) return new Map();
+    const rows = await db
+      .select({ communityId: communityMembers.communityId, count: sql<number>`cast(count(*) as int)` })
+      .from(communityMembers)
+      .where(inArray(communityMembers.communityId, communityIds))
+      .groupBy(communityMembers.communityId);
+    return new Map(rows.map((r) => [r.communityId, r.count]));
+  }
+
+  /** This member's role and pin in each of these communities, in one query. */
+  async membershipsOf(userId: number, communityIds: number[]): Promise<Array<{ communityId: number; role: string | null; pinnedAt: Date | null }>> {
+    if (communityIds.length === 0) return [];
+    return db
+      .select({ communityId: communityMembers.communityId, role: communityMembers.role, pinnedAt: communityMembers.pinnedAt })
+      .from(communityMembers)
+      .where(and(eq(communityMembers.userId, userId), inArray(communityMembers.communityId, communityIds)));
+  }
+
+  /** Which of these communities this person has a pending join request in. */
+  async pendingRequestCommunityIds(userId: number, communityIds: number[]): Promise<Set<number>> {
+    if (communityIds.length === 0) return new Set();
+    const rows = await db
+      .select({ communityId: communityJoinRequests.communityId })
+      .from(communityJoinRequests)
+      .where(and(
+        eq(communityJoinRequests.userId, userId),
+        eq(communityJoinRequests.status, 'pending'),
+        inArray(communityJoinRequests.communityId, communityIds),
+      ));
+    return new Set(rows.map((r) => r.communityId));
+  }
+
+  /** The member list with each member's public profile, newest member first. */
+  async listMembersWithProfile(communityId: number) {
+    return db
+      .select({
+        userId: communityMembers.userId,
+        role: communityMembers.role,
+        joinedAt: communityMembers.joinedAt,
+        username: users.username,
+        name: users.name,
+        profilePicture: users.profilePicture,
+      })
+      .from(communityMembers)
+      .innerJoin(users, eq(users.id, communityMembers.userId))
+      .where(eq(communityMembers.communityId, communityId))
+      .orderBy(desc(communityMembers.joinedAt));
+  }
+
+  /**
+   * A pending join request, only if it belongs to this community: an officer
+   * of one community must not decide another community's application by id.
+   */
+  async getPendingJoinRequestIn(communityId: number, requestId: number): Promise<{ id: number; userId: number } | undefined> {
+    const [row] = await db
+      .select({ id: communityJoinRequests.id, userId: communityJoinRequests.userId })
+      .from(communityJoinRequests)
+      .where(and(
+        eq(communityJoinRequests.id, requestId),
+        eq(communityJoinRequests.communityId, communityId),
+        eq(communityJoinRequests.status, 'pending'),
+      ));
+    return row || undefined;
+  }
+}

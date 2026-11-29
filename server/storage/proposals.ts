@@ -7,7 +7,7 @@
 
 import { db } from '../db';
 import { proposals, proposalSupport, proposalVotes, communities, users, type Proposal, type InsertProposal, type ProposalSupport, type ProposalVote } from '../../shared/schema';
-import { eq, and, desc, ilike, isNull, sql, count, inArray, notInArray } from 'drizzle-orm';
+import { eq, ne, or, and, desc, ilike, isNull, sql, count, inArray, notInArray } from 'drizzle-orm';
 import { isProposalState } from '../../shared/proposal-lifecycle';
 import { castProposalVoteWithChain, type VoteReceipt } from '../utils/vote-chain';
 
@@ -250,5 +250,53 @@ export class ProposalRepository {
       .select({ id: proposals.id, communityId: proposals.communityId, status: proposals.status })
       .from(proposals)
       .where(inArray(proposals.id, proposalIds));
+  }
+
+  /** Drafts are private to their author; everything else is shared. */
+  private visibleTo(viewerId: number | undefined) {
+    return viewerId
+      ? or(ne(proposals.status, 'draft'), eq(proposals.authorId, viewerId))
+      : ne(proposals.status, 'draft');
+  }
+
+  /** The proposals of these communities this viewer may see, newest first: the directory's teasers. */
+  async listForCommunities(communityIds: number[], viewerId?: number) {
+    if (communityIds.length === 0) return [];
+    return db
+      .select({
+        id: proposals.id,
+        communityId: proposals.communityId,
+        question: proposals.question,
+        status: proposals.status,
+        createdAt: proposals.createdAt,
+      })
+      .from(proposals)
+      .where(and(inArray(proposals.communityId, communityIds), this.visibleTo(viewerId)))
+      .orderBy(desc(proposals.createdAt));
+  }
+
+  /** How many proposals this viewer may see in each of these communities. */
+  async countByCommunity(communityIds: number[], viewerId?: number): Promise<Map<number, number>> {
+    if (communityIds.length === 0) return new Map();
+    const rows = await db
+      .select({ communityId: proposals.communityId, count: sql<number>`cast(count(*) as int)` })
+      .from(proposals)
+      .where(and(inArray(proposals.communityId, communityIds), this.visibleTo(viewerId)))
+      .groupBy(proposals.communityId);
+    return new Map(rows.map((r) => [r.communityId, r.count]));
+  }
+
+  /** Distinct supporters of each of these proposals. Proposals nobody supports are absent. */
+  async supporterCounts(proposalIds: number[]): Promise<Map<number, number>> {
+    if (proposalIds.length === 0) return new Map();
+    const rows = await db
+      .select({
+        proposalId: proposalSupport.proposalId,
+        supporters: sql<number>`cast(count(distinct ${proposalSupport.userId}) as int)`,
+      })
+      .from(proposalSupport)
+      .where(and(eq(proposalSupport.type, 'support'), inArray(proposalSupport.proposalId, proposalIds)))
+      .groupBy(proposalSupport.proposalId);
+    return new Map(rows.map((r) => [r.proposalId, r.supporters]));
   }
 }
