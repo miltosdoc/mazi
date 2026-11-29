@@ -7,11 +7,8 @@
 import type { Express, Request, Response } from 'express';
 import multer from 'multer';
 import rateLimit from 'express-rate-limit';
-import { votingRepo, proposalRepo } from '../storage';
+import { votingRepo, proposalRepo, communityRepo, platformRepo, surveyRepo } from '../storage';
 import { requireAuth, requireAdmin } from '../auth';
-import { db } from '../db';
-import { eq } from 'drizzle-orm';
-import { surveyPolls, communities } from '@shared/schema';
 import { reportRouteError } from '../utils/route-error';
 
 const SOCIAL_BOT_RE = /facebookexternalhit|twitterbot|linkedinbot|whatsapp|telegrambot|skypeuripreview|slackbot|discordbot|viber|pinterest|redditbot|mastodon/i;
@@ -67,7 +64,7 @@ export function registerMiscRoutes(app: Express): void {
       const id = parseInt(req.params.id, 10);
       const proposal = await proposalRepo.getProposal(id);
       if (!proposal) return next();
-      const [community] = await db.select().from(communities).where(eq(communities.id, proposal.communityId)).limit(1);
+      const community = await communityRepo.getCommunity(proposal.communityId);
       const base = `${req.protocol}://${req.get('host')}`;
       const description = `${(proposal.solution ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 180)} — Πρόταση στην κοινότητα ${community?.name ?? 'Mazi'}. Συμμετοχή στη συνδιαμόρφωση στο Mazi.`;
       res.send(renderOgPage({
@@ -85,7 +82,7 @@ export function registerMiscRoutes(app: Express): void {
     if (!SOCIAL_BOT_RE.test(req.get('User-Agent') || '')) return next();
     try {
       const id = parseInt(req.params.id, 10);
-      const [poll] = await db.select().from(surveyPolls).where(eq(surveyPolls.id, id)).limit(1);
+      const poll = await surveyRepo.getSurveyPoll(id);
       if (!poll || (poll.status !== 'live' && poll.status !== 'closed')) return next();
       const base = `${req.protocol}://${req.get('host')}`;
       const tierNote = poll.tier === 'certified'
@@ -109,7 +106,7 @@ export function registerMiscRoutes(app: Express): void {
     if (!SOCIAL_BOT_RE.test(req.get('User-Agent') || '')) return next();
     try {
       const id = parseInt(req.params.id, 10);
-      const [community] = await db.select().from(communities).where(eq(communities.id, id)).limit(1);
+      const community = await communityRepo.getCommunity(id);
       if (!community) return next();
       const base = `${req.protocol}://${req.get('host')}`;
       const description = `${(community.description ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160)} — Κοινότητα στο Mazi. Συμμετοχή στη συνδιαμόρφωση, τις προτάσεις και τις τηλεδιασκέψεις.`.trim();
@@ -378,8 +375,7 @@ export function registerMiscRoutes(app: Express): void {
   // more than that to an anonymous caller.
   app.get("/api/health", async (_req, res) => {
     try {
-      const { db } = await import('../db');
-      await db.execute('SELECT 1');
+      await platformRepo.ping();
       res.json({ status: 'healthy', timestamp: new Date().toISOString(), database: 'connected' });
     } catch (error) {
       reportRouteError(_req, error);

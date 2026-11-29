@@ -60,4 +60,8 @@ async searchCommunities(query: string, limit = 10): Promise<Community[]> {
     .limit(limit);
 }
 
+/** One round trip to the database; throws if it cannot be reached. */
+async ping(): Promise<void> {
+  await db.execute(sql`SELECT 1`);
+}
 }

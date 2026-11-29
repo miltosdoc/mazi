@@ -27,10 +27,7 @@ import { mkdir, rename, unlink, writeFile, stat } from 'fs/promises';
 import { existsSync, createReadStream } from 'fs';
 import path from 'path';
 import express from 'express';
-import { mediaRepo, proposalRepo, communityRepo } from '../storage';
-import { db } from '../db';
-import { proposals, communities, users, surveyPolls } from '@shared/schema';
-import { desc, eq, inArray, notInArray } from 'drizzle-orm';
+import { mediaRepo, proposalRepo, communityRepo, userRepo, surveyRepo } from '../storage';
 import { getActivityFeed } from '../storage/activity-feed';
 import { decodeFeedCursor, type FeedKind, type FeedScope, type FeedStage } from '@shared/activity-feed';
 import { requireAuth } from '../auth';
@@ -292,8 +289,7 @@ export function registerMediaRoutes(app: Express): void {
         ? withFlags
         : withFlags.filter((r) => !r.fileMissing);
       const uploaderIds = [...new Set(list.map(row => row.uploaderId))];
-      const uploaders = uploaderIds.length ? await db.select({ id: users.id, name: users.name, username: users.username })
-        .from(users).where(inArray(users.id, uploaderIds)) : [];
+      const uploaders = await userRepo.getPublicNames(uploaderIds);
       const byUploader = new Map(uploaders.map(user => [user.id, user]));
       res.json(list.map(row => ({ ...row, uploaderName: byUploader.get(row.uploaderId)?.name ?? null,
         uploaderUsername: byUploader.get(row.uploaderId)?.username ?? null })));
@@ -448,31 +444,10 @@ export function registerMediaRoutes(app: Express): void {
       const [mediaRows, proposalRows, surveyRows] = await Promise.all([
         wantMedia ? mediaRepo.feed({ limit: 20 }).then((rows) => filterMissingFiles(rows).filter((x) => !x.fileMissing)) : Promise.resolve([]),
         wantProposals
-          ? db.select({
-              id: proposals.id,
-              question: proposals.question,
-              solution: proposals.solution,
-              status: proposals.status,
-              kind: proposals.kind,
-              thumbnailKey: proposals.thumbnailKey,
-              createdAt: proposals.createdAt,
-              communityId: proposals.communityId,
-              communityName: communities.name,
-              authorName: users.name,
-            })
-            .from(proposals)
-            .innerJoin(communities, eq(proposals.communityId, communities.id))
-            .innerJoin(users, eq(proposals.authorId, users.id))
-            .where(notInArray(proposals.status, ['draft', 'archived']))
-            .orderBy(desc(proposals.createdAt))
-            .limit(20)
+          ? proposalRepo.recentPublic(20)
           : Promise.resolve([]),
         wantSurveys
-          ? db.select()
-              .from(surveyPolls)
-              .where(inArray(surveyPolls.status, ['live', 'closed']))
-              .orderBy(desc(surveyPolls.createdAt))
-              .limit(20)
+          ? surveyRepo.recentPublished(20)
           : Promise.resolve([]),
       ]);
 
@@ -611,10 +586,7 @@ async function filterMediaByCommunityVisibility<T extends { proposalId?: number 
 ): Promise<T[]> {
   const proposalIds = Array.from(new Set(rows.map((r) => r.proposalId).filter((x): x is number => !!x)));
   if (proposalIds.length === 0) return [];
-  const linkRows = await db
-    .select({ id: proposals.id, communityId: proposals.communityId, status: proposals.status })
-    .from(proposals)
-    .where(inArray(proposals.id, proposalIds));
+  const linkRows = await proposalRepo.getCommunityLinks(proposalIds);
   const communityByProposal = new Map(linkRows.filter((r) => r.status !== 'draft').map((r) => [r.id, r.communityId]));
   const visible = await visibleCommunityIdSet(Array.from(communityByProposal.values()), viewerId);
   return rows.filter((r) => {

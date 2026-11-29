@@ -18,10 +18,7 @@ import { mkdir, unlink, writeFile } from 'fs/promises';
 import { existsSync } from 'fs';
 import path from 'path';
 import express from 'express';
-import { and, desc, eq, getTableColumns } from 'drizzle-orm';
-import { db } from '../db';
-import { communityMedia, users } from '@shared/schema';
-import { communityRepo } from '../storage';
+import { communityRepo, mediaRepo } from '../storage';
 import { requireAuth } from '../auth';
 import { probeMedia, extractVideoThumbnail } from '../utils/media-probe';
 import { canViewCommunityContentById } from '../utils/community-visibility';
@@ -125,7 +122,7 @@ export function registerCommunityMediaRoutes(app: Express): void {
         logger.warn('library media probe failed', { communityId, err: probeErr?.message });
       }
 
-      const [row] = await db.insert(communityMedia).values({
+      const row = await mediaRepo.libraryCreate({
         communityId,
         uploaderId: userId,
         kind,
@@ -136,7 +133,7 @@ export function registerCommunityMediaRoutes(app: Express): void {
         sizeBytes: buffer.length,
         durationS: durationS > 0 ? String(durationS) : null,
         status: 'published',
-      }).returning();
+      });
 
       res.status(201).json(row);
       } catch (err: any) {
@@ -159,14 +156,7 @@ export function registerCommunityMediaRoutes(app: Express): void {
       return res.status(403).json({ message: 'library is members-only', contentHidden: true });
     }
 
-    const rows = await db.select({
-      ...getTableColumns(communityMedia),
-      uploaderName: users.name,
-      uploaderUsername: users.username,
-    }).from(communityMedia)
-      .leftJoin(users, eq(users.id, communityMedia.uploaderId))
-      .where(eq(communityMedia.communityId, communityId))
-      .orderBy(desc(communityMedia.pinned), desc(communityMedia.createdAt));
+    const rows = await mediaRepo.libraryList(communityId);
 
     // Hidden rows only for their uploader, curators, or platform admin.
     const curator = viewerId != null
@@ -189,12 +179,11 @@ export function registerCommunityMediaRoutes(app: Express): void {
     if (!Number.isFinite(communityId) || !Number.isFinite(mediaId)) {
       return res.status(400).json({ message: 'invalid id' });
     }
-    const [row] = await db.select().from(communityMedia)
-      .where(and(eq(communityMedia.id, mediaId), eq(communityMedia.communityId, communityId)));
+    const row = await mediaRepo.libraryGet(communityId, mediaId);
     if (!row) return res.status(404).json({ message: 'not found' });
 
     const curator = await canCurateLibrary(communityId, req.user);
-    const updates: Partial<typeof communityMedia.$inferInsert> = {};
+    const updates: Parameters<typeof mediaRepo.libraryUpdate>[1] = {};
 
     if (typeof req.body?.pinned === 'boolean') {
       // Pinning is a curator act: it decides what the community sees first.
@@ -223,8 +212,7 @@ export function registerCommunityMediaRoutes(app: Express): void {
       return res.status(400).json({ message: 'nothing to update' });
     }
 
-    const [updated] = await db.update(communityMedia).set(updates)
-      .where(eq(communityMedia.id, mediaId)).returning();
+    const updated = await mediaRepo.libraryUpdate(mediaId, updates);
     res.json(updated);
     } catch (err: any) {
       logger.error('library update failed', { err: err?.message });
@@ -239,8 +227,7 @@ export function registerCommunityMediaRoutes(app: Express): void {
     if (!Number.isFinite(communityId) || !Number.isFinite(mediaId)) {
       return res.status(400).json({ message: 'invalid id' });
     }
-    const [row] = await db.select().from(communityMedia)
-      .where(and(eq(communityMedia.id, mediaId), eq(communityMedia.communityId, communityId)));
+    const row = await mediaRepo.libraryGet(communityId, mediaId);
     if (!row) return res.status(404).json({ message: 'not found' });
 
     const curator = await canCurateLibrary(communityId, req.user);
@@ -248,7 +235,7 @@ export function registerCommunityMediaRoutes(app: Express): void {
       return res.status(403).json({ message: 'not allowed' });
     }
 
-    await db.delete(communityMedia).where(eq(communityMedia.id, mediaId));
+    await mediaRepo.libraryDelete(mediaId);
     for (const rel of [row.filePath, row.thumbPath]) {
       if (!rel) continue;
       try { await unlink(path.join(MEDIA_ROOT, rel)); } catch { /* best-effort */ }

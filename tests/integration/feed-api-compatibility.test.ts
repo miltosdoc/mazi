@@ -2,20 +2,25 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Express } from 'express';
 import { decodeFeedCursor, encodeFeedCursor } from '../../shared/activity-feed';
 
-// Exercise the registered handlers without a database or real media files.
+// Exercise the registered handlers without a database or real media files:
+// the router reaches the database only through the storage modules mocked here.
 // Native Android clients deserialize nextCursor as Long; the web feed has a
 // timestamp/source/id cursor and must never replace that native contract.
 const mocks = vi.hoisted(() => ({
   mediaFeed: vi.fn(),
   activityFeed: vi.fn(),
-  select: vi.fn(),
+  communityLinks: vi.fn(),
+  recentProposals: vi.fn(),
+  recentSurveys: vi.fn(),
   visibleCommunities: vi.fn(),
 }));
 
 vi.mock('../../server/storage', () => ({
-  mediaRepo: { feed: mocks.mediaFeed }, proposalRepo: {}, communityRepo: {},
+  mediaRepo: { feed: mocks.mediaFeed },
+  proposalRepo: { getCommunityLinks: mocks.communityLinks, recentPublic: mocks.recentProposals },
+  surveyRepo: { recentPublished: mocks.recentSurveys },
+  communityRepo: {}, userRepo: {},
 }));
-vi.mock('../../server/db', () => ({ db: { select: mocks.select } }));
 vi.mock('../../server/storage/activity-feed', () => ({ getActivityFeed: mocks.activityFeed }));
 vi.mock('../../server/auth', () => ({ requireAuth: vi.fn() }));
 vi.mock('../../server/utils/community-visibility', () => ({
@@ -48,7 +53,7 @@ async function request(route: string, query: Record<string, string>, viewerId?: 
 }
 
 function links(rows: { id: number; communityId: number; status?: string }[]) {
-  mocks.select.mockReturnValue({ from: () => ({ where: () => Promise.resolve(rows) }) });
+  mocks.communityLinks.mockResolvedValue(rows);
 }
 
 beforeEach(() => {
@@ -111,10 +116,7 @@ describe('native and web feed API compatibility', () => {
       { id: 5, communityId: 7, question: 'Public proposal', solution: 'Solution', createdAt: '2026-10-07T10:00:00Z', status: 'voting', kind: 'policy', thumbnailKey: null, communityName: 'Public', authorName: 'Alice' },
       { id: 6, communityId: 8, question: 'Private proposal', createdAt: '2026-10-07T11:00:00Z' },
     ];
-    const chain: any = {};
-    for (const method of ['from', 'innerJoin', 'where', 'orderBy']) chain[method] = () => chain;
-    chain.limit = () => Promise.resolve(rows);
-    mocks.select.mockReturnValue(chain);
+    mocks.recentProposals.mockResolvedValue(rows);
 
     const response = await request('/api/feed', { type: 'proposal' }, 99);
     expect(response.json).toHaveBeenCalledWith({
@@ -129,10 +131,7 @@ describe('native and web feed API compatibility', () => {
       { id: 6, communityId: 8, title: 'Private survey', createdAt: '2026-10-07T11:00:00Z' },
       { id: 7, communityId: null, title: 'Global survey', topicTag: 'environment', tier: 'quick', status: 'closed', createdAt: '2026-10-06T10:00:00Z' },
     ];
-    const chain: any = {};
-    for (const method of ['from', 'where', 'orderBy']) chain[method] = () => chain;
-    chain.limit = () => Promise.resolve(rows);
-    mocks.select.mockReturnValue(chain);
+    mocks.recentSurveys.mockResolvedValue(rows);
 
     const response = await request('/api/feed', { type: 'survey' }, 99);
     expect(response.json).toHaveBeenCalledWith({

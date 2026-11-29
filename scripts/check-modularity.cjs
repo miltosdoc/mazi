@@ -124,8 +124,7 @@ for (const [domain, config] of Object.entries(DOMAINS)) {
 // router that does it fails the check, and so does a listed router that no
 // longer needs to be listed.
 const ROUTERS_WITH_DIRECT_DB = [
-  "analytics.ts", "communities.ts", "community-media.ts", "livekit.ts",
-  "media.ts", "misc.ts", "proposals.ts", "surveys.ts",
+  "communities.ts", "proposals.ts", "surveys.ts",
 ];
 const routersDir = path.join(__dirname, "..", "server", "routers");
 const importsDb = (file) => /from\s+['"]\.\.\/db['"]/.test(fs.readFileSync(path.join(routersDir, file), "utf8"));

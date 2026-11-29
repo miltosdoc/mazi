@@ -218,4 +218,13 @@ private async bodyIdsForProposal(proposalId: number): Promise<number[]> {
       .where(inArray(sortitionBodies.communityId, memberships.map((m) => m.communityId)))
       .orderBy(desc(sortitionBodies.createdAt));
   }
+
+  /** Whether this member holds a seat on this jury. */
+  async isSortitionMember(bodyId: number, userId: number): Promise<boolean> {
+    const [row] = await db
+      .select({ id: sortitionMembers.id })
+      .from(sortitionMembers)
+      .where(and(eq(sortitionMembers.bodyId, bodyId), eq(sortitionMembers.userId, userId)));
+    return !!row;
+  }
 }

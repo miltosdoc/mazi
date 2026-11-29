@@ -25,9 +25,6 @@
 import type { Express } from 'express';
 import { randomBytes } from 'crypto';
 import { livekitRepo, communityRepo, sortitionRepo, proposalRepo } from '../storage';
-import { db } from '../db';
-import { communities, sortitionMembers, sortitionBodies, proposals } from '../../shared/schema';
-import { and, eq } from 'drizzle-orm';
 import { requireAuth } from '../auth';
 import {
   isLivekitConfigured,
@@ -67,10 +64,7 @@ function unavailable(res: any): void {
  */
 async function isCommunityHost(communityId: number, userId: number, isAdmin: boolean): Promise<boolean> {
   if (isAdmin) return true;
-  const [c] = await db.select({
-    creatorId: communities.creatorId,
-    adminIds: communities.adminIds,
-  }).from(communities).where(eq(communities.id, communityId));
+  const c = await communityRepo.getCommunity(communityId);
   if (!c) return false;
   if (c.creatorId === userId) return true;
   const adminIds = Array.isArray(c.adminIds) ? c.adminIds as number[] : [];
@@ -99,10 +93,7 @@ async function canManageRoom(
   }
   // Sortition rooms answer to the proposal the body was drawn for.
   if (room.sortitionBodyId) {
-    const [body] = await db
-      .select({ proposalId: sortitionBodies.proposalId })
-      .from(sortitionBodies)
-      .where(eq(sortitionBodies.id, room.sortitionBodyId));
+    const body = await sortitionRepo.getSortitionBody(room.sortitionBodyId);
     if (body?.proposalId) {
       const proposal = await proposalRepo.getProposal(body.proposalId);
       return proposal?.authorId === userId;
@@ -112,11 +103,7 @@ async function canManageRoom(
 }
 
 async function isSortitionMember(bodyId: number, userId: number): Promise<boolean> {
-  const [row] = await db
-    .select({ id: sortitionMembers.id })
-    .from(sortitionMembers)
-    .where(and(eq(sortitionMembers.bodyId, bodyId), eq(sortitionMembers.userId, userId)));
-  return !!row;
+  return sortitionRepo.isSortitionMember(bodyId, userId);
 }
 
 function newRoomName(prefix: string): string {
@@ -208,10 +195,7 @@ export function registerLivekitRoutes(app: Express): void {
       // Drives the "end for all" button. Same predicate as PATCH and the SFU
       // moderator grant, so what the button offers is what the server accepts.
       const isHost = await canManageRoom(room, userId, isAdmin);
-      const [community] = await db
-        .select({ name: communities.name })
-        .from(communities)
-        .where(eq(communities.id, room.communityId));
+      const community = room.communityId ? await communityRepo.getCommunity(room.communityId) : undefined;
       res.json({
         ...room,
         communityName: community?.name ?? null,
@@ -334,7 +318,7 @@ export function registerLivekitRoutes(app: Express): void {
       const existing = await livekitRepo.getForSortitionBody(bodyId);
       if (existing) return res.json(existing);
 
-      const [body] = await db.select().from(sortitionBodies).where(eq(sortitionBodies.id, bodyId));
+      const body = await sortitionRepo.getSortitionBody(bodyId);
       if (!body) return res.status(404).json({ message: 'sortition body not found' });
 
       let title = 'Σύσκεψη κληρωτού σώματος';

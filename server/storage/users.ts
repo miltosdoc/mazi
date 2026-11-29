@@ -584,5 +584,10 @@ export class UserRepository {
     return user;
   }
 
+  /** Id, name and handle for a set of members — what a list shows next to their work. */
+  async getPublicNames(ids: number[]): Promise<Array<{ id: number; name: string; username: string }>> {
+    if (ids.length === 0) return [];
+    return db.select({ id: users.id, name: users.name, username: users.username })
+      .from(users).where(inArray(users.id, ids));
+  }
 }
-

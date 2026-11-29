@@ -7,13 +7,14 @@
 import { db } from '../db';
 import {
   proposalMedia,
+  communityMedia,
   proposals,
   communities,
   users,
   type ProposalMedia,
   type InsertProposalMedia,
 } from '../../shared/schema';
-import { and, desc, eq, or, sql, inArray, isNull } from 'drizzle-orm';
+import { and, desc, eq, or, sql, inArray, isNull, getTableColumns } from 'drizzle-orm';
 
 export interface MediaWithContext extends ProposalMedia {
   proposalQuestion: string;
@@ -178,5 +179,41 @@ export class MediaRepository {
       .limit(limit);
 
     return rows as unknown as MediaWithContext[];
+  }
+
+  // ── Community library (files that live inside one community) ─────────────
+
+  async libraryCreate(values: typeof communityMedia.$inferInsert): Promise<typeof communityMedia.$inferSelect> {
+    const [row] = await db.insert(communityMedia).values(values).returning();
+    return row;
+  }
+
+  /** Every item of a community's library with its uploader's name; pinned first, then newest. */
+  async libraryList(communityId: number) {
+    return db.select({
+      ...getTableColumns(communityMedia),
+      uploaderName: users.name,
+      uploaderUsername: users.username,
+    }).from(communityMedia)
+      .leftJoin(users, eq(users.id, communityMedia.uploaderId))
+      .where(eq(communityMedia.communityId, communityId))
+      .orderBy(desc(communityMedia.pinned), desc(communityMedia.createdAt));
+  }
+
+  /** One item, only if it belongs to this community. */
+  async libraryGet(communityId: number, mediaId: number): Promise<typeof communityMedia.$inferSelect | undefined> {
+    const [row] = await db.select().from(communityMedia)
+      .where(and(eq(communityMedia.id, mediaId), eq(communityMedia.communityId, communityId)));
+    return row || undefined;
+  }
+
+  async libraryUpdate(mediaId: number, updates: Partial<typeof communityMedia.$inferInsert>): Promise<typeof communityMedia.$inferSelect> {
+    const [updated] = await db.update(communityMedia).set(updates)
+      .where(eq(communityMedia.id, mediaId)).returning();
+    return updated;
+  }
+
+  async libraryDelete(mediaId: number): Promise<void> {
+    await db.delete(communityMedia).where(eq(communityMedia.id, mediaId));
   }
 }

@@ -6,8 +6,8 @@
  */
 
 import { db } from '../db';
-import { proposals, proposalSupport, proposalVotes, type Proposal, type InsertProposal, type ProposalSupport, type ProposalVote } from '../../shared/schema';
-import { eq, and, desc, ilike, isNull, sql, count } from 'drizzle-orm';
+import { proposals, proposalSupport, proposalVotes, communities, users, type Proposal, type InsertProposal, type ProposalSupport, type ProposalVote } from '../../shared/schema';
+import { eq, and, desc, ilike, isNull, sql, count, inArray, notInArray } from 'drizzle-orm';
 import { isProposalState } from '../../shared/proposal-lifecycle';
 import { castProposalVoteWithChain, type VoteReceipt } from '../utils/vote-chain';
 
@@ -221,5 +221,34 @@ export class ProposalRepository {
     };
   }
 
-}
+  /** The newest proposals that are neither drafts nor archived, with community and author names: the feed's proposal cards. */
+  async recentPublic(limit: number) {
+    return db.select({
+      id: proposals.id,
+      question: proposals.question,
+      solution: proposals.solution,
+      status: proposals.status,
+      kind: proposals.kind,
+      thumbnailKey: proposals.thumbnailKey,
+      createdAt: proposals.createdAt,
+      communityId: proposals.communityId,
+      communityName: communities.name,
+      authorName: users.name,
+    })
+      .from(proposals)
+      .innerJoin(communities, eq(proposals.communityId, communities.id))
+      .innerJoin(users, eq(proposals.authorId, users.id))
+      .where(notInArray(proposals.status, ['draft', 'archived']))
+      .orderBy(desc(proposals.createdAt))
+      .limit(limit);
+  }
 
+  /** Which community each of these proposals belongs to, and its status. */
+  async getCommunityLinks(proposalIds: number[]): Promise<Array<{ id: number; communityId: number; status: string }>> {
+    if (proposalIds.length === 0) return [];
+    return db
+      .select({ id: proposals.id, communityId: proposals.communityId, status: proposals.status })
+      .from(proposals)
+      .where(inArray(proposals.id, proposalIds));
+  }
+}

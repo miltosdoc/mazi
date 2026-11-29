@@ -56,7 +56,7 @@ describe('community library routes', () => {
   });
 
   it('listing puts pinned items first, then newest', () => {
-    expect(router).toMatch(/orderBy\(desc\(communityMedia\.pinned\), desc\(communityMedia\.createdAt\)\)/);
+    expect(read('server/storage/media.ts')).toMatch(/orderBy\(desc\(communityMedia\.pinned\), desc\(communityMedia\.createdAt\)\)/);
   });
 
   it('shares the proposal-media validation rules (single source of truth)', () => {

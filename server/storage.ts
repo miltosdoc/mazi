@@ -23,6 +23,8 @@ export { PlatformRepository } from './storage/platform';
 export { MediaRepository } from './storage/media';
 export { LivekitRepository } from './storage/livekit';
 export { DiscoveryRepository } from './storage/discovery';
+export { SurveyRepository } from './storage/surveys';
+export { AnalyticsRepository } from './storage/analytics';
 
 // Pre-instantiated repository instances (for use in routers)
 import { UserRepository } from './storage/users';
@@ -38,6 +40,8 @@ import { PlatformRepository } from './storage/platform';
 import { MediaRepository } from './storage/media';
 import { LivekitRepository } from './storage/livekit';
 import { DiscoveryRepository } from './storage/discovery';
+import { SurveyRepository } from './storage/surveys';
+import { AnalyticsRepository } from './storage/analytics';
 
 export const userRepo = new UserRepository();
 export const communityRepo = new CommunityRepository();
@@ -52,6 +56,8 @@ export const platformRepo = new PlatformRepository();
 export const mediaRepo = new MediaRepository();
 export const livekitRepo = new LivekitRepository();
 export const discoveryRepo = new DiscoveryRepository();
+export const surveyRepo = new SurveyRepository();
+export const analyticsRepo = new AnalyticsRepository();
 
 // Legacy facade (backward compatibility)
 export { DatabaseStorage } from './storage/legacy';
