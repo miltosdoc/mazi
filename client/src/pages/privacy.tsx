@@ -80,12 +80,11 @@ function GreekContent() {
             ονοματεπώνυμο, κωδικός (scrypt-hashed, μη αναστρέψιμος).
           </li>
           <li>
-            <strong className="text-foreground">Ταυτοποίηση Gov.gr (προαιρετική):</strong> hash του ΑΦΜ,
-            hash του κωδικού δήλωσης, ονοματεπώνυμο, δήμος και ΤΚ από την Υπεύθυνη Δήλωση.
-          </li>
-          <li>
-            <strong className="text-foreground">Πολιτικές απόψεις (ειδική κατηγορία — Άρθρο 9 ΓΚΠΔ):</strong>{" "}
-            ψήφοι, προτάσεις, τροπολογίες, σχόλια στην διαβούλευση.
+            <strong className="text-foreground">Όσα γράφετε και ψηφίζετε:</strong>{" "}
+            ψήφοι, προτάσεις, τροπολογίες, σχόλια στη διαβούλευση. Ανάλογα με την κοινότητα (για
+            παράδειγμα σωματείο εργαζομένων, πολιτικός ή θρησκευτικός σύλλογος, σύλλογος ασθενών) μπορεί
+            να αποκαλύπτουν δεδομένα ειδικής κατηγορίας κατά το Άρθρο 9 ΓΚΠΔ, και τα επεξεργαζόμαστε
+            όλα σαν να είναι τέτοια.
           </li>
           <li>
             <strong className="text-foreground">Άμυνα κατά κατάχρησης:</strong> διεύθυνση IP, αναγνωριστικό
@@ -107,8 +106,7 @@ function GreekContent() {
         <p className="mt-3">
           <strong className="text-foreground">Δεν αποθηκεύουμε:</strong> τον αριθμό αστυνομικής
           ταυτότητας, ονόματα γονέων, διεύθυνση πέραν δήμου, ημερομηνία ή τόπο γέννησης, τηλέφωνο, ακριβείς
-          συντεταγμένες GPS. Το <strong>ίδιο το αρχείο PDF της Υπεύθυνης Δήλωσης δεν αποθηκεύεται</strong> —
-          διαβάζεται στη μνήμη, εξάγονται τα παραπάνω hashes και απορρίπτεται.
+          συντεταγμένες GPS. Το Mazi δεν ζητά ταυτοποίηση με κρατικό έγγραφο.
         </p>
       </section>
 
@@ -169,12 +167,8 @@ function GreekContent() {
           </li>
           <li>
             <strong className="text-foreground">Άρθρο 9(2)(α):</strong> ρητή συγκατάθεση — επεξεργασία
-            πολιτικών απόψεων. Έχετε δικαίωμα ανάκλησης ανά πάσα στιγμή χωρίς να επηρεάσει τη νομιμότητα
+            δεδομένων ειδικής κατηγορίας που μπορεί να αποκαλύπτουν όσα γράφετε και ψηφίζετε. Έχετε δικαίωμα ανάκλησης ανά πάσα στιγμή χωρίς να επηρεάσει τη νομιμότητα
             προηγούμενης επεξεργασίας.
-          </li>
-          <li>
-            <strong className="text-foreground">Άρθρο 9(2)(δ):</strong> καρβ-άουτ μη κερδοσκοπικής
-            ένωσης — επικουρική βάση για την επεξεργασία πολιτικών απόψεων μελών.
           </li>
           <li>
             <strong className="text-foreground">Άρθρο 6(1)(γ):</strong> εξέταση αναφορών παράνομου
@@ -253,7 +247,7 @@ function GreekContent() {
             <strong className="text-foreground">Διαγραφή (Άρθρο 17):</strong>{" "}
             <code className="bg-muted px-1.5 py-0.5 rounded text-xs">POST /api/user/erasure-request</code> —
             επεξεργάζεται χειροκίνητα εντός 30 ημερών. Λόγω της αλυσίδας hash των ψήφων, η διαγραφή
-            πολιτικών απόψεων από ενεργές ψηφοφορίες αναβάλλεται μέχρι το κλείσιμό τους· τα υπόλοιπα
+            των ψήφων σας από ενεργές ψηφοφορίες αναβάλλεται μέχρι το κλείσιμό τους· τα υπόλοιπα
             προσωπικά δεδομένα διαγράφονται άμεσα.
           </li>
           <li>
@@ -276,10 +270,6 @@ function GreekContent() {
         <h2 className="text-xl font-semibold text-foreground mb-3">8. Ασφάλεια</h2>
         <ul className="list-disc pl-6 space-y-2">
           <li>Κωδικοί κρυπτογραφούνται με scrypt + ανά-εγγραφή salt.</li>
-          <li>
-            Το SALT_KEY για το hashing του ΑΦΜ φορτώνεται από περιβάλλον και είναι υποχρεωτικό — η
-            εφαρμογή δεν εκκινεί χωρίς αυτό. Το salted hash του ΑΦΜ είναι ψευδώνυμο, όχι ανώνυμο.
-          </li>
           <li>Rate limiting σε όλα τα ευαίσθητα endpoints (auth, ψηφοφορία, αιτήματα διαγραφής).</li>
           <li>Έλεγχος αλυσίδας hash για τις ψήφους (tamper-evidence).</li>
           <li>CSRF προστασία (double-submit token) και CORS allowlist.</li>
@@ -336,12 +326,10 @@ function EnglishContent() {
             (scrypt-hashed, non-reversible).
           </li>
           <li>
-            <strong className="text-foreground">Gov.gr verification (optional):</strong> salted AFM hash,
-            salted doc-code hash, first/last name, municipality, postcode from the Solemn Declaration.
-          </li>
-          <li>
-            <strong className="text-foreground">Political opinions (special category — Art. 9 GDPR):</strong>{" "}
-            votes, proposals, amendments, deliberation comments.
+            <strong className="text-foreground">What you write and how you vote:</strong>{" "}
+            votes, proposals, amendments, deliberation comments. Depending on the community (for example
+            a trade union, a political or religious association, a patients' association) these may
+            reveal special-category data under Art. 9 GDPR, and we handle all of them as if they do.
           </li>
           <li>
             <strong className="text-foreground">Abuse defense:</strong> IP address, device fingerprint,
@@ -362,9 +350,7 @@ function EnglishContent() {
         <p className="mt-3">
           <strong className="text-foreground">We do NOT store:</strong> your ID-card number, parents'
           names, street address beyond municipality, date or place of birth, phone, precise GPS
-          coordinates. The{" "}
-          <strong>Solemn Declaration PDF itself is not retained</strong> — it is processed in memory, the
-          hashes above are extracted, and the file is discarded.
+          coordinates. Mazi does not ask you to identify yourself with a government document.
         </p>
       </section>
 
@@ -425,12 +411,8 @@ function EnglishContent() {
           </li>
           <li>
             <strong className="text-foreground">Art. 9(2)(a):</strong> explicit consent — processing of
-            political opinions. You may withdraw at any time without affecting the lawfulness of prior
+            special-category data that what you write and how you vote may reveal. You may withdraw at any time without affecting the lawfulness of prior
             processing.
-          </li>
-          <li>
-            <strong className="text-foreground">Art. 9(2)(d):</strong> not-for-profit association carve-out
-            — secondary basis for processing members' political opinions.
           </li>
           <li>
             <strong className="text-foreground">Art. 6(1)(c):</strong> reviewing illegal-content
@@ -506,8 +488,8 @@ function EnglishContent() {
           <li>
             <strong className="text-foreground">Erasure (Art. 17):</strong>{" "}
             <code className="bg-muted px-1.5 py-0.5 rounded text-xs">POST /api/user/erasure-request</code> —
-            processed manually within 30 days. Because of the vote hash chain, erasure of political-opinion
-            data from active votes is deferred until those votes close; all other personal data is erased
+            processed manually within 30 days. Because of the vote hash chain, erasure of your votes
+            from active votes is deferred until those votes close; all other personal data is erased
             immediately.
           </li>
           <li>
@@ -530,10 +512,6 @@ function EnglishContent() {
         <h2 className="text-xl font-semibold text-foreground mb-3">8. Security</h2>
         <ul className="list-disc pl-6 space-y-2">
           <li>Passwords are hashed with scrypt + per-record salt.</li>
-          <li>
-            The AFM-hashing SALT_KEY is loaded from environment and is mandatory — the application will
-            not start without it. The salted AFM hash is pseudonymous, not anonymous.
-          </li>
           <li>Rate limiting on all sensitive endpoints (auth, voting, erasure requests).</li>
           <li>Tamper-evident vote hash chain.</li>
           <li>CSRF protection (double-submit token) and CORS allowlist.</li>
