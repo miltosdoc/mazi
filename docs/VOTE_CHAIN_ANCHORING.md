@@ -9,7 +9,7 @@ OpenTimestamps. Together: the chain shows *what* is in the box, GitHub shows
 impossible to move afterwards, for anyone.
 
 Every proposal's final vote is an append-only SHA-256 hash chain
-(`server/utils/vote-chain.ts`). Each row's `row_hash` binds the previous
+(`server/voting/vote-chain.ts`). Each row's `row_hash` binds the previous
 row's hash, the ballot and the cast time, so editing or deleting a row
 breaks the chain from that point on.
 

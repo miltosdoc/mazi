@@ -92,6 +92,19 @@ describe.skipIf(!hasDatabase)('password reset links', () => {
     expect((await credentialRepo.findResetToken(`${tag}-two`))?.usedAt).toBeNull();
   });
 
+  it('the retention sweep removes used and long-expired links and keeps a live one', async () => {
+    const { userRepo, credentialRepo } = await load();
+    const user = await userRepo.registerUser(account(`${tag}p`), consent, activity);
+    createdUserIds.push(user.id);
+    const expired = await credentialRepo.issueResetToken({ userId: user.id, tokenHash: `${tag}-expired`, issuedById: null, expiresAt: new Date(Date.now() - 2 * 86_400_000) });
+    await credentialRepo.issueResetToken({ userId: user.id, tokenHash: `${tag}-live`, issuedById: null, expiresAt: new Date(Date.now() + 60_000) });
+    // Issuing the second retired the first, so it is both used and expired.
+    expect(expired.id).toBeGreaterThan(0);
+    await credentialRepo.purgeSpent();
+    expect(await credentialRepo.findResetToken(`${tag}-expired`)).toBeUndefined();
+    expect((await credentialRepo.findResetToken(`${tag}-live`))?.usedAt).toBeNull();
+  });
+
   it('works once: the second use changes nothing', async () => {
     const { userRepo, credentialRepo } = await load();
     const user = await userRepo.registerUser(account(`${tag}f`), consent, activity);

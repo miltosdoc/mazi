@@ -5,17 +5,14 @@
  * Import this module during server startup to wire up the job queue.
  */
 
-import { registerHandler, startWorker, enqueueJob, enqueueSortitionTimeout, enqueueNotification, type JobPayload } from './job-queue';
+import { registerHandler, startWorker, enqueueJob, enqueueSortitionTimeout, enqueueNotification, cleanupOldJobs, type JobPayload } from './job-queue';
 import { isCollecting, lockCollectedOptions } from './option-collection';
 import { proposalKindOf } from '@shared/proposal-kinds';
 import { handleSortitionCompletion, transitionToValidation } from './proposal-state-machine';
 import { checkSortitionTimeout, completeSortitionBody } from './sortition-timeout';
 import { synthesisJuryTerms } from '@shared/community-settings';
-import { db } from '../db';
-import { communityRepo, livekitRepo, proposalRepo } from '../storage';
+import { communityRepo, credentialRepo, livekitRepo, notificationRepo, proposalRepo, sortitionRepo } from '../storage';
 import { everyAcrossInstances } from './sweep-claim';
-import { sortitionBodies, proposals, proposalAmendments } from '@shared/schema';
-import { and, eq, lt, isNotNull, inArray, sql } from 'drizzle-orm';
 import {
   cleanupEmailDeliveries,
   deliverJurorEmail,
@@ -115,6 +112,8 @@ async function handleRecalculateScore(payload: JobPayload): Promise<void> {
 // ─── Handler: cleanup_expired ───────────────────────────────────────────────
 
 const NOTIFICATION_RETENTION_DAYS = 30;
+/** Finished jobs are kept this long: enough to see what a failed one said. */
+const JOB_RETENTION_DAYS = 7;
 
 /**
  * Nothing ever deleted a notification, so every account accumulated them
@@ -126,45 +125,20 @@ const NOTIFICATION_RETENTION_DAYS = 30;
  * seen would hide it rather than tidy it.
  */
 async function handleCleanupExpired(_payload: JobPayload): Promise<void> {
-  const deleted = await db.execute(sql`
-    DELETE FROM sortition_notifications
-    WHERE read = true
-      AND created_at < NOW() - (${NOTIFICATION_RETENTION_DAYS} || ' days')::interval
-    RETURNING id
-  `);
-  if (deleted.rows.length > 0) {
-    console.log(`[cleanup] removed ${deleted.rows.length} read notifications older than ${NOTIFICATION_RETENTION_DAYS}d`);
+  const notifications = await notificationRepo.deleteReadOlderThan(NOTIFICATION_RETENTION_DAYS);
+  if (notifications > 0) {
+    console.log(`[cleanup] removed ${notifications} read notifications older than ${NOTIFICATION_RETENTION_DAYS}d`);
   }
 
-  // Spent reset links. A used or expired token can no longer do anything,
-  // but the row still ties an account to the moment someone asked for it —
-  // and to the IP they asked from. There is no reason to keep either.
-  const resets = await db.execute(sql`
-    DELETE FROM password_reset_tokens
-    WHERE used_at IS NOT NULL OR expires_at < NOW() - INTERVAL '24 hours'
-    RETURNING id
-  `);
-  if (resets.rows.length > 0) {
-    console.log(`[cleanup] removed ${resets.rows.length} spent password reset tokens`);
-  }
+  // Spent reset and confirmation links, and the reset throttle ledger.
+  const spent = await credentialRepo.purgeSpent();
+  if (spent.resetTokens > 0) console.log(`[cleanup] removed ${spent.resetTokens} spent password reset tokens`);
+  if (spent.verificationTokens > 0) console.log(`[cleanup] removed ${spent.verificationTokens} spent email verification tokens`);
 
-  // Rate-limit counters past every window they could still be counted in.
-  await db.execute(sql`
-    DELETE FROM password_reset_requests
-    WHERE requested_at < NOW() - INTERVAL '24 hours'
-  `);
-
-  // Spent confirmation links. Kept a week past expiry rather than dropped at
-  // expiry, so "this link is dead" and "this link never existed" stay the
-  // same answer for as long as anyone is plausibly still clicking one.
-  const verifications = await db.execute(sql`
-    DELETE FROM email_verification_tokens
-    WHERE used_at IS NOT NULL OR expires_at < NOW() - INTERVAL '7 days'
-    RETURNING id
-  `);
-  if (verifications.rows.length > 0) {
-    console.log(`[cleanup] removed ${verifications.rows.length} spent email verification tokens`);
-  }
+  // The queue's own history. Nothing deleted a finished job before, so the
+  // table gained a row for every sweep and every notification, for ever.
+  const finishedJobs = await cleanupOldJobs(JOB_RETENTION_DAYS);
+  if (finishedJobs > 0) console.log(`[cleanup] removed ${finishedJobs} finished jobs older than ${JOB_RETENTION_DAYS}d`);
 
   const mails = await cleanupEmailDeliveries();
   if (mails > 0) {
@@ -196,10 +170,7 @@ async function handleSendJurorEmail(payload: JobPayload): Promise<void> {
 async function handleSortitionTimeout(payload: JobPayload): Promise<void> {
   
   // Query all active sortition bodies
-  const activeBodies = await db
-    .select()
-    .from(sortitionBodies)
-    .where(eq(sortitionBodies.status, 'active'));
+  const activeBodies = await sortitionRepo.listActiveBodies();
   
   let processed = 0;
   
@@ -233,7 +204,7 @@ async function handleSortitionTimeout(payload: JobPayload): Promise<void> {
 async function handleRefreshFinalText(payload: JobPayload): Promise<void> {
   const { proposalId } = payload.data as { proposalId: number };
   if (typeof proposalId !== 'number') return;
-  const [proposal] = await db.select().from(proposals).where(eq(proposals.id, proposalId));
+  const proposal = await proposalRepo.getProposal(proposalId);
   // final_review is included: judging an amendment there has to move the
   // merged text, or the decision would be recorded and never reach the
   // ballot — final_review->voting only freezes the options, it does not
@@ -256,16 +227,7 @@ export async function handlePhaseAutoAdvance(_payload: JobPayload): Promise<void
   const now = new Date();
 
   // Find proposals in timed phases where deadline has passed.
-  const expired = await db
-    .select()
-    .from(proposals)
-    .where(
-      and(
-        inArray(proposals.status, ['author_review', 'community_signal', 'final_review', 'voting']),
-        isNotNull(proposals.phaseDeadline),
-        lt(proposals.phaseDeadline, now),
-      ),
-    );
+  const expired = await proposalRepo.listPastDeadline(now);
 
   for (const proposal of expired) {
     try {
@@ -352,10 +314,7 @@ const REVIEW_GRACE_MS = 15 * 60_000;
 
 async function rescueStalledReviews(now: Date): Promise<void> {
   const cutoff = new Date(now.getTime() - REVIEW_GRACE_MS);
-  const stalled = await db
-    .select()
-    .from(proposals)
-    .where(and(eq(proposals.status, 'review'), lt(proposals.updatedAt, cutoff)));
+  const stalled = await proposalRepo.listStalledInReview(cutoff);
 
   for (const proposal of stalled) {
     try {
@@ -482,7 +441,7 @@ export function registerAllHandlers(): void {
  * Start the job queue worker and sortition timeout scheduler.
  * Returns a cleanup function to stop both.
  */
-export function startJobQueue(): () => void {
+export function startJobQueue(): () => Promise<void> {
   // Register handlers first
   registerAllHandlers();
   
@@ -552,8 +511,7 @@ export function startJobQueue(): () => void {
     enqueueJob({ type: 'discord_closing_sweep', data: {}, priority: 'low' }).catch(() => {});
   });
 
-  return () => {
-    stopWorker();
+  return async () => {
     clearInterval(removalSweepId);
     clearInterval(discordSweepId);
     clearInterval(anchorSweepId);
@@ -564,5 +522,7 @@ export function startJobQueue(): () => void {
     clearInterval(conferenceReminderId);
     clearInterval(cleanupId);
     clearTimeout(firstCleanupId);
+    // Last: the timers above can no longer add work, and the job in hand finishes.
+    await stopWorker();
   };
 }

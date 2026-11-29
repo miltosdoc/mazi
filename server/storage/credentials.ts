@@ -14,7 +14,7 @@
 
 import { db, pool } from '../db';
 import { users, passwordResetTokens, passwordResetRequests, emailVerificationTokens } from '../../shared/schema';
-import { and, count, eq, gte, isNull } from 'drizzle-orm';
+import { and, count, eq, gte, isNotNull, isNull, or, sql } from 'drizzle-orm';
 
 type EmailVerificationToken = typeof emailVerificationTokens.$inferSelect;
 type PasswordResetToken = typeof passwordResetTokens.$inferSelect;
@@ -125,7 +125,28 @@ export class CredentialRepository {
     return Number(recent);
   }
 
-  // ── sessions ───────────────────────────────────────────────────────────
+// ── retention ──────────────────────────────────────────────────────────
+
+  /**
+   * Delete what no longer does anything. A used or expired reset link still
+   * ties an account to the moment someone asked for it, and to the address
+   * they asked from; the throttle ledger is spent after a day. Confirmation
+   * links are kept a week past expiry so "this link is dead" and "this link
+   * never existed" stay the same answer while someone may still click one.
+   */
+  async purgeSpent(): Promise<{ resetTokens: number; verificationTokens: number }> {
+    const resets = await db.delete(passwordResetTokens)
+      .where(or(isNotNull(passwordResetTokens.usedAt), sql`${passwordResetTokens.expiresAt} < now() - interval '24 hours'`))
+      .returning({ id: passwordResetTokens.id });
+    await db.delete(passwordResetRequests)
+      .where(sql`${passwordResetRequests.requestedAt} < now() - interval '24 hours'`);
+    const verifications = await db.delete(emailVerificationTokens)
+      .where(or(isNotNull(emailVerificationTokens.usedAt), sql`${emailVerificationTokens.expiresAt} < now() - interval '7 days'`))
+      .returning({ id: emailVerificationTokens.id });
+    return { resetTokens: resets.length, verificationTokens: verifications.length };
+  }
+
+    // ── sessions ───────────────────────────────────────────────────────────
 
   /** End every session of an account: whoever the password was taken back from must not stay signed in. */
   async dropSessions(userId: number): Promise<void> {

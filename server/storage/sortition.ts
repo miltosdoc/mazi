@@ -325,4 +325,9 @@ private async bodyIdsForProposal(proposalId: number): Promise<number[]> {
       .returning({ id: sortitionBodies.id });
     return closed.map((b) => b.id);
   }
+
+  /** Every body currently waiting on its members, across all communities. */
+  async listActiveBodies(): Promise<SortitionBody[]> {
+    return db.select().from(sortitionBodies).where(eq(sortitionBodies.status, 'active'));
+  }
 }

@@ -11,11 +11,13 @@
  * Jobs are stored in a jobs table and processed by a worker loop.
  * 
  * Job states: pending → processing → completed | failed
- * Failed jobs are retried with exponential backoff (max 3 retries).
+ * A failed job is retried after a growing delay (max 3 retries). A job whose
+ * instance died while processing it is taken again after 30 minutes.
  */
 
-import { db } from '../db';
-import { sql } from 'drizzle-orm';
+import { jobRepo } from '../storage';
+import type { StoredJob } from '../storage/jobs';
+import { logger } from './logger';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -56,215 +58,163 @@ export interface Job {
   maxRetries: number;
 }
 
-// ─── Job Queue ──────────────────────────────────────────────────────────────
+// ─── Job Queue ───────────────────────────────────────────────────────────────
 
 /**
  * Enqueue a job for async processing.
- * 
+ *
  * @param payload - Job payload with type and data
  * @returns Job ID for tracking
  */
 export async function enqueueJob(payload: JobPayload): Promise<string> {
-  const jobId = generateJobId();
-  const priority = payload.priority || 'normal';
-  const maxRetries = payload.maxRetries || 3;
-  
-  // TODO: Create jobs table in schema
-  // For now, use a raw SQL insert
-  await db.execute(sql`
-    INSERT INTO jobs (id, type, payload, status, priority, retry_count, max_retries, created_at)
-    VALUES (${jobId}, ${payload.type}, ${JSON.stringify(payload)}, 'pending', ${priority}, 0, ${maxRetries}, NOW())
-  `);
-  
-  return jobId;
+  const id = generateJobId();
+  await jobRepo.enqueue({
+    id,
+    type: payload.type,
+    payload,
+    priority: payload.priority || 'normal',
+    maxRetries: payload.maxRetries ?? 3,
+  });
+  return id;
+}
+
+function toJob(row: StoredJob): Job {
+  return {
+    id: row.id,
+    type: row.type as JobType,
+    payload: row.payload as JobPayload,
+    status: row.status as Job['status'],
+    createdAt: row.createdAt,
+    startedAt: row.startedAt ?? undefined,
+    completedAt: row.completedAt ?? undefined,
+    error: row.error ?? undefined,
+    retryCount: row.retryCount,
+    maxRetries: row.maxRetries,
+  };
 }
 
 /**
- * Get the next pending job to process.
- * 
- * Jobs are processed in priority order (high > normal > low), then FIFO.
- * Uses SELECT FOR UPDATE SKIP LOCKED to avoid race conditions.
+ * Take the next job that is due (high > normal > low, then oldest first).
+ * Safe with several instances polling: see JobRepository.claimNext.
  */
 export async function getNextJob(): Promise<Job | null> {
-  const result = await db.execute(sql`
-    SELECT * FROM jobs 
-    WHERE status = 'pending' 
-    ORDER BY 
-      CASE priority 
-        WHEN 'high' THEN 1 
-        WHEN 'normal' THEN 2 
-        WHEN 'low' THEN 3 
-      END,
-      created_at ASC
-    LIMIT 1
-    FOR UPDATE SKIP LOCKED
-  `);
-  
-  if (result.rows.length === 0) return null;
-  
-  const job = result.rows[0] as unknown as Job;
-  
-  // Mark as processing
-  await db.execute(sql`
-    UPDATE jobs SET status = 'processing', started_at = NOW() WHERE id = ${job.id}
-  `);
-  
-  return job;
+  const row = await jobRepo.claimNext();
+  return row ? toJob(row) : null;
 }
 
-/**
- * Mark a job as completed.
- */
+/** Mark a job as completed. */
 export async function completeJob(jobId: string, result?: any): Promise<void> {
-  await db.execute(sql`
-    UPDATE jobs SET status = 'completed', completed_at = NOW(), result = ${result ? JSON.stringify(result) : null} WHERE id = ${jobId}
-  `);
+  await jobRepo.complete(jobId, result);
 }
 
 /**
- * Mark a job as failed and schedule retry if retries remain.
+ * Mark a job as failed. With retries left it is tried again after a delay
+ * that grows with each attempt (30 s, 2 min, 8 min).
  */
 export async function failJob(jobId: string, error: string, retry: boolean = true): Promise<void> {
-  const job = await getJob(jobId);
-  if (!job) return;
-  
-  if (retry && job.retryCount < job.maxRetries) {
-    // The next poll picks the job back up; exponential backoff is not yet
-    // wired into the queue (no scheduled-job mechanism in place).
-    await db.execute(sql`
-      UPDATE jobs
-      SET status = 'pending', error = ${error}, retry_count = ${job.retryCount + 1}, started_at = NULL
-      WHERE id = ${jobId}
-    `);
-  } else {
-    // Max retries exceeded — mark as permanently failed
-    await db.execute(sql`
-      UPDATE jobs SET status = 'failed', error = ${error} WHERE id = ${jobId}
-    `);
-  }
+  await jobRepo.fail(jobId, error, retry);
 }
 
-/**
- * Get a job by ID.
- */
+/** Get a job by ID. */
 export async function getJob(jobId: string): Promise<Job | null> {
-  const result = await db.execute(sql`
-    SELECT * FROM jobs WHERE id = ${jobId}
-  `);
-  
-  return result.rows[0] as unknown as Job || null;
+  const row = await jobRepo.get(jobId);
+  return row ? toJob(row) : null;
 }
 
-/**
- * Get all pending jobs (for monitoring).
- */
+/** Get all pending jobs (for monitoring). */
 export async function getPendingJobs(): Promise<Job[]> {
-  const result = await db.execute(sql`
-    SELECT * FROM jobs WHERE status = 'pending' ORDER BY created_at ASC
-  `);
-  
-  return result.rows as unknown as Job[];
+  return (await jobRepo.listByStatus('pending')).map(toJob);
 }
 
-/**
- * Get all failed jobs (for monitoring/retry).
- */
+/** Get all failed jobs (for monitoring/retry). */
 export async function getFailedJobs(): Promise<Job[]> {
-  const result = await db.execute(sql`
-    SELECT * FROM jobs WHERE status = 'failed' ORDER BY created_at DESC
-  `);
-  
-  return result.rows as unknown as Job[];
+  return (await jobRepo.listByStatus('failed')).map(toJob);
 }
 
-/**
- * Retry all failed jobs.
- */
+/** Retry all failed jobs. */
 export async function retryFailedJobs(): Promise<number> {
-  const failed = await getFailedJobs();
-  let retried = 0;
-  
-  for (const job of failed) {
-    await db.execute(sql`
-      UPDATE jobs SET status = 'pending', retry_count = 0, error = NULL, started_at = NULL WHERE id = ${job.id}
-    `);
-    retried++;
-  }
-  
-  return retried;
+  return jobRepo.retryFailed();
 }
 
-/**
- * Clean up old completed/failed jobs (older than 7 days).
- */
+/** Delete finished jobs older than `days`. Called by the daily retention sweep. */
 export async function cleanupOldJobs(days: number = 7): Promise<number> {
-  const result = await db.execute(sql`
-    DELETE FROM jobs 
-    WHERE status IN ('completed', 'failed') 
-    AND completed_at < NOW() - INTERVAL '${days} days'
-    RETURNING id
-  `);
-  
-  return result.rows.length;
+  return jobRepo.deleteFinishedOlderThan(days);
 }
 
-// ─── Worker ─────────────────────────────────────────────────────────────────
+// ─── Worker ──────────────────────────────────────────────────────────────────
 
 /**
  * Job handler function signature.
  */
 export type JobHandler = (payload: JobPayload) => Promise<any>;
 
-/**
- * Register a job handler for a specific job type.
- */
 const handlers: Map<JobType, JobHandler> = new Map();
 
+/** Register a job handler for a specific job type. */
 export function registerHandler(type: JobType, handler: JobHandler): void {
   handlers.set(type, handler);
 }
 
 /**
  * Process the next pending job.
- * 
+ *
  * Returns true if a job was processed, false if no pending jobs.
  */
 export async function processNextJob(): Promise<boolean> {
   const job = await getNextJob();
   if (!job) return false;
-  
+
   try {
     const handler = handlers.get(job.type);
     if (!handler) {
       throw new Error(`No handler registered for job type: ${job.type}`);
     }
-    
     await handler(job.payload);
     await completeJob(job.id);
-    
-    return true;
   } catch (error) {
-    await failJob(job.id, error instanceof Error ? error.message : String(error));
-    return true; // Still counts as processed (even though it failed)
+    const message = error instanceof Error ? error.message : String(error);
+    const state = await jobRepo.fail(job.id, message);
+    // The payload is not logged: it can hold a member's id or a notice text.
+    logger.warn(`job ${job.type} failed (${state === 'pending' ? `will retry, attempt ${job.retryCount + 1} of ${job.maxRetries}` : 'no retries left'}): ${message}`, { jobId: job.id, type: job.type });
   }
+  return true; // a failed job still counts as processed
 }
 
+/** Jobs handled in one pass before yielding, so one busy pass cannot starve the process. */
+const MAX_JOBS_PER_PASS = 100;
+
 /**
- * Start the job worker loop.
- * 
- * Polls for pending jobs every `intervalMs` milliseconds.
- * Returns a cleanup function to stop the worker.
+ * Start the job worker.
+ *
+ * Every `intervalMs` it drains the queue: it keeps taking jobs until none is
+ * due (or MAX_JOBS_PER_PASS is reached). Passes never overlap, so a slow job
+ * does not start a second worker on the same instance.
+ *
+ * Returns a function that stops the worker and resolves once the job in
+ * hand, if any, has finished.
  */
-export function startWorker(intervalMs: number = 5000): () => void {
-  const interval = setInterval(async () => {
-    try {
-      await processNextJob();
-    } catch (error) {
-      }
+export function startWorker(intervalMs: number = 5000): () => Promise<void> {
+  let stopped = false;
+  let pass: Promise<void> | null = null;
+
+  const drain = async () => {
+    for (let handled = 0; handled < MAX_JOBS_PER_PASS && !stopped; handled += 1) {
+      if (!await processNextJob()) return;
+    }
+  };
+
+  const interval = setInterval(() => {
+    if (pass || stopped) return;
+    pass = drain()
+      .catch((error) => logger.error(`job worker pass failed: ${error instanceof Error ? error.message : String(error)}`))
+      .finally(() => { pass = null; });
   }, intervalMs);
-  
-  // Return cleanup function
-  return () => clearInterval(interval);
+
+  return async () => {
+    stopped = true;
+    clearInterval(interval);
+    if (pass) await pass;
+  };
 }
 
 /**

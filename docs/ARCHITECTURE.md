@@ -14,7 +14,7 @@ client (React)  ──HTTP──▶  routers  ──▶  storage  ──▶  Pos
 - **`server/routers/`** — HTTP only: parse the request, check who is asking, call the domain, shape the answer. One file per domain, registered in `server/routes.ts`.
 - **`server/storage/`** — the only place that should query the database. One module per domain, each a class with methods named for what they return. `server/storage.ts` exports one instance of each. A write that spans several rows (registering a member with their consent, drawing a jury, using a reset link, editing a draft poll) is one method and one transaction.
 - **`server/utils/`** — domain logic that is not a query: the proposal state machine, sortition, the amendment merger, notifications, the job queue, the AI clients.
-- **`server/voting/`** — the ballot box behind the `VotingBackend` interface. The deliberation side never touches how a vote is secured.
+- **`server/voting/`** — the ballot box behind the `VotingBackend` interface, including the hash chain every ballot is appended to (`vote-chain.ts`). It owns the ballot tables and queries them itself; the deliberation side never touches how a vote is secured.
 - **`shared/`** — imported by both client and server: the database schema (`shared/db/`), and the rules that must agree on both sides (vote kinds and majorities, the proposal lifecycle, community settings, the consent text).
 
 ### The boundary, and where it is not yet kept
@@ -26,7 +26,7 @@ client (React)  ──HTTP──▶  routers  ──▶  storage  ──▶  Pos
 - `server/auth.ts`, which registers the sign-in and account routes, keeps the connection pool for the session store and nothing else of the database;
 - nothing under `utils`, `storage`, `voting` or `economy` imports from a router.
 
-Not yet kept: 22 of the 66 files in `server/utils/` query the database directly. They are on an allow-list in the same script that can only shrink: a new one fails the check. `server/auth.ts` still holds its 18 routes in one file of about 1,300 lines instead of living in `server/routers/`.
+Not yet kept: 8 of the 64 files in `server/utils/` query the database directly. They are on an allow-list in the same script that can only shrink: a new one fails the check. `server/auth.ts` still holds its 18 routes in one file of about 1,300 lines instead of living in `server/routers/`.
 
 ## The database
 
@@ -60,7 +60,7 @@ The routes on this path are never logged per request, and their errors are count
 
 ## Background work
 
-- **Job queue** (`server/utils/job-queue.ts`): jobs are rows in `jobs`, claimed with `FOR UPDATE SKIP LOCKED`, so any number of instances can work the queue.
+- **Job queue** (`server/utils/job-queue.ts`, table access in `server/storage/jobs.ts`): jobs are rows in `jobs`. A worker takes one with a single statement that selects, locks (`FOR UPDATE SKIP LOCKED`) and marks it, so any number of instances can work the queue without two taking the same job. Each pass drains whatever is due. A failed job is retried after 30 s, 2 min and 8 min, then marked failed; a job whose instance died is taken again after 30 minutes; finished jobs are deleted after 7 days. `/api/ready` reports how many are waiting, running and failed.
 - **Periodic jobs** (`server/utils/job-handlers.ts`): phase advance, sortition timeouts, reminders, conference reminders, retention, chain anchoring, removal votes, Discord posts. Each tick first makes an atomic claim in `scheduled_sweeps` (`server/utils/sweep-claim.ts`); only the instance that wins runs it.
 
 ## Notifications

@@ -441,8 +441,12 @@ describe('cleanup', () => {
   const handlers = read('server/utils/job-handlers.ts');
 
   it('sweeps spent tokens and stale counters on the existing cleanup job', () => {
-    expect(handlers).toMatch(/DELETE FROM password_reset_tokens/);
-    expect(handlers).toMatch(/used_at IS NOT NULL OR expires_at </);
-    expect(handlers).toMatch(/DELETE FROM password_reset_requests/);
+    expect(handlers).toMatch(/credentialRepo\.purgeSpent\(\)/);
+    const credentials = read('server/storage/credentials.ts');
+    const purge = credentials.slice(credentials.indexOf('async purgeSpent('), credentials.indexOf('// ── sessions'));
+    expect(purge).toMatch(/delete\(passwordResetTokens\)/);
+    expect(purge).toMatch(/isNotNull\(passwordResetTokens\.usedAt\)/);
+    expect(purge).toMatch(/delete\(passwordResetRequests\)/);
+    // What it does to real rows is checked in atomic-writes.test.ts.
   });
 });

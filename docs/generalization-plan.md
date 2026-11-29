@@ -31,7 +31,7 @@ Recommendation: **one codebase, one new instance-level setting (`INSTANCE_PROFIL
 | Lifecycle | `shared/proposal-lifecycle.ts` | No political assumption. |
 | Community governance | `shared/community-settings.ts`, `shared/governable-settings.ts` | Managed vs autonomous, join policy (open / approval / invite-only), proposal policy, visibility. |
 | Statutes and constitution | `shared/statute-*.ts`, `shared/article-ballot.ts`, `server/utils/constitution.ts` | Article-level ballots, assembled constitution with fingerprint. |
-| Voting core | `server/voting/`, `shared/blind-sig.ts`, `server/utils/vote-chain.ts`, `chain-anchor.ts`, `packages/voting-sdk/` | **Out of scope. Not to be touched in any phase.** |
+| Voting core | `server/voting/`, `shared/blind-sig.ts`, `server/voting/vote-chain.ts`, `chain-anchor.ts`, `packages/voting-sdk/` | **Out of scope. Not to be touched in any phase.** |
 | Amendments, sortition, forum, library, conferences, notifications, feed | respective routers and storage modules | Neutral in logic; only labels and prompts carry framing. |
 
 One correction to an assumption in the original brief: **gov.gr verification does not gate voting.** Casting a vote requires login, consent and community membership (`server/routers/proposals.ts:814`, `:901`). `requireGovgrVerification` is explicitly retired because nothing reads it (`shared/governable-settings.ts:147`). The only live consumer of `govgrVerified` is Democracy Points redemption (`server/economy/redemption.ts:37`). So "make identity pluggable" is not a blocker; it moves to the last phase.

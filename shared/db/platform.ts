@@ -47,6 +47,8 @@ export const jobs = pgTable("jobs", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
   startedAt: timestamp("started_at"),
   completedAt: timestamp("completed_at"),
+  /** Earliest moment the job may be picked up; pushed forward after each failed attempt. */
+  runAfter: timestamp("run_after").notNull().defaultNow(),
 });
 
 export const adminActionsRelations = relations(adminActions, ({ one }) => ({

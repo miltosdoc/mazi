@@ -24,6 +24,7 @@ export { CredentialRepository } from './storage/credentials';
 export { MemberRemovalRepository } from './storage/member-removal';
 export { KeyRepository } from './storage/keys';
 export { PanelRepository } from './storage/panel';
+export { JobRepository } from './storage/jobs';
 
 // Pre-instantiated repository instances (for use in routers)
 import { UserRepository } from './storage/users';
@@ -44,6 +45,7 @@ import { CredentialRepository } from './storage/credentials';
 import { MemberRemovalRepository } from './storage/member-removal';
 import { KeyRepository } from './storage/keys';
 import { PanelRepository } from './storage/panel';
+import { JobRepository } from './storage/jobs';
 
 export const userRepo = new UserRepository();
 export const communityRepo = new CommunityRepository();
@@ -63,3 +65,4 @@ export const credentialRepo = new CredentialRepository();
 export const memberRemovalRepo = new MemberRemovalRepository();
 export const keyRepo = new KeyRepository();
 export const panelRepo = new PanelRepository();
+export const jobRepo = new JobRepository();

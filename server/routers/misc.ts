@@ -7,7 +7,7 @@
 import type { Express, Request, Response } from 'express';
 import multer from 'multer';
 import rateLimit from 'express-rate-limit';
-import { proposalRepo, communityRepo, platformRepo, surveyRepo } from '../storage';
+import { proposalRepo, communityRepo, platformRepo, surveyRepo, jobRepo } from '../storage';
 import { requireAuth, requireAdmin } from '../auth';
 import { reportRouteError } from '../utils/route-error';
 
@@ -287,7 +287,9 @@ export function registerMiscRoutes(app: Express): void {
       const { missingDatabaseRules } = await import('../utils/database-guard');
       const missing = await missingDatabaseRules();
       if (missing.length > 0) return res.status(503).json({ ready: false, reason: 'database_incomplete' });
-      res.json({ ready: true, failuresSinceStart: routeFailureCounts() });
+      // Counts only: how much background work is waiting, running, or has
+      // failed for good. A growing "failed" is the operator's cue to look.
+      res.json({ ready: true, failuresSinceStart: routeFailureCounts(), jobs: await jobRepo.counts() });
     } catch (error) {
       reportRouteError(_req, error);
       res.status(503).json({ ready: false, reason: 'database_unreachable' });

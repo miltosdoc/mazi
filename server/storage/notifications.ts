@@ -141,4 +141,19 @@ export class NotificationRepository {
   async dropPushSubscription(id: number): Promise<void> {
     await db.delete(pushSubscriptions).where(eq(pushSubscriptions.id, id));
   }
+
+  /**
+   * Delete notifications the member has read and that are older than this
+   * many days. Unread ones are kept at any age: deleting something nobody
+   * has seen would hide it, not tidy it.
+   */
+  async deleteReadOlderThan(days: number): Promise<number> {
+    const rows = await db.delete(sortitionNotifications)
+      .where(and(
+        eq(sortitionNotifications.read, true),
+        sql`${sortitionNotifications.createdAt} < now() - make_interval(days => ${days})`,
+      ))
+      .returning({ id: sortitionNotifications.id });
+    return rows.length;
+  }
 }

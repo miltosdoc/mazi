@@ -1,7 +1,7 @@
 /**
  * HashChainBackend — the default VotingBackend.
  *
- * Wraps server/utils/vote-chain.ts. Provides tamper-evident inclusion (any
+ * Wraps server/voting/vote-chain.ts. Provides tamper-evident inclusion (any
  * post-hoc edit to a recorded vote breaks the per-proposal SHA-256 chain
  * and `verify` surfaces the first broken row).
  *
@@ -22,7 +22,7 @@ import {
   castProposalVoteWithChain,
   getChainHead,
   verifyChain,
-} from '../utils/vote-chain';
+} from './vote-chain';
 import type {
   BallotReceipt,
   CastBallotInput,

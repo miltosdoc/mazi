@@ -201,5 +201,10 @@ step('the freed handle cannot sign in', await client()('POST', '/api/login', { u
 
 step('logout', await B('POST', '/api/logout'));
 step('after logout, private data is refused', await B('GET', '/api/user'), (r) => r.status === 401);
+// The run above queued background work (notices to members, score
+// recalculations, jury draws). Give the worker a moment, then ask the server
+// how the queue stands: nothing may have failed for good.
+await new Promise((resolve) => setTimeout(resolve, 12_000));
+step('background jobs: the worker ran and none failed for good', await (async () => { const res = await fetch(BASE + '/api/ready'); const text = await res.text(); return { status: res.status, json: JSON.parse(text), text }; })(), (r) => r.status === 200 && r.json?.jobs?.failed === 0 && r.json?.jobs?.pending === 0);
 console.log(`\n${results.filter(Boolean).length} of ${results.length} steps passed`);
 if (results.some((ok) => !ok)) process.exit(1);

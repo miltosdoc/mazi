@@ -7,9 +7,9 @@
 
 import { db, voteDb } from '../db';
 import { proposals, proposalSupport, proposalVotes, proposalOptionSuggestions, communities, users, validationResults, blindSigIssuance, proposalAmendments, debateThreads, debateArguments, type Proposal, type InsertProposal, type ProposalSupport, type ProposalVote } from '../../shared/schema';
-import { eq, ne, or, and, asc, desc, ilike, isNull, sql, count, inArray, notInArray } from 'drizzle-orm';
+import { eq, ne, or, and, asc, desc, ilike, isNull, isNotNull, lt, sql, count, inArray, notInArray } from 'drizzle-orm';
 import { isProposalState } from '../../shared/proposal-lifecycle';
-import { castProposalVoteWithChain, castAnonymousVoteWithChain, type VoteReceipt } from '../utils/vote-chain';
+import { castProposalVoteWithChain, castAnonymousVoteWithChain, type VoteReceipt } from '../voting/vote-chain';
 
 export class ProposalRepository {
 
@@ -479,5 +479,19 @@ export class ProposalRepository {
     await db.update(proposalOptionSuggestions)
       .set({ removedAt: new Date(), removedBy })
       .where(eq(proposalOptionSuggestions.id, optionId));
+  }
+
+  /** Proposals in a timed phase whose deadline has passed. */
+  async listPastDeadline(now: Date): Promise<Proposal[]> {
+    return db.select().from(proposals).where(and(
+      inArray(proposals.status, ['author_review', 'community_signal', 'final_review', 'voting']),
+      isNotNull(proposals.phaseDeadline),
+      lt(proposals.phaseDeadline, now),
+    ));
+  }
+
+  /** Proposals still in review that nothing has touched since `cutoff`. */
+  async listStalledInReview(cutoff: Date): Promise<Proposal[]> {
+    return db.select().from(proposals).where(and(eq(proposals.status, 'review'), lt(proposals.updatedAt, cutoff)));
   }
 }
