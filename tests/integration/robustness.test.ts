@@ -91,3 +91,26 @@ describe('health and readiness', () => {
     expect(misc).toMatch(/reason: 'database_incomplete'/);
   });
 });
+
+describe('documentation', () => {
+  it('has an API reference that matches the routers', async () => {
+    const { execFileSync } = await import('node:child_process');
+    const { fileURLToPath } = await import('node:url');
+    const out = execFileSync('node', [fileURLToPath(new URL('scripts/list-routes.mjs', root)), '--check'], { encoding: 'utf8' });
+    expect(out).toMatch(/up to date/);
+  });
+
+  it('has no dead relative links in the README and the current docs', async () => {
+    const { existsSync } = await import('node:fs');
+    const { fileURLToPath } = await import('node:url');
+    const docs = ['README.md', 'CONTRIBUTING.md', 'docs/README.md', 'docs/ARCHITECTURE.md', 'docs/RUNNING.md', 'docs/MIGRATION_STRATEGY.md', 'docs/TESTS.md', 'docs/compliance/MAZI_ANNEX.md', 'server/README.md'];
+    const dead: string[] = [];
+    for (const doc of docs) {
+      const base = new URL(doc, root);
+      for (const m of read(doc).matchAll(/\]\((?!https?:|#|mailto:)([^)#\s]+)(#[^)]*)?\)/g)) {
+        if (!existsSync(fileURLToPath(new URL(m[1], base)))) dead.push(`${doc} -> ${m[1]}`);
+      }
+    }
+    expect(dead).toEqual([]);
+  });
+});

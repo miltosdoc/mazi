@@ -1,184 +1,437 @@
-# Mazi API Documentation
+# API reference
 
-## Architecture Overview
+Generated from the routers by `node scripts/list-routes.mjs`. Do not edit by hand; a test fails when this file is out of date.
 
-```
-server/
-├── routers/          # 12 domain routers (HTTP layer)
-│   ├── proposals.ts      # Proposal lifecycle management
-│   ├── amendments.ts     # Amendment submission & merging
-│   ├── sortition.ts      # Citizen jury selection
-│   ├── voting.ts         # Ballot casting & counting
-│   ├── debate.ts         # Threaded discussion
-│   ├── communities.ts    # Community governance
-│   ├── users.ts          # Auth, profiles, gov.gr verification
-│   ├── notifications.ts  # Push notifications
-│   ├── analytics.ts      # Democracy score, participation metrics
-│   ├── platform.ts       # Platform-wide settings
-│   ├── ballot.ts         # PDF ballot upload & validation
-│   └── admin.ts          # Admin actions & audit log
-├── storage/            # 9 domain repositories + facade
-│   ├── proposals.ts      # Proposal CRUD + state transitions
-│   ├── amendments.ts     # Amendment storage
-│   ├── sortition.ts      # Jury selection & scoring
-│   ├── voting.ts         # Polls, votes, ballots
-│   ├── debate.ts         # Comments & threads
-│   ├── communities.ts    # Community config & membership
-│   ├── users.ts          # User profiles & auth
-│   ├── notifications.ts  # Notification storage
-│   ├── platform.ts       # Platform settings
-│   └── legacy.ts         # Facade (backward compat)
-├── utils/              # 20 utility modules
-│   ├── proposal-state-machine.ts  # 8-state lifecycle
-│   ├── amendment-merger.ts        # TF-IDF + cosine similarity
-│   ├── sortition.ts               # Cryptographic random selection
-│   ├── democracy-score.ts         # Community health metric
-│   └── ... (15 more)
-└── index.ts            # Express app entry point
-```
+262 endpoints. "Who may call" is read from the middleware on the route line: **anyone**, a signed-in **member**, a member who has **given consent** to the current privacy text, or a **platform admin**. It is the first gate only: most routes then check community membership or role inside the handler, and some "anyone" routes still answer 401 or 403 from inside. Every state-changing request also needs the CSRF token from `GET /api/csrf`.
 
-## Router Endpoints
+Errors are JSON: `{ "message": "…" }` with a 4xx or 5xx status. An unknown `/api` path is a 404 in the same form.
 
-### Proposals Router (`/api/proposals`)
+## admin
 
-| Method | Path | Auth | Description |
-|--------|------|------|-------------|
-| GET | `/api/proposals` | ✓ | List proposals (filterable by community, status) |
-| GET | `/api/proposals/:id` | ✓ | Get proposal details |
-| POST | `/api/proposals` | ✓ | Create new proposal |
-| PUT | `/api/proposals/:id` | ✓ | Update proposal (author only) |
-| DELETE | `/api/proposals/:id` | ✓ | Delete proposal (author/admin) |
-| POST | `/api/proposals/:id/support` | ✓ | Support/oppose a proposal |
-| GET | `/api/proposals/:id/support` | ✓ | Get support counts |
-| POST | `/api/proposals/:id/transition` | ✓ | Transition proposal state |
-| GET | `/api/proposals/:id/timeline` | ✓ | Get proposal state history |
+`server/routers/admin.ts` — 4 endpoints
 
-### Amendments Router (`/api/amendments`)
+| Method | Path | Who may call |
+|---|---|---|
+| `GET` | `/api/admin/accounts` | platform admin |
+| `GET` | `/api/admin/accounts/:userId/activity` | platform admin |
+| `POST` | `/api/admin/accounts/:userId/ban` | platform admin |
+| `POST` | `/api/admin/accounts/:userId/approve` | platform admin |
 
-| Method | Path | Auth | Description |
-|--------|------|------|-------------|
-| GET | `/api/amendments/:proposalId` | ✓ | List amendments for proposal |
-| POST | `/api/amendments` | ✓ | Submit amendment |
-| PUT | `/api/amendments/:id` | ✓ | Update amendment |
-| DELETE | `/api/amendments/:id` | ✓ | Delete amendment |
-| POST | `/api/amendments/:id/merge` | ✓ | Merge similar amendments |
-| GET | `/api/amendments/:id/similarity` | ✓ | Get similarity groups |
+## amendments
 
-### Sortition Router (`/api/sortition`)
+`server/routers/amendments.ts` — 13 endpoints
 
-| Method | Path | Auth | Description |
-|--------|------|------|-------------|
-| POST | `/api/sortition/:proposalId/select` | ✓ | Select citizen jury |
-| GET | `/api/sortition/:proposalId/body` | ✓ | Get jury composition |
-| POST | `/api/sortition/:proposalId/score` | ✓ | Submit jury score |
-| GET | `/api/sortition/:proposalId/results` | ✓ | Get scoring results |
-| GET | `/api/sortition/membership` | ✓ | Check if user is on jury |
+| Method | Path | Who may call |
+|---|---|---|
+| `GET` | `/api/proposals/:id/amendments` | anyone |
+| `POST` | `/api/proposals/:id/amendments` | member, consent given |
+| `POST` | `/api/amendments/:id/review` | member |
+| `POST` | `/api/amendments/:id/vote` | member, consent given |
+| `POST` | `/api/amendments/:id/rejection-vote` | member, consent given |
+| `GET` | `/api/proposals/:id/amendment-comments` | anyone |
+| `POST` | `/api/amendments/:id/comments` | member, consent given |
+| `GET` | `/api/proposals/:id/amendments/duplicates` | anyone |
+| `GET` | `/api/proposals/:id/amendments/signals` | anyone |
+| `GET` | `/api/proposals/:id/sortition-input` | member |
+| `POST` | `/api/proposals/:id/sortition-amendments` | member |
+| `GET` | `/api/proposals/:id/sortition-amendments` | anyone |
+| `POST` | `/api/proposals/:id/final-text` | member |
 
-### Voting Router (`/api/voting`)
+## analytics
 
-| Method | Path | Auth | Description |
-|--------|------|------|-------------|
-| POST | `/api/voting/polls` | ✓ | Create poll |
-| GET | `/api/voting/polls/:id` | ✓ | Get poll details |
-| POST | `/api/voting/polls/:id/vote` | ✓ | Cast vote |
-| GET | `/api/voting/polls/:id/results` | ✓ | Get poll results |
-| GET | `/api/voting/user` | ✓ | Get user's votes |
+`server/routers/analytics.ts` — 3 endpoints
 
-### Debate Router (`/api/debate`)
+| Method | Path | Who may call |
+|---|---|---|
+| `GET` | `/api/analytics/overview` | anyone |
+| `GET` | `/api/analytics/activity-trends` | anyone |
+| `GET` | `/api/analytics/communities` | anyone |
 
-| Method | Path | Auth | Description |
-|--------|------|------|-------------|
-| GET | `/api/debate/:proposalId` | ✓ | List debate comments |
-| POST | `/api/debate/:proposalId` | ✓ | Add comment |
-| PUT | `/api/debate/:id` | ✓ | Edit comment |
-| DELETE | `/api/debate/:id` | ✓ | Delete comment |
-| POST | `/api/debate/:id/reply` | ✓ | Reply to comment |
+## communities
 
-### Communities Router (`/api/communities`)
+`server/routers/communities.ts` — 34 endpoints
 
-| Method | Path | Auth | Description |
-|--------|------|------|-------------|
-| GET | `/api/communities` | ✓ | List communities |
-| GET | `/api/communities/:id` | ✓ | Get community details |
-| POST | `/api/communities` | ✓ | Create community |
-| PUT | `/api/communities/:id` | ✓ | Update community |
-| POST | `/api/communities/:id/join` | ✓ | Join community |
-| POST | `/api/communities/:id/leave` | ✓ | Leave community |
-| GET | `/api/communities/:id/members` | ✓ | List members |
-| PUT | `/api/communities/:id/members/:userId` | ✓ | Update member role |
+| Method | Path | Who may call |
+|---|---|---|
+| `PUT` | `/api/communities/:id/pin` | member |
+| `GET` | `/api/communities` | anyone |
+| `POST` | `/api/communities` | member |
+| `GET` | `/api/communities/:id` | anyone |
+| `GET` | `/api/communities/:id/summary` | anyone |
+| `PATCH` | `/api/communities/:id` | member |
+| `GET` | `/api/communities/:id/setting-votes` | anyone |
+| `PUT` | `/api/communities/:id/setting-votes/:settingKey` | member |
+| `DELETE` | `/api/communities/:id/setting-votes/:settingKey` | member |
+| `GET` | `/api/communities/:id/members` | anyone |
+| `POST` | `/api/communities/:id/members` | member |
+| `GET` | `/api/communities/:id/join-requests` | member |
+| `POST` | `/api/communities/:id/join-requests/:requestId/:decision` | member |
+| `POST` | `/api/communities/:id/invites` | member |
+| `GET` | `/api/communities/:id/invites` | member |
+| `DELETE` | `/api/communities/:id/invites/:inviteId` | member |
+| `GET` | `/api/communities/:id/my-invite` | member |
+| `GET` | `/api/invites/:token` | anyone |
+| `POST` | `/api/invites/:token/accept` | member |
+| `DELETE` | `/api/communities/:id/members` | member |
+| `PATCH` | `/api/communities/:id/members/:userId` | member |
+| `GET` | `/api/communities/:id/removals` | member |
+| `POST` | `/api/communities/:id/members/:userId/remove` | member |
+| `POST` | `/api/communities/:id/removals/:removalId/lift` | member |
+| `POST` | `/api/communities/:id/removal-votes` | member |
+| `POST` | `/api/communities/:id/removal-votes/:voteId/ballot` | member |
+| `PUT` | `/api/communities/:id/removal-votes/:voteId/response` | member |
+| `DELETE` | `/api/communities/:id/removal-votes/:voteId` | member |
+| `POST` | `/api/communities/:id/merge` | member |
+| `GET` | `/api/communities/:id/merged` | anyone |
+| `POST` | `/api/communities/:id/sortition` | member |
+| `GET` | `/api/communities/:id/sortition/preview` | member |
+| `GET` | `/api/communities/:id/sortition` | member |
+| `GET` | `/api/communities/:id/democracy-score` | anyone |
 
-### Users Router (`/api/users`)
+## community-forum
 
-| Method | Path | Auth | Description |
-|--------|------|------|-------------|
-| POST | `/api/users/register` | ✗ | Register new user |
-| POST | `/api/users/login` | ✗ | Login (JWT) |
-| GET | `/api/users/profile` | ✓ | Get user profile |
-| PUT | `/api/users/profile` | ✓ | Update profile |
-| POST | `/api/users/verify-govgr` | ✓ | Verify gov.gr identity |
-| POST | `/api/users/verify-location` | ✓ | Verify location |
+`server/routers/community-forum.ts` — 12 endpoints
 
-### Notifications Router (`/api/notifications`)
+| Method | Path | Who may call |
+|---|---|---|
+| `GET` | `/api/communities/:id/posts` | anyone |
+| `GET` | `/api/communities/:id/posts/:postId` | anyone |
+| `POST` | `/api/communities/:id/posts` | member, consent given |
+| `PATCH` | `/api/communities/:id/posts/:postId` | member |
+| `DELETE` | `/api/communities/:id/posts/:postId` | member |
+| `POST` | `/api/communities/:id/posts/:postId/vote` | member |
+| `POST` | `/api/communities/:id/posts/:postId/flag` | member |
+| `POST` | `/api/communities/:id/posts/:postId/hide` | member |
+| `POST` | `/api/communities/:id/posts/:postId/unhide` | member |
+| `POST` | `/api/communities/:id/posts/:postId/pin` | member |
+| `GET` | `/api/communities/:id/posts/:postId/draft` | member |
+| `POST` | `/api/communities/:id/posts/:postId/link-proposal` | member |
 
-| Method | Path | Auth | Description |
-|--------|------|------|-------------|
-| GET | `/api/notifications` | ✓ | List user notifications |
-| PUT | `/api/notifications/:id/read` | ✓ | Mark as read |
-| DELETE | `/api/notifications/:id` | ✓ | Delete notification |
+## community-media
 
-### Analytics Router (`/api/analytics`)
+`server/routers/community-media.ts` — 4 endpoints
 
-| Method | Path | Auth | Description |
-|--------|------|------|-------------|
-| GET | `/api/analytics/community/:id` | ✓ | Community analytics |
-| GET | `/api/analytics/democracy-score/:id` | ✓ | Democracy score |
-| GET | `/api/analytics/participation/:id` | ✓ | Participation metrics |
+| Method | Path | Who may call |
+|---|---|---|
+| `POST` | `/api/communities/:id/media` | anyone |
+| `GET` | `/api/communities/:id/media` | anyone |
+| `PATCH` | `/api/communities/:id/media/:mid` | member |
+| `DELETE` | `/api/communities/:id/media/:mid` | member |
 
-### Platform Router (`/api/platform`)
+## content-notices
 
-| Method | Path | Auth | Description |
-|--------|------|------|-------------|
-| GET | `/api/platform/settings` | ✓ | Get platform settings |
-| PUT | `/api/platform/settings` | ✓ | Update settings (admin) |
+`server/routers/content-notices.ts` — 6 endpoints
 
-### Admin Router (`/api/admin`)
+| Method | Path | Who may call |
+|---|---|---|
+| `POST` | `/api/content-notices` | anyone |
+| `POST` | `/api/content-notices/status` | anyone |
+| `POST` | `/api/content-notices/review` | anyone |
+| `GET` | `/api/admin/content-notices` | platform admin |
+| `PATCH` | `/api/admin/content-notices/:reference` | platform admin |
+| `POST` | `/api/admin/content-notices/:reference/retry-email` | platform admin |
 
-| Method | Path | Auth | Description |
-|--------|------|------|-------------|
-| GET | `/api/admin/actions` | ✓ | Audit log |
-| POST | `/api/admin/ban` | ✓ | Ban user |
-| POST | `/api/admin/unban` | ✓ | Unban user |
-| GET | `/api/admin/stats` | ✓ | Platform statistics |
+## debate
 
-## Proposal Lifecycle (8 States)
+`server/routers/debate.ts` — 8 endpoints
 
-```
-draft → review → synthesis → author_review → voting → decided → archived
-                                    ↓
-                                 rejected
-```
+| Method | Path | Who may call |
+|---|---|---|
+| `GET` | `/api/proposals/:id/arguments` | anyone |
+| `POST` | `/api/proposals/:id/arguments` | member, consent given |
+| `POST` | `/api/arguments/:id/support` | member |
+| `POST` | `/api/arguments/:id/oppose` | member |
+| `GET` | `/api/proposals/:id/debate` | anyone |
+| `GET` | `/api/proposals/:id/debate/stats` | anyone |
+| `POST` | `/api/proposals/:id/debate` | member, consent given |
+| `POST` | `/api/debate/:id/vote` | member |
 
-Transitions are enforced by `proposal-state-machine.ts` with mathematical validation at each step.
+## discord
 
-## Sortition Algorithm
+`server/routers/discord.ts` — 7 endpoints
 
-1. **Eligibility**: 7-day minimum membership, not currently serving
-2. **Random Selection**: `crypto.getRandomValues()` + Fisher-Yates shuffle
-3. **Modulo Bias Prevention**: Rejection sampling (`limit = 256 - (256 % (n+1))`)
-4. **Anti-Concentration**: Max 1 panel per user, temporal exclusion
+| Method | Path | Who may call |
+|---|---|---|
+| `GET` | `/api/auth/providers` | anyone |
+| `GET` | `/auth/discord` | anyone |
+| `GET` | `/auth/discord/callback` | anyone |
+| `GET` | `/api/communities/:id/discord` | member |
+| `PUT` | `/api/communities/:id/discord` | member |
+| `POST` | `/api/communities/:id/discord/test` | member |
+| `DELETE` | `/api/communities/:id/discord` | member |
 
-## Amendment Similarity
+## discovery
 
-- **TF-IDF**: `log((N+1)/(df+1)) + 1` (smoothed IDF)
-- **Cosine Similarity**: `cos(θ) = (A·B) / (||A|| × ||B||)`
-- **Counter-Proposal Detection**: Semantic analysis distinguishes improvements from counter-proposals
-- **Author Veto**: Author retains veto power; rejected amendments trigger community vote
+`server/routers/discovery.ts` — 15 endpoints
 
-## Democracy Score (0-100)
+| Method | Path | Who may call |
+|---|---|---|
+| `GET` | `/api/bookmarks` | member |
+| `POST` | `/api/bookmarks/toggle` | member |
+| `GET` | `/api/achievements` | anyone |
+| `GET` | `/api/communities/:id/meetings` | anyone |
+| `GET` | `/api/me/meetings` | member |
+| `POST` | `/api/communities/:id/meetings` | member, consent given |
+| `POST` | `/api/meetings/:id/rsvp` | member, consent given |
+| `PATCH` | `/api/communities/:id/appearance` | member, consent given |
+| `POST` | `/api/communities/:id/image` | anyone |
+| `DELETE` | `/api/communities/:id/image` | member, consent given |
+| `GET` | `/api/communities/:id/activity` | anyone |
+| `GET` | `/api/communities/:id/tags` | anyone |
+| `POST` | `/api/newsletter/subscribe` | anyone |
+| `GET` | `/api/newsletter/confirm` | anyone |
+| `POST` | `/api/newsletter/unsubscribe` | anyone |
 
-Composite metric based on:
-- Sortition usage frequency (+)
-- Participation rate (+)
-- Deliberation depth (+)
-- Administrative intervention (-)
-- Proposal completion rate (+)
+## economy
+
+`server/routers/economy.ts` — 7 endpoints
+
+| Method | Path | Who may call |
+|---|---|---|
+| `GET` | `/api/economy/schedule` | anyone |
+| `GET` | `/api/economy/treasury` | anyone |
+| `GET` | `/api/me/points` | member |
+| `POST` | `/api/me/points/redeem` | member |
+| `GET` | `/api/me/redemptions` | member |
+| `GET` | `/api/admin/redemptions` | platform admin |
+| `POST` | `/api/admin/redemptions/:id` | platform admin |
+
+## email-prefs
+
+`server/routers/email-prefs.ts` — 4 endpoints
+
+| Method | Path | Who may call |
+|---|---|---|
+| `GET` | `/api/email-preferences` | member |
+| `PUT` | `/api/email-preferences` | member |
+| `GET` | `/api/unsubscribe` | anyone |
+| `POST` | `/api/unsubscribe` | anyone |
+
+## livekit
+
+`server/routers/livekit.ts` — 13 endpoints
+
+| Method | Path | Who may call |
+|---|---|---|
+| `GET` | `/api/livekit/my-rooms` | member |
+| `GET` | `/api/livekit/config` | anyone |
+| `GET` | `/api/communities/:id/rooms` | anyone |
+| `GET` | `/api/communities/:id/rooms/history` | anyone |
+| `GET` | `/api/livekit/rooms/:id` | member |
+| `POST` | `/api/livekit/rooms/:id/leave` | anyone |
+| `POST` | `/api/communities/:id/rooms` | member |
+| `GET` | `/api/sortition/:bodyId/room` | member |
+| `POST` | `/api/sortition/:bodyId/room` | member |
+| `POST` | `/api/livekit/rooms/:id/token` | member |
+| `GET` | `/api/livekit/rooms/:id/presence` | member |
+| `GET` | `/api/livekit/rooms/:id/ics` | anyone |
+| `PATCH` | `/api/livekit/rooms/:id` | member |
+
+## media
+
+`server/routers/media.ts` — 9 endpoints
+
+| Method | Path | Who may call |
+|---|---|---|
+| `GET` | `/api/proposals/:id/scripts/:kind` | member |
+| `POST` | `/api/proposals/:id/media` | anyone |
+| `GET` | `/api/proposals/:id/media` | anyone |
+| `GET` | `/api/proposals/:id/media/:mid/download` | anyone |
+| `PATCH` | `/api/proposals/:id/media/:mid` | member |
+| `DELETE` | `/api/proposals/:id/media/:mid` | member |
+| `GET` | `/api/feed` | anyone |
+| `GET` | `/api/activity-feed` | anyone |
+| `GET` | `/p/:pid/:kind/:mid` | anyone |
+
+## misc
+
+`server/routers/misc.ts` — 14 endpoints
+
+| Method | Path | Who may call |
+|---|---|---|
+| `GET` | `/proposals/:id` | anyone |
+| `GET` | `/surveys/:id` | anyone |
+| `GET` | `/communities/:id` | anyone |
+| `GET` | `/polls/:id` | anyone |
+| `GET` | `/api/og-image/:id` | anyone |
+| `GET` | `/api/android/download` | member |
+| `POST` | `/api/contact` | anyone |
+| `POST` | `/api/feedback` | member |
+| `GET` | `/api/health` | anyone |
+| `GET` | `/api/ready` | anyone |
+| `GET` | `/admin/feedback-review` | platform admin |
+| `GET` | `/api/admin/feedback-triage` | platform admin |
+| `PUT` | `/api/admin/feedback-triage/:key` | platform admin |
+| `POST` | `/api/admin/feedback-topics` | platform admin |
+
+## notifications
+
+`server/routers/notifications.ts` — 12 endpoints
+
+| Method | Path | Who may call |
+|---|---|---|
+| `GET` | `/api/notifications` | member |
+| `POST` | `/api/notifications/:id/read` | member |
+| `GET` | `/api/notifications/unread/count` | member |
+| `GET` | `/api/sortition-notifications` | member |
+| `GET` | `/api/sortition-notifications/unread-count` | member |
+| `POST` | `/api/sortition-notifications/:id/read` | member |
+| `GET` | `/api/sortition-notifications/stream` | member |
+| `POST` | `/api/sortition-notifications/mark-all-read` | member |
+| `DELETE` | `/api/sortition-notifications/:id` | member |
+| `DELETE` | `/api/sortition-notifications` | member |
+| `GET` | `/api/notification-preferences` | member |
+| `PATCH` | `/api/notification-preferences` | member |
+
+## platform
+
+`server/routers/platform.ts` — 4 endpoints
+
+| Method | Path | Who may call |
+|---|---|---|
+| `GET` | `/api/platform-settings` | member |
+| `PUT` | `/api/platform-settings` | platform admin |
+| `PATCH` | `/api/platform-settings` | platform admin |
+| `GET` | `/api/search` | member |
+
+## proposal-options
+
+`server/routers/proposal-options.ts` — 3 endpoints
+
+| Method | Path | Who may call |
+|---|---|---|
+| `GET` | `/api/proposals/:id/options` | anyone |
+| `POST` | `/api/proposals/:id/options` | member, consent given |
+| `DELETE` | `/api/proposals/:id/options/:optionId` | member |
+
+## proposals
+
+`server/routers/proposals.ts` — 34 endpoints
+
+| Method | Path | Who may call |
+|---|---|---|
+| `GET` | `/api/proposals` | anyone |
+| `GET` | `/api/communities/:communityId/proposals` | anyone |
+| `POST` | `/api/communities/:communityId/proposals` | member, consent given |
+| `GET` | `/api/proposals/:id` | anyone |
+| `PATCH` | `/api/proposals/:id` | member |
+| `POST` | `/api/proposals/document-text` | member |
+| `POST` | `/api/proposals/statute-structure` | member |
+| `POST` | `/api/proposals/compile` | member |
+| `POST` | `/api/proposals/:id/submit` | member |
+| `POST` | `/api/proposals/:id/final-review/accept` | member |
+| `POST` | `/api/proposals/:id/final-review/refine` | member |
+| `GET` | `/api/proposals/:id/final-review` | anyone |
+| `POST` | `/api/proposals/:id/support` | member, consent given |
+| `GET` | `/api/proposals/:id/support` | anyone |
+| `POST` | `/api/proposals/:id/vote` | member, consent given |
+| `GET` | `/api/proposals/:id/blind-key` | anyone |
+| `POST` | `/api/proposals/:id/blind-sign` | member, consent given |
+| `POST` | `/api/proposals/:id/anonymous-vote` | anyone |
+| `GET` | `/api/proposals/:id/receipt-inclusion` | anyone |
+| `GET` | `/api/proposals/:id/verify-receipt` | anyone |
+| `GET` | `/api/proposals/:id/election/proof` | anyone |
+| `GET` | `/api/proposals/:id/election/anchors` | anyone |
+| `GET` | `/api/proposals/:id/election/verify` | anyone |
+| `GET` | `/api/proposals/:id/vote-results` | anyone |
+| `POST` | `/api/proposals/:id/finalize` | member |
+| `POST` | `/api/proposals/:id/transition` | member |
+| `GET` | `/api/proposals/:id/attendance` | member |
+| `POST` | `/api/proposals/:id/attendance` | member |
+| `GET` | `/api/proposals/:id/sortition-body` | anyone |
+| `GET` | `/api/proposals/:id/merge-preview` | anyone |
+| `POST` | `/api/proposals/:id/merge` | member |
+| `DELETE` | `/api/proposals/:id` | member |
+| `POST` | `/api/proposals/:id/withdraw` | member |
+| `POST` | `/api/proposals/:id/revalidate` | member |
+
+## push
+
+`server/routers/push.ts` — 3 endpoints
+
+| Method | Path | Who may call |
+|---|---|---|
+| `GET` | `/api/push/public-key` | anyone |
+| `POST` | `/api/push/subscribe` | member |
+| `DELETE` | `/api/push/subscribe` | member |
+
+## sortition
+
+`server/routers/sortition.ts` — 7 endpoints
+
+| Method | Path | Who may call |
+|---|---|---|
+| `GET` | `/api/sortition/my-bodies` | member |
+| `GET` | `/api/sortition/:bodyId/ceremony` | member |
+| `GET` | `/api/sortition/:bodyId` | member |
+| `POST` | `/api/sortition/:bodyId/complete` | member |
+| `GET` | `/api/sortition/assignments/:id` | member |
+| `POST` | `/api/sortition/assignments/:id/score` | member |
+| `POST` | `/api/sortition/:bodyId/synthesize` | member |
+
+## surveys
+
+`server/routers/surveys.ts` — 20 endpoints
+
+| Method | Path | Who may call |
+|---|---|---|
+| `GET` | `/api/panel/enroll/key` | member |
+| `POST` | `/api/panel/enroll/sign` | member |
+| `POST` | `/api/panel/register` | anyone |
+| `GET` | `/api/panel/me` | anyone |
+| `PUT` | `/api/panel/profile` | anyone |
+| `POST` | `/api/surveys` | member |
+| `GET` | `/api/surveys` | anyone |
+| `GET` | `/api/surveys/:id` | anyone |
+| `PATCH` | `/api/surveys/:id` | member |
+| `POST` | `/api/surveys/:id/field` | member |
+| `POST` | `/api/surveys/:id/close` | member |
+| `GET` | `/api/surveys/:id/instrument` | anyone |
+| `POST` | `/api/surveys/:id/respond` | anyone |
+| `POST` | `/api/surveys/:id/claim` | member |
+| `GET` | `/api/surveys/:id/results` | anyone |
+| `GET` | `/api/surveys/:id/methodology` | anyone |
+| `POST` | `/api/admin/surveys` | platform admin |
+| `GET` | `/api/admin/question-bank` | platform admin |
+| `POST` | `/api/admin/question-bank` | platform admin |
+| `GET` | `/api/admin/surveys/trends` | platform admin |
+
+## users
+
+`server/routers/users.ts` — 8 endpoints
+
+| Method | Path | Who may call |
+|---|---|---|
+| `GET` | `/api/consent/current` | anyone |
+| `GET` | `/api/user/consent` | member |
+| `POST` | `/api/user/consent/withdraw` | member |
+| `POST` | `/api/user/consent/accept` | member |
+| `GET` | `/api/user/data-export` | member |
+| `POST` | `/api/user/erasure-request` | member |
+| `GET` | `/api/admin/erasure-requests` | platform admin |
+| `POST` | `/api/admin/erasure-requests/:id/process` | platform admin |
+
+## auth
+
+`server/auth.ts` — 18 endpoints
+
+| Method | Path | Who may call |
+|---|---|---|
+| `POST` | `/api/register` | anyone |
+| `POST` | `/api/email-verification/verify` | anyone |
+| `POST` | `/api/email-verification/resend` | member |
+| `PUT` | `/api/user/locale` | member |
+| `PUT` | `/api/user/theme` | member |
+| `PUT` | `/api/user/name` | member |
+| `PUT` | `/api/user/username` | member |
+| `POST` | `/api/admin/accounts/:userId/reset-link` | platform admin |
+| `POST` | `/api/password-reset/request` | anyone |
+| `POST` | `/api/password-reset/check` | anyone |
+| `POST` | `/api/password-reset` | anyone |
+| `POST` | `/api/login` | anyone |
+| `POST` | `/api/logout` | anyone |
+| `GET` | `/api/user` | anyone |
+| `DELETE` | `/api/user` | anyone |
+| `GET` | `/auth/google` | anyone |
+| `GET` | `/auth/google/callback` | anyone |
+| `POST` | `/api/auth/mobile-exchange` | anyone |
