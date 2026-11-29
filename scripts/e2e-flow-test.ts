@@ -98,7 +98,7 @@ async function step1_setupUsersAndCommunity(): Promise<{ communityId: number; us
       .values({
         name: COMMUNITY_NAME,
         description: 'Automatic E2E flow test community',
-        category: 'demos',
+        category: 'koinonia',
         privacy: 'public',
         creatorId: userIds[0],
       } as any)

@@ -52,6 +52,7 @@ import { isLlmConfigured } from '../utils/llm-client';
 import type { VoterView } from '../voting';
 import { createServer, type Server } from 'http';
 import { reportRouteError } from '../utils/route-error';
+import { errorText, isUniqueViolation } from '../utils/db-errors';
 
 const greekNumber = (n: number) => n.toLocaleString('el-GR');
 
@@ -956,17 +957,20 @@ export function registerProposalsRoutes(app: Express): void {
 
       let signature: string;
       try {
+        // The key is read before the transaction opens. Reading it inside
+        // meant every request held one connection (the transaction) while
+        // waiting for a second one (the read): with as many voters at once as
+        // the pool has connections, each held one and none could get another.
+        const priv = await loadPrivateKey(proposalId);
         signature = await db.transaction(async (tx) => {
           await tx.insert(blindSigIssuance).values({ proposalId, userId: req.user.id });
-          const priv = await loadPrivateKey(proposalId);
           return signBlinded(blinded, priv);
         });
       } catch (err: any) {
-        const msg = String(err?.message ?? err);
-        if (/duplicate key|unique/i.test(msg)) {
+        if (isUniqueViolation(err)) {
           return res.status(409).json({ message: "You have already requested a signature for this proposal" });
         }
-        if (/out of range/i.test(msg)) {
+        if (/out of range/i.test(errorText(err))) {
           return res.status(400).json({ message: "blindedToken is out of valid RSA range for this key" });
         }
         throw err;
@@ -1050,9 +1054,8 @@ export function registerProposalsRoutes(app: Express): void {
           mode: 'anonymous',
         });
       } catch (err: any) {
-        const msg = String(err?.message ?? err);
         // Postgres unique-violation on (proposal_id, vote_token) → double-spend.
-        if (/duplicate key|unique/i.test(msg)) {
+        if (isUniqueViolation(err)) {
           return res.status(409).json({ message: "This token has already been used" });
         }
         throw err;

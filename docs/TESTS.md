@@ -7,6 +7,14 @@ npm test -w @mazi/voting               # the voting SDK
 npx playwright test                    # tests/e2e, against a running server
 ```
 
+## Against a running server
+
+```bash
+SMOKE_BASE_URL=http://localhost:3000 npx tsx scripts/smoke-http.mts
+```
+
+Acts as two members over HTTP: signs up, creates a community, creates and opens a decision, a co-drafted decision, a statute, an election and a poll, files an amendment, casts two anonymous ballots, tries to vote twice, posts in the forum, exports data and signs out. It writes real rows, so use a scratch database.
+
 ## With and without a database
 
 Most tests need no database: they exercise pure logic, or read the source to hold a contract in place (a route keeps its auth middleware, a migration creates a column the schema declares, every handler that answers 500 reports the error).

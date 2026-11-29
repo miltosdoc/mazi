@@ -15,6 +15,7 @@
 import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import { db } from '../db';
 import { proposalOptionSuggestions, proposals } from '@shared/schema';
+import { isUniqueViolation } from './db-errors';
 import {
   MAX_COLLECTED_OPTIONS, kindCollectsOptions, proposalKindOf, refusalOptionLabel,
 } from '@shared/proposal-kinds';
@@ -101,7 +102,7 @@ export async function addOption(opts: {
   } catch (err: any) {
     // Two members adding the same name in the same instant: the partial
     // unique index is the referee.
-    if (err?.code === '23505') {
+    if (isUniqueViolation(err)) {
       return { ok: false, status: 409, message: 'Υπάρχει ήδη στη λίστα.' };
     }
     throw err;

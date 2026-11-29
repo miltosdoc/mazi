@@ -44,7 +44,7 @@ A member sees three stages: being co-drafted, being voted on, over. What happens
 
 `server/voting/` selects a backend from `VOTING_BACKEND`.
 
-- **`hash-chain`** (default). Each ballot row carries the hash of the previous one. New proposals vote anonymously: the browser makes a token, blinds it, the server signs it without seeing it (RFC 9474), the browser unblinds it and casts the ballot with it on an unauthenticated request at least 30 minutes later. The server records that a member took a signature and, separately, that a token voted; it cannot join the two. The unique index on (proposal, token) is what prevents a token voting twice.
+- **`hash-chain`** (default). Each ballot row carries the hash of the previous one. New proposals vote anonymously: the browser makes a token, blinds it, the server signs it without seeing it (RFC 9474), the browser unblinds it and casts the ballot with it on a separate, unauthenticated request after a delay it chooses itself (90 seconds plus a random wait by default; the server refuses a ballot cast before the time written into its token). The server records that a member took a signature and, separately, that a token voted; it cannot join the two. The unique index on (proposal, token) is what prevents a token voting twice.
 - **`electionguard`** — an in-house ElectionGuard 2.1 implementation (`packages/voting-sdk`). Development only: guardian secrets are held server-side, so it is refused in production.
 
 The chain's head can be anchored outside the server: `server/utils/chain-anchor.ts` commits it to a public repository every ten minutes and timestamps it through OpenTimestamps. See [VOTE_CHAIN_ANCHORING.md](VOTE_CHAIN_ANCHORING.md) and `docs/compliance/04_ANONYMOUS_VOTING_DESIGN.md`.
