@@ -5,7 +5,7 @@
  */
 
 import type { Express, Request, Response } from 'express';
-import { communityRepo, proposalRepo, sortitionRepo, storage, discoveryRepo, userRepo } from '../storage';
+import { communityRepo, proposalRepo, sortitionRepo, discoveryRepo, userRepo } from '../storage';
 import { requireAuth } from '../auth';
 import { sanitizeCommunityCreateInput, sanitizeCommunityUpdateInput, assertCommunityRanges,
   canSubmitProposal,
@@ -994,15 +994,7 @@ export function registerCommunitiesRoutes(app: Express): void {
         ? size
         : (community.sortitionSize ?? 7);
       const { createSortitionBody } = await import('../utils/sortition');
-      const result = await createSortitionBody(
-        communityId,
-        panelSize,
-        storage,
-        undefined,
-        undefined,
-        undefined,
-        { mode, responseHours },
-      );
+      const result = await createSortitionBody(communityId, panelSize, { mode, responseHours });
       // Notify selected members
       try {
         const { notifySortitionMembers } = await import('../utils/notifications');
@@ -1040,7 +1032,7 @@ export function registerCommunitiesRoutes(app: Express): void {
         ? queryPanelSize
         : (community.sortitionSize ?? 7);
       const mode = (community.sortitionMode ?? 'absolute') as 'absolute' | 'percentage';
-      const result = await previewSortition(communityId, panelSize, storage, mode);
+      const result = await previewSortition(communityId, panelSize, mode);
       res.json(result);
     } catch (error) {
       reportRouteError(req, error);
@@ -1082,7 +1074,7 @@ export function registerCommunitiesRoutes(app: Express): void {
         return res.status(404).json({ message: "Community not found" });
       }
       const { calculateDemocracyScore, getDemocracyGrade } = await import('../utils/democracy-score');
-      const result = await calculateDemocracyScore(communityId, storage as any);
+      const result = await calculateDemocracyScore(communityId);
       // Persist the score so the badge on the community dashboard reflects
       // the latest computation, not the seeded value.
       try {

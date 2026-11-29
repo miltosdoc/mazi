@@ -18,7 +18,7 @@
  * 6. Amendment adoption rate (positive weight)
  */
 
-import type { IStorage } from '../storage';
+import { amendmentRepo, communityRepo, debateRepo, proposalRepo } from '../storage';
 import { effectiveProposalPolicy } from '../../shared/community-settings';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
@@ -66,13 +66,12 @@ export interface DemocracyScoreResult {
  */
 async function calculateAdminIntervention(
   communityId: number,
-  storage: IStorage,
 ): Promise<number> {
   // Start with maximum score
   let score = 20;
   
   // Get community members to count admins
-  const members = await storage.getCommunityMembers(communityId);
+  const members = await communityRepo.getCommunityMembers(communityId);
   const adminCount = members.filter(m => m.role === 'admin' || m.role === 'founder').length;
   const totalMembers = members.length;
   
@@ -94,7 +93,7 @@ async function calculateAdminIntervention(
   // reserving it for one person concentrates it entirely. This is the
   // "admin blocking proposals" case named at the top of this file, expressed
   // as a standing rule rather than a per-incident one.
-  const community = await storage.getCommunity(communityId);
+  const community = await communityRepo.getCommunity(communityId);
   if (community) {
     const policy = effectiveProposalPolicy(community as any);
     if (policy === 'founder') score -= 10;
@@ -117,7 +116,6 @@ async function calculateAdminIntervention(
  */
 async function calculateSortitionUsage(
   communityId: number,
-  storage: IStorage,
 ): Promise<number> {
   // TODO: Query sortition bodies for this community and calculate usage rate
   // For now, return a baseline score
@@ -137,10 +135,9 @@ async function calculateSortitionUsage(
  */
 async function calculateParticipation(
   communityId: number,
-  storage: IStorage,
 ): Promise<number> {
-  const members = await storage.getCommunityMembers(communityId);
-  const proposals = await storage.getProposals(communityId);
+  const members = await communityRepo.getCommunityMembers(communityId);
+  const proposals = await proposalRepo.getProposals(communityId);
   
   if (members.length === 0) return 0;
   if (proposals.length === 0) return 5; // No proposals yet, neutral
@@ -173,7 +170,6 @@ async function calculateParticipation(
  */
 async function calculateTransparency(
   communityId: number,
-  storage: IStorage,
 ): Promise<number> {
   // Read from the community's own settings rather than the flat 15 this
   // returned for everyone, which told a reader nothing and made the factor
@@ -181,7 +177,7 @@ async function calculateTransparency(
   // about who may see it and who may join, so each one is answerable.
   let score = 20;
 
-  const community = await storage.getCommunity(communityId);
+  const community = await communityRepo.getCommunity(communityId);
   if (!community) return score;
 
   // Proceedings visible only to members: the decisions cannot be checked by
@@ -210,9 +206,8 @@ async function calculateTransparency(
  */
 async function calculateDeliberation(
   communityId: number,
-  storage: IStorage,
 ): Promise<number> {
-  const proposals = await storage.getProposals(communityId);
+  const proposals = await proposalRepo.getProposals(communityId);
   
   if (proposals.length === 0) return 10; // No proposals yet, neutral
   
@@ -221,8 +216,8 @@ async function calculateDeliberation(
   let deliberatedCount = 0;
   
   for (const proposal of proposals) {
-    const amendments = await storage.getAmendments(proposal.id);
-    const arguments_ = await storage.getDebateArguments(proposal.id);
+    const amendments = await amendmentRepo.getAmendments(proposal.id);
+    const arguments_ = await debateRepo.getDebateArguments(proposal.id);
     
     totalAmendments += amendments.length;
     totalArguments += arguments_.length;
@@ -263,27 +258,25 @@ async function calculateDeliberation(
  * Calculate the self-governance score for a community.
  * 
  * @param communityId - The community to evaluate
- * @param storage - Storage interface for database access
  * 
  * @returns DemocracyScoreResult with overall score, factor breakdown, and recommendations
  */
 export async function calculateDemocracyScore(
   communityId: number,
-  storage: IStorage,
 ): Promise<DemocracyScoreResult> {
   // Calculate each factor in parallel
   const [adminIntervention, sortitionUsage, participation, transparency, deliberation] = await Promise.all([
-    calculateAdminIntervention(communityId, storage),
-    calculateSortitionUsage(communityId, storage),
-    calculateParticipation(communityId, storage),
-    calculateTransparency(communityId, storage),
-    calculateDeliberation(communityId, storage),
+    calculateAdminIntervention(communityId),
+    calculateSortitionUsage(communityId),
+    calculateParticipation(communityId),
+    calculateTransparency(communityId),
+    calculateDeliberation(communityId),
   ]);
   
   // Overall score is the sum of all factors (max 100)
   const score = adminIntervention + sortitionUsage + participation + transparency + deliberation;
 
-  const community = await storage.getCommunity(communityId);
+  const community = await communityRepo.getCommunity(communityId);
   const proposalPolicy = community ? effectiveProposalPolicy(community as any) : 'all_members';
   
   // Generate recommendations based on low-scoring factors

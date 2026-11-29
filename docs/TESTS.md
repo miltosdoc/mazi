@@ -21,7 +21,7 @@ Add `SMOKE_PROMOTE_ADMIN=1` and `DATABASE_URL` to also run the polling flow an a
 
 Most tests need no database: they exercise pure logic, or read the source to hold a contract in place (a route keeps its auth middleware, a migration creates a column the schema declares, every handler that answers 500 reports the error).
 
-Some need PostgreSQL and are skipped when `DATABASE_URL` is not set. To run them:
+Some need PostgreSQL and skip themselves when `DATABASE_URL` is not set (`tests/setup-env.ts` raises the flag, `tests/helpers/database.ts` reads it), so `npm test` is green on a machine with no database: 707 tests run and 20 are skipped. With a database all 722 run. To run them:
 
 ```bash
 createdb mazi_test
@@ -37,6 +37,7 @@ CI does this on every push. A database made with `drizzle-kit push` fails `migra
 | Area | Tests |
 |---|---|
 | Database is built by migrations; every file is registered; required unique rules exist | `migrations-contract` |
+| Writes that land together or not at all (registration with consent, a jury draw, a reset link used once); handles and addresses unique regardless of case | `atomic-writes` |
 | Several instances: notification bridge, one run per periodic job, pool limits, every foreign key indexed | `scale-out` |
 | Errors are reported, shutdown is orderly, health and readiness are honest | `robustness` |
 | Consent text for general communities; no Gov.gr | `consent-general-communities` |

@@ -512,6 +512,13 @@
       "when": 1776947114195,
       "tag": "0070_index_foreign_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1795945560180,
+      "tag": "0071_users_username_case_insensitive_unique",
+      "breakpoints": true
     }
   ]
 }

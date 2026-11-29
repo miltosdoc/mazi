@@ -273,4 +273,18 @@ private async bodyIdsForProposal(proposalId: number): Promise<number[]> {
       .innerJoin(users, eq(users.id, sortitionMembers.userId))
       .where(eq(sortitionMembers.bodyId, bodyId));
   }
+
+  /**
+   * Record a draw: the body and every seat on it, in one transaction. A body
+   * with only some of its seats would be a jury nobody drew.
+   */
+  async createBodyWithMembers(insertBody: InsertSortitionBody, userIds: number[]): Promise<SortitionBody> {
+    return db.transaction(async (tx) => {
+      const [body] = await tx.insert(sortitionBodies).values(insertBody).returning();
+      if (userIds.length > 0) {
+        await tx.insert(sortitionMembers).values(userIds.map((userId) => ({ bodyId: body.id, userId })));
+      }
+      return body;
+    });
+  }
 }

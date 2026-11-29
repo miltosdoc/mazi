@@ -12,14 +12,21 @@ client (React)  ──HTTP──▶  routers  ──▶  storage  ──▶  Pos
 ```
 
 - **`server/routers/`** — HTTP only: parse the request, check who is asking, call the domain, shape the answer. One file per domain, registered in `server/routes.ts`.
-- **`server/storage/`** — the only place that should query the database. One module per domain, each a class with methods named for what they return. `server/storage/index.ts` exports one instance of each.
+- **`server/storage/`** — the only place that should query the database. One module per domain, each a class with methods named for what they return. `server/storage.ts` exports one instance of each. A write that spans several rows (registering a member with their consent, drawing a jury, using a reset link, editing a draft poll) is one method and one transaction.
 - **`server/utils/`** — domain logic that is not a query: the proposal state machine, sortition, the amendment merger, notifications, the job queue, the AI clients.
 - **`server/voting/`** — the ballot box behind the `VotingBackend` interface. The deliberation side never touches how a vote is secured.
 - **`shared/`** — imported by both client and server: the database schema (`shared/db/`), and the rules that must agree on both sides (vote kinds and majorities, the proposal lifecycle, community settings, the consent text).
 
 ### The boundary, and where it is not yet kept
 
-`scripts/check-modularity.cjs` runs in CI and enforces two things: a router does not import another domain's storage or utilities, and a router does not import the database client. The second rule has no exceptions: none of the routers imports the database client or the query builder. Two places still fall outside it. `server/auth.ts` registers its own 18 routes (sign-up, sign-in, OAuth, account) and queries the database itself; it is not in `server/routers/` and the check does not see it. 35 of the 66 files in `server/utils/` also query the database directly. They are on an allow-list in the same script that can only shrink: a new one fails the check.
+`scripts/check-modularity.cjs` runs in CI and enforces:
+
+- a router does not import another domain's storage or utilities;
+- no router imports the database client or the query builder, with no exceptions;
+- `server/auth.ts`, which registers the sign-in and account routes, keeps the connection pool for the session store and nothing else of the database;
+- nothing under `utils`, `storage`, `voting` or `economy` imports from a router.
+
+Not yet kept: 35 of the 67 files in `server/utils/` query the database directly. They are on an allow-list in the same script that can only shrink: a new one fails the check. `server/auth.ts` still holds its 18 routes in one file of about 1,300 lines instead of living in `server/routers/`.
 
 ## The database
 

@@ -22,7 +22,6 @@ import {
   sortitionMembers,
 } from '@shared/schema';
 import { eq, and, inArray } from 'drizzle-orm';
-import { storage } from '../server/storage';
 import { createSortitionBody } from '../server/utils/sortition';
 
 const TAG = 'sortition-smoke';
@@ -95,7 +94,7 @@ async function main(): Promise<void> {
   // ── Draw #1 ──────────────────────────────────────────────────────────────
   console.log(`\n[draw #1] requesting panel size ${PANEL_SIZE}…`);
   const t0 = Date.now();
-  const draw1 = await createSortitionBody(community.id, PANEL_SIZE, storage, 'scoring');
+  const draw1 = await createSortitionBody(community.id, PANEL_SIZE, { purpose: 'scoring' });
   console.log(`[draw #1] returned in ${Date.now() - t0}ms`);
 
   assert(`selectedCount == ${PANEL_SIZE}`, draw1.selectedCount === PANEL_SIZE,
@@ -128,7 +127,7 @@ async function main(): Promise<void> {
 
   // ── Draw #2 — eligibility now excludes the first 20 ──────────────────────
   console.log(`\n[draw #2] same panel size, expecting pool of ${N_USERS - PANEL_SIZE}…`);
-  const draw2 = await createSortitionBody(community.id, PANEL_SIZE, storage, 'scoring');
+  const draw2 = await createSortitionBody(community.id, PANEL_SIZE, { purpose: 'scoring' });
   assert(`draw #2 totalEligible == ${N_USERS - PANEL_SIZE}`,
     draw2.totalEligible === N_USERS - PANEL_SIZE, `got ${draw2.totalEligible}`);
   assert('draw #2 selected zero overlap with draw #1',
@@ -145,11 +144,11 @@ async function main(): Promise<void> {
     .where(eq(sortitionBodies.id, draw2.bodyId));
 
   console.log(`\n[draw #3 and #4] both bodies completed, full pool eligible again…`);
-  const draw3 = await createSortitionBody(community.id, PANEL_SIZE, storage, 'scoring');
+  const draw3 = await createSortitionBody(community.id, PANEL_SIZE, { purpose: 'scoring' });
   await db.update(sortitionBodies)
     .set({ status: 'completed' })
     .where(eq(sortitionBodies.id, draw3.bodyId));
-  const draw4 = await createSortitionBody(community.id, PANEL_SIZE, storage, 'scoring');
+  const draw4 = await createSortitionBody(community.id, PANEL_SIZE, { purpose: 'scoring' });
 
   const draw3Set = new Set(draw3.selectedUserIds);
   const draw4Set = new Set(draw4.selectedUserIds);

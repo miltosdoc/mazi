@@ -5,6 +5,7 @@ import { db } from '../../server/db';
 import { communities, communityMembers, proposals, users } from '../../shared/schema';
 import { decodeFeedCursor } from '../../shared/activity-feed';
 import { getActivityFeed } from '../../server/storage/activity-feed';
+import { hasDatabase } from '../helpers/database';
 
 let userId: number | undefined;
 let communityId: number | undefined;
@@ -21,7 +22,7 @@ afterAll(async () => {
   else process.env.TZ = originalTimezone;
 });
 
-describe('activity feed database pagination', () => {
+describe.skipIf(!hasDatabase)('activity feed database pagination', () => {
   it('advances once through UTC timestamps on a non-UTC host, including microsecond ties', async () => {
     process.env.TZ = 'Europe/Stockholm';
     const tag = `feed-cursor-${process.pid}-${Date.now()}`;

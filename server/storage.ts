@@ -1,12 +1,8 @@
 /**
- * Storage Layer - Domain-Driven Architecture
+ * Storage layer: the only place that queries the database.
  *
- * This file re-exports the domain repositories and legacy facade.
- * New code should import domain repositories directly:
+ * One repository per domain. Import the instances from here:
  *   import { userRepo, communityRepo } from './storage';
- *
- * Legacy code can continue using the facade:
- *   import { storage } from './storage';
  */
 
 // Domain repositories (classes for testing)
@@ -25,6 +21,7 @@ export { LivekitRepository } from './storage/livekit';
 export { DiscoveryRepository } from './storage/discovery';
 export { SurveyRepository } from './storage/surveys';
 export { AnalyticsRepository } from './storage/analytics';
+export { CredentialRepository } from './storage/credentials';
 
 // Pre-instantiated repository instances (for use in routers)
 import { UserRepository } from './storage/users';
@@ -42,6 +39,7 @@ import { LivekitRepository } from './storage/livekit';
 import { DiscoveryRepository } from './storage/discovery';
 import { SurveyRepository } from './storage/surveys';
 import { AnalyticsRepository } from './storage/analytics';
+import { CredentialRepository } from './storage/credentials';
 
 export const userRepo = new UserRepository();
 export const communityRepo = new CommunityRepository();
@@ -58,11 +56,4 @@ export const livekitRepo = new LivekitRepository();
 export const discoveryRepo = new DiscoveryRepository();
 export const surveyRepo = new SurveyRepository();
 export const analyticsRepo = new AnalyticsRepository();
-
-// Legacy facade (backward compatibility)
-export { DatabaseStorage } from './storage/legacy';
-export type { IStorage } from './storage/types';
-
-// Legacy storage instance for backward compatibility
-import { DatabaseStorage } from "./storage/legacy";
-export const storage = new DatabaseStorage();
+export const credentialRepo = new CredentialRepository();

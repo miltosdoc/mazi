@@ -18,7 +18,7 @@
  * seed is stored, so nobody can re-run it to check the outcome.
  */
 
-import type { IStorage } from '../storage';
+import { communityRepo, sortitionRepo } from '../storage';
 import { db } from '../db';
 import { sortitionBodies, sortitionMembers } from '@shared/schema';
 import { eq, and, inArray, sql } from 'drizzle-orm';
@@ -67,9 +67,8 @@ function generateSeed(): string {
  */
 export async function getEligibleMembers(
   communityId: number,
-  storage: any,
 ): Promise<EligibleMember[]> {
-  const members = await storage.getCommunityMembers(communityId);
+  const members = await communityRepo.getCommunityMembers(communityId);
 
   // Anti-sybil heuristic: members must have been in the community for at least
   // 7 days before they can be drawn for sortition. Without this a flood of
@@ -162,24 +161,30 @@ export async function getActiveSortitionMembers(
  * 
  * @param communityId - The community to select from
  * @param size - Desired panel size, or a percent in percentage mode (at least 3 members are drawn)
- * @param storage - Storage interface for database access
- * @param purpose - Purpose of the sortition body
- * @param proposalId - Optional proposal to associate
- * @param excludeUserIds - Optional set of user IDs to exclude (e.g., currently serving)
+ * @param options.purpose - Purpose of the sortition body (default: scoring)
+ * @param options.proposalId - Optional proposal to associate
+ * @param options.excludeUserIds - Optional set of user IDs to exclude (e.g., currently serving)
+ * @param options.mode - absolute (a head count) or percentage (of the eligible pool)
+ * @param options.responseHours - How long the drawn members have to answer
+ *
+ * The body and all of its seats are written in one transaction.
  * 
  * @returns SortitionResult with selected user IDs
  */
 export async function createSortitionBody(
   communityId: number,
   size: number = 7,
-  storage: any,
-  purpose: string = 'scoring',
-  proposalId?: number,
-  excludeUserIds?: Set<number>,
-  options: { mode?: 'absolute' | 'percentage'; responseHours?: number } = {},
+  options: {
+    purpose?: string;
+    proposalId?: number;
+    excludeUserIds?: Set<number>;
+    mode?: 'absolute' | 'percentage';
+    responseHours?: number;
+  } = {},
 ): Promise<SortitionResult> {
   // Get eligible members (already excludes active sortition members)
-  const eligible = await getEligibleMembers(communityId, storage);
+  const { purpose = 'scoring', proposalId, excludeUserIds } = options;
+  const eligible = await getEligibleMembers(communityId);
 
   // Remove additionally excluded users
   const pool = excludeUserIds
@@ -211,7 +216,7 @@ export async function createSortitionBody(
   const selected = shuffled.slice(0, actualSize);
 
   // Create the sortition body in the database
-  const body = await storage.createSortitionBody({
+  const body = await sortitionRepo.createBodyWithMembers({
     communityId,
     proposalId: proposalId ?? null,
     purpose,
@@ -219,12 +224,7 @@ export async function createSortitionBody(
     responseHours: options.responseHours ?? 72,
     status: 'active',
     selectedAt: new Date(),
-  });
-  
-  // Add selected members to the body
-  for (const member of selected) {
-    await storage.addSortitionMember(body.id, member.userId);
-  }
+  }, selected.map((member) => member.userId));
   
   return {
     bodyId: body.id,
@@ -243,10 +243,9 @@ export async function createSortitionBody(
 export async function previewSortition(
   communityId: number,
   size: number = 7,
-  storage: any,
   mode: 'absolute' | 'percentage' = 'absolute',
 ): Promise<{ selectedUserIds: number[]; totalEligible: number }> {
-  const eligible = await getEligibleMembers(communityId, storage);
+  const eligible = await getEligibleMembers(communityId);
   let desired = size;
   if (mode === 'percentage') {
     const pct = Math.max(1, Math.min(100, size));
@@ -262,16 +261,6 @@ export async function previewSortition(
   };
 }
 
-/**
- * Complete a sortition body and mark it as finished.
- */
-export async function completeSortitionBody(
-  bodyId: number,
-  storage: any,
-): Promise<void> {
-  await storage.completeSortitionBody(bodyId);
-}
-
 // ─── Synthesis ──────────────────────────────────────────────────────────────
 
 /**
@@ -283,7 +272,6 @@ export async function completeSortitionBody(
  */
 export async function synthesizeSortitionScores(
   bodyId: number,
-  storage: any,
 ): Promise<{
   bodyId: number;
   totalMembers: number;
@@ -293,10 +281,10 @@ export async function synthesizeSortitionScores(
   proposalId: number | null;
   status: string;
 }> {
-  const body = await storage.getSortitionBody(bodyId);
+  const body = await sortitionRepo.getSortitionBody(bodyId);
   if (!body) throw new Error('Sortition body not found');
   
-  const members = await storage.getSortitionMembers(bodyId);
+  const members = await sortitionRepo.getSortitionMembers(bodyId);
   const responded = members.filter((m: any) => m.responded);
   
   // Calculate average score
@@ -327,7 +315,7 @@ export async function synthesizeSortitionScores(
   // If all members have responded (or majority), mark body as completed
   const responseRate = responded.length / members.length;
   if (responseRate >= 0.6 && body.status === 'active') {
-    await storage.completeSortitionBody(bodyId);
+    await sortitionRepo.completeSortitionBody(bodyId);
   }
   
   return {

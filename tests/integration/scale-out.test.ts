@@ -6,6 +6,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { EventEmitter } from 'node:events';
+import { hasDatabase } from '../helpers/database';
 
 const read = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 
@@ -78,7 +79,7 @@ describe('periodic jobs', () => {
     expect(start).not.toMatch(/= setInterval\(/);
   });
 
-  it.skipIf(!process.env.DATABASE_URL)('are claimed by one instance per interval', async () => {
+  it.skipIf(!hasDatabase)('are claimed by one instance per interval', async () => {
     const { claimSweep } = await import('../../server/utils/sweep-claim');
     const name = `test_sweep_${Date.now()}`;
     const claims = await Promise.all(Array.from({ length: 8 }, () => claimSweep(name, 60_000)));
@@ -97,7 +98,7 @@ describe('connection pool', () => {
 });
 
 describe('foreign keys', () => {
-  it.skipIf(!process.env.DATABASE_URL)('all have an index on the referencing column', async () => {
+  it.skipIf(!hasDatabase)('all have an index on the referencing column', async () => {
     const { db } = await import('../../server/db');
     const { sql } = await import('drizzle-orm');
     const result = await db.execute(sql`

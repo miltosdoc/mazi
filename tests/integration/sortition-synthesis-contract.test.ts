@@ -16,8 +16,6 @@ type BuildArticles = typeof import('../../server/utils/constitution').buildArtic
 let buildArticles: BuildArticles;
 
 beforeAll(async () => {
-  // constitution.ts imports the DB pool, which only connects on first query.
-  process.env.DATABASE_URL ??= 'postgres://unused@127.0.0.1:1/unused';
   ({ buildArticles } = await import('../../server/utils/constitution'));
 });
 
@@ -97,7 +95,7 @@ describe('the draw does what the charter says', () => {
   it('draws with the community settings, not a fixed size', () => {
     const handlers = source('server/utils/job-handlers.ts');
     expect(handlers).toMatch(/synthesisJuryTerms\(community\)/);
-    expect(handlers).toMatch(/\{ mode, responseHours \}/);
+    expect(handlers).toMatch(/createSortitionBody\(communityId, size, \{[^}]*\bmode,[^}]*\bresponseHours,/);
     expect(source('server/utils/proposal-state-machine.ts'))
       .toMatch(/enqueueCreateSortition\(proposal\.communityId, proposal\.id, 'text_synthesis'\)/);
   });

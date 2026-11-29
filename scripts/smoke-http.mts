@@ -38,6 +38,8 @@ const stamp = Date.now().toString(36);
 const A = client(), B = client();
 step('register founder', await A('POST', '/api/register', { username: `anna${stamp}`, email: `anna${stamp}@example.org`, name: 'Anna Founder', password: 'Correct-Horse-Battery-9!', consent, locale: 'en' }));
 step('register second member', await B('POST', '/api/register', { username: `boris${stamp}`, email: `boris${stamp}@example.org`, name: 'Boris Member', password: 'Correct-Horse-Battery-9!', consent, locale: 'en' }));
+step('a handle that differs only in case is refused', await client()('POST', '/api/register', { username: `ANNA${stamp}`, email: `other${stamp}@example.org`, name: 'Anna Founder', password: 'Correct-Horse-Battery-9!', consent, locale: 'en' }), (r) => r.status === 400);
+step('an address that differs only in case is refused', await client()('POST', '/api/register', { username: `carla${stamp}`, email: `ANNA${stamp}@Example.org`, name: 'Anna Founder', password: 'Correct-Horse-Battery-9!', consent, locale: 'en' }), (r) => r.status === 400);
 step('who am I', await A('GET', '/api/user'));
 const comm = step('create community', await A('POST', '/api/communities', { name: `Riverside Tenants ${stamp}`, description: 'Tenants of the Riverside building', type: 'managed' }));
 const cid = comm.json?.id;

@@ -25,7 +25,7 @@ import {
   sortitionMembers,
 } from '../shared/schema';
 import { eq, and, desc, sql } from 'drizzle-orm';
-import { proposalRepo, communityRepo, storage } from '../server/storage';
+import { proposalRepo, communityRepo } from '../server/storage';
 import {
   transitionProposal,
   triggerSideEffects,
@@ -170,7 +170,7 @@ async function transitionAndFireSideEffects(proposalId: number, target: string):
   if (!p) throw new Error('proposal vanished');
   const from = p.status as any;
   try {
-    await transitionProposal(p as any, target as any, storage);
+    await transitionProposal(p as any, target as any);
     await triggerSideEffects(from, target as any, { ...p, status: target } as any);
     log.ok(`Transition ${from} → ${target}`);
   } catch (e: any) {
@@ -235,7 +235,7 @@ async function step6_runSortition(proposalId: number, communityId: number): Prom
     blocker('No sortition body was created by the worker. Calling createSortitionBody directly as fallback…');
     const { createSortitionBody } = await import('../server/utils/sortition');
     try {
-      const result = await createSortitionBody(communityId, 5, storage, 'text_synthesis', proposalId);
+      const result = await createSortitionBody(communityId, 5, { purpose: 'text_synthesis', proposalId });
       log.ok(`Created body #${result.bodyId} via direct call (selected ${result.selectedCount}/${result.totalEligible})`);
     } catch (e: any) {
       blocker(`direct createSortitionBody failed: ${e?.message}`);
@@ -348,6 +348,12 @@ async function step8_finalize(proposalId: number): Promise<void> {
 
 async function main(): Promise<void> {
   console.log('━━━ Mazi E2E flow test ━━━');
+  // Run the real background worker, so the draw happens the way it does on a
+  // server: the transition enqueues a job and the worker draws the jury.
+  const { registerAllHandlers } = await import('../server/utils/job-handlers');
+  const { startWorker } = await import('../server/utils/job-queue');
+  registerAllHandlers();
+  const stopWorker = startWorker(500);
   const { communityId, userIds } = await step1_setupUsersAndCommunity();
   const proposalId = await step2_createProposal(communityId, userIds[0]);
   await step3_submit(proposalId);
@@ -357,6 +363,7 @@ async function main(): Promise<void> {
   await step7_castVotes(proposalId, userIds);
   await step8_finalize(proposalId);
 
+  stopWorker();
   const finalP = await proposalRepo.getProposal(proposalId);
   console.log(`\n━━━ Final state: ${finalP?.status} ━━━`);
 

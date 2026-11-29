@@ -15,7 +15,7 @@
 import type { Express, Request, Response } from 'express';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import type { User } from '@shared/schema';
-import { requireAuth, storage } from '../auth';
+import { requireAuth } from '../auth';
 import { communityRepo, userRepo } from '../storage';
 import { addMember, getGeneralCommunity } from '../utils/community-manager';
 import { isContentPublic } from '../utils/community-visibility';
@@ -79,14 +79,14 @@ type SignInResult = { user: User } | { error: 'no_email' | 'unverified_email' | 
 async function findOrCreateUser(profile: DiscordProfile): Promise<SignInResult> {
   const avatar = profile.avatar ? `https://cdn.discordapp.com/avatars/${profile.id}/${profile.avatar}.png?size=256` : null;
 
-  const linked = await storage.getUserByProviderId(profile.id, 'discord');
+  const linked = await userRepo.getUserByProviderId(profile.id, 'discord');
   if (linked) return accountActive(linked) ? { user: linked } : { error: 'inactive' };
 
   const email = profile.email?.trim().toLowerCase();
   if (!email) return { error: 'no_email' };
   const verified = profile.verified === true;
 
-  const existing = await storage.getUserByEmail(email);
+  const existing = await userRepo.getUserByEmail(email);
   if (existing) {
     if (!verified) return { error: 'unverified_email' };
     if (!accountActive(existing)) return { error: 'inactive' };
@@ -107,9 +107,9 @@ async function findOrCreateUser(profile: DiscordProfile): Promise<SignInResult> 
 
   const base = (profile.username || 'user').toLowerCase().replace(/[^a-z0-9_.]/g, '') || 'user';
   let username = base;
-  for (let n = 1; await storage.getUserByUsername(username); n++) username = `${base}${n}`;
+  for (let n = 1; await userRepo.getUserByUsername(username); n++) username = `${base}${n}`;
 
-  const user = await storage.createUser({
+  const user = await userRepo.createUser({
     username,
     name: profile.global_name || profile.username || 'User',
     email,

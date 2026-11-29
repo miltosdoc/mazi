@@ -4,6 +4,7 @@ import { eq, inArray } from 'drizzle-orm';
 import { db } from '../../server/db';
 import { users, sortitionNotifications } from '../../shared/schema';
 import { NotificationRepository, parseNotificationListQuery } from '../../server/storage/notifications';
+import { hasDatabase } from '../helpers/database';
 
 describe('notification query parameters', () => {
   it('keeps defaults compatible and supports both list filters', () => {
@@ -33,7 +34,7 @@ afterAll(async () => {
   }
 });
 
-describe('recipient-scoped notification pagination', () => {
+describe.skipIf(!hasDatabase)('recipient-scoped notification pagination', () => {
   it('reports the full filtered count, paginates tied timestamps and excludes another recipient', async () => {
     const tag = `notifications-${process.pid}-${Date.now()}`;
     const accounts = await db.insert(users).values([

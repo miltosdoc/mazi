@@ -21,6 +21,7 @@ import {
   assignModuleSubset,
   MODULE_ITEMS_PER_RESPONDENT,
 } from '../../server/utils/survey-module';
+import { hasDatabase } from '../helpers/database';
 
 const TEST_POOL_VERSION = 999001;
 const createdPanelists: number[] = [];
@@ -54,6 +55,7 @@ async function seedTestPool(n: number): Promise<void> {
 }
 
 afterAll(async () => {
+  if (!hasDatabase) return;
   if (createdPanelists.length) {
     await voteDb.delete(moduleAssignments)
       .where(inArray(moduleAssignments.panelistId, createdPanelists));
@@ -65,7 +67,7 @@ afterAll(async () => {
   }
 });
 
-describe('assignModuleSubset healing', () => {
+describe.skipIf(!hasDatabase)('assignModuleSubset healing', () => {
   it('does not persist an empty assignment while the pool is empty, then heals once seeded', async () => {
     const panelist = await createPanelist('a');
 

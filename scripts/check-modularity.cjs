@@ -133,6 +133,32 @@ for (const f of offenders) {
 }
 if (offenders.length === 0) console.log("\n✓ none of the " + routerFiles.length + " routers queries the database directly");
 
+// server/auth.ts registers the sign-in and account routes. It keeps the
+// connection pool for the session store, and nothing else of the database.
+{
+  const src = fs.readFileSync(path.join(__dirname, "..", "server", "auth.ts"), "utf8");
+  if (/from\s+['"]drizzle-orm['"]/.test(src) || /import\s*\{[^}]*\bdb\b[^}]*\}\s*from\s+['"]\.\/db['"]/.test(src)) {
+    console.log("\n❌ auth.ts imports the database client or the query builder; go through a storage module");
+    totalViolations += 1;
+  } else {
+    console.log("✓ auth.ts queries the database only through storage modules");
+  }
+}
+
+// ── Direction of dependencies ────────────────────────────────────────────
+// Routers call utilities and storage; nothing below the HTTP layer may reach
+// back up into a router.
+for (const dir of ["utils", "storage", "voting", "economy"]) {
+  const abs = path.join(__dirname, "..", "server", dir);
+  if (!fs.existsSync(abs)) continue;
+  for (const f of fs.readdirSync(abs).filter((f) => f.endsWith(".ts"))) {
+    if (/['"]\.\.\/routers\//.test(fs.readFileSync(path.join(abs, f), "utf8"))) {
+      console.log("\n❌ " + dir + "/" + f + " imports from a router; move the shared code into utils or storage");
+      totalViolations += 1;
+    }
+  }
+}
+
 // ── Utilities and the database ───────────────────────────────────────────
 // server/utils is for domain logic that is not a query, yet these files still
 // import the database client. They are listed so the list can only shrink: a

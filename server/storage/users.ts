@@ -100,6 +100,25 @@ export class UserRepository {
     return user;
   }
 
+  /**
+   * Register a member: the account, the consent it was created under and the
+   * first line of its activity log, in one transaction. An account with no
+   * consent row is the state the consent gate exists to prevent, so the two
+   * are written together or not at all.
+   */
+  async registerUser(
+    insertUser: InsertUser,
+    consent: { consentVersion: string; consentTextHash: string; locale: string },
+    activity: Omit<InsertAccountActivity, 'userId'>,
+  ): Promise<User> {
+    return db.transaction(async (tx) => {
+      const [user] = await tx.insert(users).values(insertUser).returning();
+      await tx.insert(userConsents).values({ userId: user.id, ...consent });
+      await tx.insert(accountActivity).values({ ...activity, userId: user.id });
+      return user;
+    });
+  }
+
   /** Record an explicit consent acceptance (GDPR Art. 7 + Art. 9(2)(a)). */
   async recordConsent(args: {
     userId: number;
@@ -404,7 +423,7 @@ export class UserRepository {
       //    the community row rather than the membership row.
       //
       //    Not cosmetic: quorum is `ballots / count(community_members)`
-      //    (routers/proposals computeVoteResults), so an erased account left
+      //    (utils/vote-results computeVoteResults), so an erased account left
       //    in place permanently raises the bar for every future vote in that
       //    community while being unable to ever vote again. The member list
       //    would also keep showing "Erased Member" alongside real people.

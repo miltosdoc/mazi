@@ -9,7 +9,7 @@
  */
 
 import { db } from '../db';
-import { storage } from '../storage';
+import { sortitionRepo } from '../storage';
 import { sortitionBodies, sortitionMembers, proposals } from '@shared/schema';
 import { and, eq, sql } from 'drizzle-orm';
 import { logOverrideSortitionTimeout } from './admin-action-logger';
@@ -26,7 +26,7 @@ function deriveDeadline(selectedAt: Date | null, responseHours: number | null): 
 
 /** Returns true if the body's deadline has passed (and the body is still active). */
 export async function checkSortitionTimeout(bodyId: number): Promise<boolean> {
-  const body = await storage.getSortitionBody(bodyId);
+  const body = await sortitionRepo.getSortitionBody(bodyId);
   if (!body) return false;
   if (body.status !== 'active' && body.status !== 'selecting') return false;
 
@@ -51,10 +51,10 @@ export async function getNonRespondingCount(bodyId: number): Promise<number> {
  * computed average, or null when no scores were submitted.
  */
 export async function completeSortitionBody(bodyId: number): Promise<number | null> {
-  const body = await storage.getSortitionBody(bodyId);
+  const body = await sortitionRepo.getSortitionBody(bodyId);
   if (!body) return null;
 
-  const members = await storage.getSortitionMembers(bodyId);
+  const members = await sortitionRepo.getSortitionMembers(bodyId);
   const scores = members
     .filter(m => m.responded && m.score !== null && m.score !== undefined)
     .map(m => parseFloat(m.score as unknown as string))
@@ -64,7 +64,7 @@ export async function completeSortitionBody(bodyId: number): Promise<number | nu
     ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10
     : null;
 
-  await storage.completeSortitionBody(bodyId);
+  await sortitionRepo.completeSortitionBody(bodyId);
 
   if (body.proposalId && average !== null) {
     await db
@@ -86,7 +86,7 @@ export async function overrideSortitionDeadline(
   adminUserId: number,
   reason: string,
 ): Promise<void> {
-  const body = await storage.getSortitionBody(bodyId);
+  const body = await sortitionRepo.getSortitionBody(bodyId);
   if (!body) throw new Error('Sortition body not found');
 
   const responseHours = body.responseHours ?? 72;

@@ -6,7 +6,7 @@
 
 import type { Express, Request, Response } from 'express';
 import express from 'express';
-import { amendmentRepo, communityRepo, proposalRepo, sortitionRepo, storage, userRepo } from '../storage';
+import { amendmentRepo, communityRepo, proposalRepo, sortitionRepo, userRepo } from '../storage';
 import { requireAuth, requireConsent } from '../auth';
 import { isThumbnailKey } from '../../shared/thumbnails';
 import { canSubmitProposal, effectiveProposalPolicy } from '../../shared/community-settings';
@@ -33,6 +33,7 @@ import { UnreadableDocumentError, documentText } from '../utils/document-text';
 import { safeDecodeHeader } from '../utils/media-rules';
 import { isLlmConfigured } from '../utils/llm-client';
 import type { VoterView } from '../voting';
+import { computeVoteResults } from '../utils/vote-results';
 import { createServer, type Server } from 'http';
 import { reportRouteError } from '../utils/route-error';
 import { errorText, isUniqueViolation } from '../utils/db-errors';
@@ -67,91 +68,6 @@ function tooLongMessage(question: string, solution: string, kind: ProposalKind):
     return `Το κείμενο έχει ${greekNumber(solution.length)} χαρακτήρες· το όριο είναι ${greekNumber(max)}.`;
   }
   return null;
-}
-
-/**
- * Build the vote-results payload the client expects from a backend-provided
- * VoterView plus the community's quorum config. Works for any VotingBackend:
- * private backends seal the tally (yes/no/abstain are 0 and `sealed` is true)
- * until the election closes.
- */
-export async function computeVoteResults(
-  proposal: { communityId: number; ballotOptions?: unknown; articleBallot?: unknown; kind?: string | null },
-  view: VoterView,
-) {
-  const kind = proposalKindOf(proposal.kind);
-  const community = await communityRepo.getCommunity(proposal.communityId);
-  // The community's terms for this kind of vote. Quorum is stored as a
-  // percentage of members (0–100) and compared as a share: comparing the
-  // raw 40 against a turnout of 0.4 meant no vote in such a community could
-  // ever reach quorum.
-  const rules = voteRulesFor(community as unknown as Record<string, unknown>, kind);
-  const minParticipationPct = (rules.quorumPct ?? 0) / 100;
-  const majority = rules.majority ?? 'simple';
-  const [num, den] = majorityFraction(majority);
-  const votePassThreshold = num / den;
-
-  const memberCount = await communityRepo.countMembers(proposal.communityId);
-
-  const participants = view.ballotCount;
-  const participationPct = memberCount > 0 ? participants / memberCount : 0;
-  const meetsQuorum = participationPct >= minParticipationPct;
-
-  const tally = view.tally;
-  // A statute voted article by article: the question on the whole reads as
-  // an ordinary yes/no/abstain, and each article gets its own result.
-  const articleBallot = isArticleBallot((proposal as any).articleBallot) ? (proposal as any).articleBallot : null;
-  const articleTally = articleBallot && tally ? tallyArticleBallot(articleBallot, tally.counts ?? {}, majority) : null;
-  const yes = articleTally ? articleTally.whole.yes : tally?.yes ?? 0;
-  const no = articleTally ? articleTally.whole.no : tally?.no ?? 0;
-  const abstain = articleTally ? articleTally.whole.abstain : tally?.abstain ?? 0;
-  const total = tally?.total ?? view.ballotCount;
-
-  // Option ballots (deliberation track with counter-proposal alternatives):
-  // plurality wins; ties keep the earlier-listed option (final text first).
-  const ballotOptions = Array.isArray((proposal as any).ballotOptions) && (proposal as any).ballotOptions.length > 0
-    ? (proposal as any).ballotOptions as Array<{ id: string; label: string }>
-    : null;
-  let winner: string | null = null;
-  let counts: Record<string, number> | null = null;
-  let passes: boolean;
-  let hasDecisive: boolean;
-  if (ballotOptions) {
-    counts = {};
-    for (const opt of ballotOptions) counts[opt.id] = tally?.counts?.[opt.id] ?? 0;
-    for (const opt of ballotOptions) {
-      if (winner === null || (counts[opt.id] ?? 0) > (counts[winner] ?? 0)) winner = opt.id;
-    }
-    hasDecisive = total > 0;
-    // "Passes" = a change wins: any option other than the status quo.
-    passes = !!tally && meetsQuorum && hasDecisive && winner !== 'status_quo';
-  } else {
-    hasDecisive = yes + no > 0;
-    passes = !!tally && meetsQuorum && hasDecisive && meetsMajority(yes, no, majority);
-    winner = passes ? 'yes' : null;
-  }
-
-  // A poll is reported, never "passed", and quorum is a condition for a
-  // binding decision — so a poll that anyone answered closes as decided
-  // (its result stays on view) instead of being archived for turnout.
-  const binding = isBindingKind(kind);
-  const concludes = binding ? meetsQuorum && hasDecisive : total > 0;
-  // An article enters the statute only if it carries and the whole does.
-  let articles: ArticleResult[] | null = null;
-  if (articleTally) {
-    articles = articleTally.articles.map((a) => ({ ...a, adopted: passes && a.passes }));
-  }
-  return {
-    yes, no, abstain, total,
-    kind, binding, concludes,
-    ballotOptions, counts: articleBallot ? null : counts, winner, hasDecisive,
-    articles,
-    sealed: view.tallySealed || !tally,
-    hasVoted: view.hasVoted,
-    ballotCount: view.ballotCount,
-    participants, participationPct, meetsQuorum, passes, minParticipationPct, votePassThreshold, majority,
-    userVote: view.userChoice,
-  };
 }
 
 export function registerProposalsRoutes(app: Express): void {
@@ -539,7 +455,6 @@ export function registerProposalsRoutes(app: Express): void {
         return res.status(403).json({ message: `This community does not hold ${submitKind} votes` });
       }
       const { transitionProposal, triggerSideEffects } = await import('../utils/proposal-state-machine');
-      const { storage: storageInstance } = await import('../storage');
 
       // Direct-vote track: no deliberation — straight to the ballot with the
       // author's chosen duration. Mirrors /transition's concurrent-votes cap.
@@ -554,7 +469,7 @@ export function registerProposalsRoutes(app: Express): void {
             });
           }
         }
-        const live = await transitionProposal(proposal, 'voting', storage);
+        const live = await transitionProposal(proposal, 'voting');
         await triggerSideEffects('draft', 'voting', live);
         try {
           const { notifyNewProposal } = await import('../utils/notifications');
@@ -570,7 +485,7 @@ export function registerProposalsRoutes(app: Express): void {
         if (!voteRulesFor(submitCommunity as unknown as Record<string, unknown>, submitKind).codrafting) {
           return res.status(403).json({ message: `This community does not open a co-drafting phase for a ${submitKind}` });
         }
-        const open = await transitionProposal(proposal, 'community_signal', storage);
+        const open = await transitionProposal(proposal, 'community_signal');
         await triggerSideEffects('draft', 'community_signal', open);
         try {
           const { notifyNewProposal } = await import('../utils/notifications');
@@ -583,7 +498,7 @@ export function registerProposalsRoutes(app: Express): void {
         return res.json({ ...open, validation: null });
       }
       // draft → review (validated by the state machine; archived states blocked).
-      const inReview = await transitionProposal(proposal, 'review', storage);      await triggerSideEffects(proposal.status, 'review', inReview);
+      const inReview = await transitionProposal(proposal, 'review');      await triggerSideEffects(proposal.status, 'review', inReview);
       // ─── LLM Validation while the proposal sits in `review` ───────────────
       let llmScore: string | undefined;
       let llmFeedback: string | undefined;
@@ -623,14 +538,14 @@ export function registerProposalsRoutes(app: Express): void {
       }
       // Persist the LLM scoring on the in-review row first so the columns stay
       // populated even if the follow-up transition is skipped.
-      const scored = await storageInstance.updateProposal(proposalId, {
+      const scored = await proposalRepo.updateProposal(proposalId, {
         llmScore,
         llmFeedback,
         llmValidatedAt,
       });
       let updated = scored;
       if (nextStatus !== 'review') {
-        updated = await transitionProposal(scored, nextStatus, storage);
+        updated = await transitionProposal(scored, nextStatus);
         await triggerSideEffects('review', nextStatus, updated);
       }
       // The proposal became visible to the community just now (not at draft
@@ -672,7 +587,7 @@ export function registerProposalsRoutes(app: Express): void {
       // 3-step flow: during deliberation, acceptance is a recorded signal
       // (the phase still runs its course so amendment rights stay intact).
       if (proposal.status === 'community_signal') {
-        const accepted = await storage.updateProposal(proposal.id, { authorAcceptedFinalAt: new Date() });
+        const accepted = await proposalRepo.updateProposal(proposal.id, { authorAcceptedFinalAt: new Date() });
         return res.json(accepted);
       }
       if (proposal.status !== 'final_review') {
@@ -689,7 +604,7 @@ export function registerProposalsRoutes(app: Express): void {
         }
       }
       const { transitionProposal, triggerSideEffects } = await import('../utils/proposal-state-machine');
-      const updated = await transitionProposal(proposal, 'voting', storage);
+      const updated = await transitionProposal(proposal, 'voting');
       await triggerSideEffects('final_review', 'voting', updated);
       res.json(updated);
     } catch (error) {
@@ -1200,9 +1115,9 @@ export function registerProposalsRoutes(app: Express): void {
       // computeVoteResults.
       const nextState = results.concludes ? 'decided' : 'archived';
       const { transitionProposal, triggerSideEffects } = await import('../utils/proposal-state-machine');
-      let updated = await transitionProposal(proposal, nextState, storage);
+      let updated = await transitionProposal(proposal, nextState);
       if (results.ballotOptions && nextState === 'decided' && results.winner) {
-        updated = await storage.updateProposal(proposalId, { winningOption: results.winner });
+        updated = await proposalRepo.updateProposal(proposalId, { winningOption: results.winner });
       }
       await triggerSideEffects(proposal.status, nextState, updated);
       // Seal the closed chain in the external anchor record right away rather
@@ -1294,8 +1209,7 @@ export function registerProposalsRoutes(app: Express): void {
           }
         }
       }
-      const { storage: storageInstance } = await import('../storage');
-      const updated = await transitionProposal(proposal, newState, storage);
+      const updated = await transitionProposal(proposal, newState);
       await triggerSideEffects(proposal.status, newState, updated);
       res.json(updated);
     } catch (error) {
@@ -1540,7 +1454,7 @@ export function registerProposalsRoutes(app: Express): void {
         return res.status(409).json({ message: "Η πρόταση δεν μπορεί να αποσυρθεί σε αυτή τη φάση." });
       }
       const { transitionProposal, triggerSideEffects } = await import('../utils/proposal-state-machine');
-      const updated = await transitionProposal(proposal, 'archived', storage);
+      const updated = await transitionProposal(proposal, 'archived');
       await triggerSideEffects(proposal.status as any, 'archived', updated);
       res.json(updated);
     } catch (error) {

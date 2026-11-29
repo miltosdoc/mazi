@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { errorText, isUniqueViolation, pgErrorCode } from '../../server/utils/db-errors';
+import { hasDatabase } from '../helpers/database';
 
 const read = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 
@@ -37,7 +38,7 @@ describe('database error codes', () => {
     expect(read('server/utils/option-collection.ts')).toMatch(/isUniqueViolation\(err\)/);
   });
 
-  it.skipIf(!process.env.DATABASE_URL)('recognises a real duplicate from the database', async () => {
+  it.skipIf(!hasDatabase)('recognises a real duplicate from the database', async () => {
     const { db } = await import('../../server/db');
     const { scheduledSweeps } = await import('../../shared/schema');
     const name = `dup_${Date.now()}`;

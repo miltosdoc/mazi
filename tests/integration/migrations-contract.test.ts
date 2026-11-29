@@ -6,6 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
+import { hasDatabase } from '../helpers/database';
 
 const root = new URL('../../', import.meta.url);
 const read = (p: string) => readFileSync(new URL(p, root), 'utf8');
@@ -51,7 +52,7 @@ describe('rules the application relies on the database to enforce', () => {
     expect(index.indexOf('assertDatabaseRules()')).toBeLessThan(index.indexOf('registerRoutes(app)'));
   });
 
-  it.skipIf(!process.env.DATABASE_URL)('exist in the database under test', async () => {
+  it.skipIf(!hasDatabase)('exist in the database under test', async () => {
     const { missingDatabaseRules } = await import('../../server/utils/database-guard');
     expect(await missingDatabaseRules()).toEqual([]);
   });

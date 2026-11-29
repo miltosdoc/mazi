@@ -361,8 +361,7 @@ export async function saveFinalText(
   const [proposal] = await db.select().from(proposals).where(eq(proposals.id, proposalId));
   if (proposal && proposal.status === 'sortition_synthesis') {
     const { transitionProposal, triggerSideEffects } = await import('./proposal-state-machine');
-    const storage = (await import('../storage')).storage;
-    const updated = await transitionProposal(proposal, 'voting', storage);
+    const updated = await transitionProposal(proposal, 'voting');
     await triggerSideEffects('sortition_synthesis', 'voting', updated);
   }
 }

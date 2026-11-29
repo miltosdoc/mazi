@@ -320,7 +320,7 @@ async function buildDecisions(communityId: number, lang: Lang, kinds: readonly P
   if (rows.length === 0) return [];
 
   const { getVotingBackend } = await import('../voting');
-  const { computeVoteResults } = await import('../routers/proposals');
+  const { computeVoteResults } = await import('./vote-results');
   const backend = getVotingBackend();
 
   // Counter-proposals that may have won an option ballot.

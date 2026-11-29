@@ -158,13 +158,19 @@ describe('confirming', () => {
   });
 
   it('checks the address still matches before setting the flag', () => {
+    expect(handler.indexOf('isVerificationTokenLive')).toBeGreaterThan(-1);
     expect(handler.indexOf('isVerificationTokenLive')).toBeLessThan(
-      handler.indexOf('emailVerifiedAt: new Date()'),
+      handler.indexOf('credentialRepo.confirmEmail('),
     );
   });
 
   it('burns the token', () => {
-    expect(handler).toMatch(/emailVerificationTokens\)\s*\n\s*\.set\(\{ usedAt: new Date\(\) \}\)/);
+    // Setting the flag and burning the link are one transaction.
+    const credentials = read('server/storage/credentials.ts');
+    const confirm = credentials.slice(credentials.indexOf('async confirmEmail('), credentials.indexOf('// ── password reset'));
+    expect(confirm).toMatch(/db\.transaction/);
+    expect(confirm).toMatch(/emailVerifiedAt: new Date\(\)/);
+    expect(confirm).toMatch(/update\(emailVerificationTokens\)\.set\(\{ usedAt: new Date\(\) \}\)/);
   });
 
   it('reports success for an address already confirmed rather than a dead end', () => {
@@ -205,7 +211,7 @@ describe('Google sign-in', () => {
   it('refuses rather than creating a half-account', () => {
     const guard = strategy.slice(strategy.indexOf('if (!email) {'));
     expect(guard.indexOf('return done(null, false')).toBeLessThan(
-      guard.indexOf('storage.createUser'),
+      guard.indexOf('userRepo.createUser'),
     );
   });
 

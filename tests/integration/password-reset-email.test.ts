@@ -129,7 +129,7 @@ describe('POST /api/password-reset/request', () => {
   it('sends that answer before it looks anything up, so the reply is not timeable', () => {
     const handler = auth.slice(auth.indexOf('app.post("/api/password-reset/request"'));
     const replyAt = handler.indexOf('res.json(RESET_REQUEST_ACK)');
-    const lookupAt = handler.indexOf('storage.getUserByEmail');
+    const lookupAt = handler.indexOf('userRepo.getUserByEmail');
     expect(replyAt).toBeGreaterThan(-1);
     expect(lookupAt).toBeGreaterThan(replyAt);
   });
@@ -146,13 +146,19 @@ describe('POST /api/password-reset/request', () => {
   });
 
   it('cancels every outstanding link before minting a new one', () => {
-    expect(auth).toMatch(/const retireLiveTokens = async \(userId: number\)/);
-    expect(auth).toMatch(/isNull\(passwordResetTokens\.usedAt\)/);
-    const handler = auth.slice(auth.indexOf('app.post("/api/password-reset/request"'));
-    const retireAt = handler.indexOf('await retireLiveTokens(user.id)');
-    const mintAt = handler.indexOf('generateResetToken()');
+    // Retiring and minting are one transaction in the credential repository:
+    // there is no moment with two live links, and none with a new link stored
+    // but the old ones still usable.
+    const credentials = read('server/storage/credentials.ts');
+    const issue = credentials.slice(credentials.indexOf('async issueResetToken('), credentials.indexOf('async findResetToken('));
+    expect(issue).toMatch(/db\.transaction/);
+    const retireAt = issue.indexOf('isNull(passwordResetTokens.usedAt)');
+    const mintAt = issue.indexOf('tx.insert(passwordResetTokens)');
     expect(retireAt).toBeGreaterThan(-1);
     expect(mintAt).toBeGreaterThan(retireAt);
+    // Both the member's own request and an administrator's link go through it.
+    expect(auth.match(/credentialRepo\.issueResetToken\(/g)?.length).toBe(2);
+    expect(auth).not.toMatch(/insert\(passwordResetTokens\)/);
   });
 
   it('rate limits per IP and, separately, per address', () => {
@@ -169,8 +175,9 @@ describe('POST /api/password-reset/request', () => {
 
   it('counts the address before deciding whether it exists', () => {
     const handler = auth.slice(auth.indexOf('app.post("/api/password-reset/request"'));
-    expect(handler.indexOf('passwordResetRequests')).toBeLessThan(
-      handler.indexOf('storage.getUserByEmail'),
+    expect(handler.indexOf('credentialRepo.recordResetRequest(')).toBeGreaterThan(-1);
+    expect(handler.indexOf('credentialRepo.recordResetRequest(')).toBeLessThan(
+      handler.indexOf('userRepo.getUserByEmail'),
     );
   });
 
@@ -213,20 +220,29 @@ describe('POST /api/password-reset', () => {
   });
 
   it('hashes with the platform scrypt, not something local to this route', () => {
-    expect(handler).toMatch(/password: await hashPassword\(password\)/);
+    expect(handler).toMatch(/completePasswordReset\(row\.id, row\.userId, await hashPassword\(password\)\)/);
     expect(auth).toMatch(/scryptAsync\(password, salt, 64\)/);
   });
 
   it('burns the token before answering', () => {
-    const burnAt = handler.indexOf('.set({ usedAt: new Date() })');
+    const burnAt = handler.indexOf('credentialRepo.completePasswordReset(');
     const respondAt = handler.indexOf('res.json({ ok: true })');
     expect(burnAt).toBeGreaterThan(-1);
     expect(respondAt).toBeGreaterThan(burnAt);
+    // The burn is conditional on the link being unused and comes before the
+    // password is set, in one transaction: the same link cannot work twice.
+    const credentials = read('server/storage/credentials.ts');
+    const complete = credentials.slice(credentials.indexOf('async completePasswordReset('), credentials.indexOf('async recordResetRequest('));
+    expect(complete).toMatch(/db\.transaction/);
+    expect(complete).toMatch(/isNull\(passwordResetTokens\.usedAt\)/);
+    expect(complete.indexOf('usedAt: new Date()')).toBeLessThan(complete.indexOf('password: passwordHash'));
   });
 
   it('drops every session for the account', () => {
-    expect(handler).toMatch(/DELETE FROM user_sessions/);
-    expect(handler).toMatch(/sess->'passport'->>'user'/);
+    expect(handler).toMatch(/credentialRepo\.dropSessions\(row\.userId\)/);
+    const credentials = read('server/storage/credentials.ts');
+    expect(credentials).toMatch(/DELETE FROM user_sessions/);
+    expect(credentials).toMatch(/sess->'passport'->>'user'/);
   });
 
   it('does not sign the visitor in', () => {
@@ -378,8 +394,8 @@ describe('a member who resets can then sign in', () => {
       auth.indexOf('new LocalStrategy('),
       auth.indexOf('// Google OAuth Strategy'),
     );
-    expect(strategy).toMatch(/storage\.getUserByUsername\(identifier\)/);
-    expect(strategy).toMatch(/identifier\.includes\('@'\) \? await storage\.getUserByEmail\(identifier\)/);
+    expect(strategy).toMatch(/userRepo\.getUserByUsername\(identifier\)/);
+    expect(strategy).toMatch(/identifier\.includes\('@'\) \? await userRepo\.getUserByEmail\(identifier\)/);
   });
 
   it('tries the username first, so an address cannot shadow a username', () => {

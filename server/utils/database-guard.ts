@@ -26,6 +26,8 @@ export const REQUIRED_UNIQUE_INDEXES: readonly string[] = [
   'proposal_option_suggestions_nominee_uniq',// no duplicate candidacies
   'sortition_attendance_member_unique',      // one attendance row per jury member
   'newsletter_subscribers_email_unique',     // one subscription per address
+  'users_username_lower_unique',             // member handles, case-insensitive
+  'users_email_lower_unique',                // one account per address, case-insensitive
 ];
 
 /** The required indexes this database does not have. */

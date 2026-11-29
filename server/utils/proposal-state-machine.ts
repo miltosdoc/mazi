@@ -12,7 +12,6 @@
  */
 
 import type { Proposal } from '@shared/schema';
-import type { IStorage } from '../storage';
 import {
   PROPOSAL_STATE_DESCRIPTIONS,
   VALID_PROPOSAL_TRANSITIONS,
@@ -24,7 +23,7 @@ import {
 } from '@shared/proposal-lifecycle';
 import { enqueueNotification, enqueueCreateSortition, enqueueRecalculateScore, enqueueSortitionTimeout } from './job-queue';
 import { completeSortitionBody } from './sortition-timeout';
-import { storage } from '../storage';
+import { communityRepo, proposalRepo, userRepo } from '../storage';
 // Direct import — every other server util that touches the DB does this, and
 // the lazy/createRequire variants both break in one runtime or the other
 // (bare `require` fails in ESM via tsx; createRequire fails in the esbuild
@@ -107,7 +106,6 @@ export async function computePhaseDeadline(
 
   let hours = 0;
   try {
-    const { communityRepo } = await import('../storage');
     const community = await communityRepo.getCommunity(proposal.communityId);
     hours = (community as any)?.[TIMED_PHASES[newState]] ?? 0;
     // The author's own duration wins for the phase they configured, but
@@ -162,7 +160,6 @@ export async function computePhaseDeadline(
 export async function transitionProposal(
   proposal: Proposal,
   newState: ProposalState,
-  storage: any,
 ): Promise<Proposal> {
   const currentState = assertProposalState(proposal.status);
 
@@ -206,7 +203,7 @@ export async function transitionProposal(
     await freezeDirectArticleBallot(proposal.id);
   }
 
-  const updated = await storage.updateProposal(proposal.id, { status: newState, phaseDeadline });
+  const updated = await proposalRepo.updateProposal(proposal.id, { status: newState, phaseDeadline });
 
   // Participation Points: a proposal that passes quality validation — leaving
   // `review` for deliberation or straight to the vote — earns its author.
@@ -490,8 +487,7 @@ export async function triggerSideEffects(
         // (per INTERNAL_POLICIES.md §2.4). Idempotent + best-effort —
         // a failure here must not block the close.
         try {
-          const { storage } = await import('../auth');
-          await storage.processDeferredErasuresForProposal(proposal.id);
+          await userRepo.processDeferredErasuresForProposal(proposal.id);
         } catch {
           // Logged elsewhere; do not throw from a side-effect hook.
         }
@@ -520,7 +516,7 @@ export async function handleSortitionCompletion(
   const average = await completeSortitionBody(bodyId);
 
   // Get the proposal
-  const proposal = await storage.getProposal(proposalId);
+  const proposal = await proposalRepo.getProposal(proposalId);
   if (!proposal) {
     return;
   }
@@ -560,7 +556,7 @@ export async function handleSortitionCompletion(
     return;
   }
 
-  await storage.updateProposal(proposalId, { status: targetState });
+  await proposalRepo.updateProposal(proposalId, { status: targetState });
 
   // Trigger side effects for the transition
   await triggerSideEffects(currentState, targetState, { ...proposal, status: targetState });
@@ -635,7 +631,7 @@ function targetStateFor(category: LLMValidationResult['category']): ProposalStat
  * first-writer-wins, and the loser discards its result.
  */
 export async function transitionToValidation(proposalId: number): Promise<ValidationTransitionOutcome | null> {
-  const proposal = await storage.getProposal(proposalId);
+  const proposal = await proposalRepo.getProposal(proposalId);
   if (!proposal) {
     throw new Error(`transitionToValidation: proposal ${proposalId} not found`);
   }
@@ -663,7 +659,7 @@ export async function transitionToValidation(proposalId: number): Promise<Valida
   // thinking, that decision is the current one and this result is stale. Losing
   // this check is what let a background job overwrite `community_signal` with
   // `voting` seconds after the submit route had opened deliberation.
-  const current = await storage.getProposal(proposalId);
+  const current = await proposalRepo.getProposal(proposalId);
   if (!current || current.status !== 'review') {
     console.warn(
       `[validation] proposal ${proposalId} moved to ${current?.status ?? 'gone'} while validating — discarding stale ${result.category} result`,

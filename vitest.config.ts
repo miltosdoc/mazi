@@ -13,6 +13,7 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
+    setupFiles: ['tests/setup-env.ts'],
     include: ['tests/**/*.test.ts'],
     exclude: ['node_modules', 'build', 'dist'],
     coverage: {
@@ -21,7 +22,6 @@ export default defineConfig({
       include: ['server/**/*.ts'],
       exclude: [
         'server/**/*.d.ts',
-        'server/storage/legacy.ts', // Facade - not tested directly
         'server/index.ts', // Entry point
       ],
     },

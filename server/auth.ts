@@ -7,8 +7,7 @@ import connectPgSimple from "connect-pg-simple";
 import { pool } from "./db";
 import { scrypt, randomBytes, timingSafeEqual } from "crypto";
 import { promisify } from "util";
-import { DatabaseStorage } from "./storage";
-export const storage = new DatabaseStorage();
+import { credentialRepo, userRepo } from "./storage";
 import { User as SelectUser, registerUserSchema } from "@shared/schema";
 import { isAccentTheme } from "@shared/theme";
 import {
@@ -17,17 +16,8 @@ import {
   usernameChangeAvailableAt,
   validateUsername,
 } from "@shared/user-identity";
-import { db } from "./db";
-import {
-  users,
-  passwordResetTokens,
-  passwordResetRequests,
-  emailVerificationTokens,
-  passwordPolicySchema,
-  User,
-  SafeUser,
-} from "@shared/schema";
-import { eq, and, isNull, gte, count, desc, sql } from "drizzle-orm";
+import { passwordPolicySchema, User, SafeUser } from "@shared/schema";
+import { isUniqueViolation, violatedConstraint } from "./utils/db-errors";
 import rateLimit from "express-rate-limit";
 import { addMember as addCommunityMember, getGeneralCommunity } from "./utils/community-manager";
 import {
@@ -309,8 +299,8 @@ export function setupAuth(app: Express) {
         // Username first, so a username is never shadowed by someone
         // else's address, and the email lookup only runs for input that
         // could be an address at all.
-        const user = await storage.getUserByUsername(identifier)
-          ?? (identifier.includes('@') ? await storage.getUserByEmail(identifier) : undefined);
+        const user = await userRepo.getUserByUsername(identifier)
+          ?? (identifier.includes('@') ? await userRepo.getUserByEmail(identifier) : undefined);
         if (!user) return done(null, false);
 
         // Demo mode: allow login by username alone for seeded demo accounts.
@@ -343,7 +333,7 @@ export function setupAuth(app: Express) {
         async (accessToken, refreshToken, profile, done) => {
           try {
             // First check if user exists with this Google ID
-            let user = await storage.getUserByProviderId(profile.id, 'google');
+            let user = await userRepo.getUserByProviderId(profile.id, 'google');
 
             if (user) {
               // User already exists, return it
@@ -353,7 +343,7 @@ export function setupAuth(app: Express) {
             // Check if user exists with this email
             if (profile.emails && profile.emails.length > 0) {
               const email = profile.emails[0].value;
-              const existingUser = await storage.getUserByEmail(email);
+              const existingUser = await userRepo.getUserByEmail(email);
 
               if (existingUser) {
                 // Update existing user with Google provider details
@@ -364,18 +354,14 @@ export function setupAuth(app: Express) {
                   || (profile.emails?.[0] as { verified?: boolean | string } | undefined)?.verified === true
                   || (profile.emails?.[0] as { verified?: boolean | string } | undefined)?.verified === 'true';
 
-                const [updatedUser] = await db
-                  .update(users)
-                  .set({
-                    providerId: profile.id,
-                    provider: 'google',
-                    profilePicture: profile.photos?.[0]?.value || null,
-                    ...(linkVerified && !existingUser.emailVerifiedAt
-                      ? { emailVerifiedAt: new Date() }
-                      : {}),
-                  })
-                  .where(eq(users.id, existingUser.id))
-                  .returning();
+                const updatedUser = await userRepo.updateUser(existingUser.id, {
+                  providerId: profile.id,
+                  provider: 'google',
+                  profilePicture: profile.photos?.[0]?.value || null,
+                  ...(linkVerified && !existingUser.emailVerifiedAt
+                    ? { emailVerifiedAt: new Date() }
+                    : {}),
+                });
 
                 return done(null, updatedUser);
               }
@@ -410,7 +396,7 @@ export function setupAuth(app: Express) {
 
             // Find a unique username
             while (true) {
-              const existingUser = await storage.getUserByUsername(username);
+              const existingUser = await userRepo.getUserByUsername(username);
               if (!existingUser) break;
               username = `${baseUsername}${attempt}`;
               attempt++;
@@ -426,7 +412,7 @@ export function setupAuth(app: Express) {
               || (profile.emails?.[0] as { verified?: boolean | string } | undefined)?.verified === true
               || (profile.emails?.[0] as { verified?: boolean | string } | undefined)?.verified === 'true';
 
-            const newUser = await storage.createUser({
+            const newUser = await userRepo.createUser({
               username,
               name,
               email,
@@ -464,7 +450,7 @@ export function setupAuth(app: Express) {
   passport.serializeUser((user, done) => done(null, user.id));
   passport.deserializeUser(async (id: number, done) => {
     try {
-      const user = await storage.getUser(id);
+      const user = await userRepo.getUser(id);
       done(null, user);
     } catch (error) {
       done(error);
@@ -494,7 +480,7 @@ export function setupAuth(app: Express) {
 
       // Check for duplicate accounts if we have fingerprint and IP
       if (deviceFingerprint && clientIp) {
-        const duplicateCount = await storage.checkDuplicateAccounts(deviceFingerprint, clientIp);
+        const duplicateCount = await userRepo.checkDuplicateAccounts(deviceFingerprint, clientIp);
         if (duplicateCount >= 3) {
           return res.status(400).send("Έχετε φτάσει το όριο λογαριασμών από αυτήν τη συσκευή");
         }
@@ -521,70 +507,64 @@ export function setupAuth(app: Express) {
       // nothing new. The email branch deliberately does NOT confirm that an
       // account exists — it tells the owner what to do without answering the
       // question for a stranger probing addresses.
-      const existingUsername = await storage.getUserByUsername(parsed.data.username);
-      if (existingUsername) {
-        return res.status(400).json({
-          message: "Το όνομα χρήστη χρησιμοποιείται ήδη",
-          errors: { username: "Αυτό το όνομα χρήστη χρησιμοποιείται ήδη. Δοκιμάστε άλλο." },
-        });
-      }
-      const existingEmail = await storage.getUserByEmail(parsed.data.email);
-      if (existingEmail) {
-        return res.status(400).json({
-          message: "Δεν ολοκληρώθηκε η εγγραφή",
-          errors: {
-            email: "Δεν μπορούμε να χρησιμοποιήσουμε αυτή τη διεύθυνση. "
-              + "Αν έχετε ήδη λογαριασμό, δοκιμάστε σύνδεση· διαφορετικά χρησιμοποιήστε άλλη διεύθυνση.",
-          },
-        });
-      }
+      const existingUsername = await userRepo.getUserByUsername(parsed.data.username);
+      const usernameTaken = {
+        message: "Το όνομα χρήστη χρησιμοποιείται ήδη",
+        errors: { username: "Αυτό το όνομα χρήστη χρησιμοποιείται ήδη. Δοκιμάστε άλλο." },
+      };
+      if (existingUsername) return res.status(400).json(usernameTaken);
+      const existingEmail = await userRepo.getUserByEmail(parsed.data.email);
+      const emailUnusable = {
+        message: "Δεν ολοκληρώθηκε η εγγραφή",
+        errors: {
+          email: "Δεν μπορούμε να χρησιμοποιήσουμε αυτή τη διεύθυνση. "
+            + "Αν έχετε ήδη λογαριασμό, δοκιμάστε σύνδεση· διαφορετικά χρησιμοποιήστε άλλη διεύθυνση.",
+        },
+      };
+      if (existingEmail) return res.status(400).json(emailUnusable);
 
       // Explicit whitelist. Spreading the request body let a caller set ANY
       // users column that this handler didn't happen to override — verified:
       // a plain POST with isAdmin:true produced an administrator
       // account, and isAdmin sits on the same path. Never spread req.body
       // into an insert.
-      const user = await storage.createUser({
-        username: parsed.data.username,
-        email: parsed.data.email,
-        name: parsed.data.name,
-        password: await hashPassword(parsed.data.password),
-        deviceFingerprint: deviceFingerprint || null,
-        registrationIp: clientIp || null,
-        lastLoginIp: clientIp || null,
-        accountStatus: 'active',
-        // The language they were reading the site in when they signed up.
-        // Falls back to the consent locale, then to the platform default.
-        locale: parsed.data.locale ?? consent.locale ?? 'el',
-        // Member came through the consent gate at registration — clear the
-        // default-true flag set by the column default.
-        requiresConsent: false,
-      } as any);
-
-      // Record the consent acceptance against the freshly created user.
-      // Failure here must roll back: a registered user with no consent row
-      // is the exact state this whole gate exists to prevent.
+      // The account, its consent and its first activity line are written
+      // together: an account with no consent row is the exact state the
+      // consent gate exists to prevent.
+      let user: User;
       try {
-        await storage.recordConsent({
-          userId: user.id,
+        user = await userRepo.registerUser({
+          username: parsed.data.username,
+          email: parsed.data.email,
+          name: parsed.data.name,
+          password: await hashPassword(parsed.data.password),
+          deviceFingerprint: deviceFingerprint || null,
+          registrationIp: clientIp || null,
+          lastLoginIp: clientIp || null,
+          accountStatus: 'active',
+          // The language they were reading the site in when they signed up.
+          // Falls back to the consent locale, then to the platform default.
+          locale: parsed.data.locale ?? consent.locale ?? 'el',
+          // Member came through the consent gate at registration — clear the
+          // default-true flag set by the column default.
+          requiresConsent: false,
+        } as any, {
           consentVersion: consent.version,
           consentTextHash: consentTextHash(consent.locale),
           locale: consent.locale,
+        }, {
+          deviceFingerprint: deviceFingerprint || null,
+          ipAddress: clientIp || null,
+          action: 'registration',
+          userAgent: req.headers['user-agent'] || null,
         });
-      } catch (consentErr) {
-        // Best-effort rollback of the user row.
-        try { await storage.deleteUser(user.id, false); } catch {}
-        throw consentErr;
+      } catch (error) {
+        // Two sign-ups for the same handle or address at the same moment both
+        // pass the checks above; the database refuses the second. Answer it
+        // the way the check would have.
+        if (!isUniqueViolation(error)) throw error;
+        return res.status(400).json(/username/.test(violatedConstraint(error) ?? '') ? usernameTaken : emailUnusable);
       }
-
-      // Log account activity
-      await storage.createAccountActivity({
-        userId: user.id,
-        deviceFingerprint: deviceFingerprint || null,
-        ipAddress: clientIp || null,
-        action: 'registration',
-        userAgent: req.headers['user-agent'] || null,
-      });
 
       // Auto-enrol new users in the General community so they have at least
       // one place to deliberate from day one. Best-effort: a missing General
@@ -639,19 +619,12 @@ export function setupAuth(app: Express) {
    * which the resend endpoint uses without telling the caller which it was.
    */
   async function issueVerificationEmail(userId: number): Promise<boolean> {
-    const [user] = await db.select().from(users).where(eq(users.id, userId));
+    const user = await userRepo.getUser(userId);
     if (!user?.email) return false;
     if (user.emailVerifiedAt) return false;
 
-    await db.update(emailVerificationTokens)
-      .set({ usedAt: new Date() })
-      .where(and(
-        eq(emailVerificationTokens.userId, userId),
-        isNull(emailVerificationTokens.usedAt),
-      ));
-
     const { token, tokenHash } = generateVerificationToken();
-    await db.insert(emailVerificationTokens).values({
+    await credentialRepo.issueVerificationToken({
       userId,
       tokenHash,
       email: user.email,
@@ -682,13 +655,11 @@ export function setupAuth(app: Express) {
       const token = typeof req.body?.token === 'string' ? req.body.token : '';
       if (!token) return res.json({ ok: false });
 
-      const [row] = await db.select()
-        .from(emailVerificationTokens)
-        .where(eq(emailVerificationTokens.tokenHash, hashVerificationToken(token)));
+      const row = await credentialRepo.findVerificationToken(hashVerificationToken(token));
 
       if (!row) return res.json({ ok: false });
 
-      const [user] = await db.select().from(users).where(eq(users.id, row.userId));
+      const user = await userRepo.getUser(row.userId);
 
       // Already confirmed, by this link or another one. Report success:
       // the member's question is "is my address confirmed", and the answer
@@ -697,15 +668,9 @@ export function setupAuth(app: Express) {
 
       if (!isVerificationTokenLive(row, user?.email)) return res.json({ ok: false });
 
-      await db.update(users)
-        .set({ emailVerifiedAt: new Date() })
-        .where(eq(users.id, row.userId));
+      await credentialRepo.confirmEmail(row.id, row.userId);
 
-      await db.update(emailVerificationTokens)
-        .set({ usedAt: new Date() })
-        .where(eq(emailVerificationTokens.id, row.id));
-
-      await storage.createAccountActivity({
+      await userRepo.createAccountActivity({
         userId: row.userId,
         deviceFingerprint: null,
         ipAddress: (req.ip as string) || null,
@@ -724,15 +689,9 @@ export function setupAuth(app: Express) {
   app.post("/api/email-verification/resend", requireAuth, async (req: any, res) => {
     try {
       const userId = req.user.id;
-      const [{ recent }] = await db
-        .select({ recent: count() })
-        .from(emailVerificationTokens)
-        .where(and(
-          eq(emailVerificationTokens.userId, userId),
-          gte(emailVerificationTokens.createdAt, new Date(Date.now() - 60 * 60_000)),
-        ));
+      const recent = await credentialRepo.countRecentVerificationTokens(userId);
 
-      if (Number(recent) >= VERIFICATION_RESENDS_PER_HOUR) {
+      if (recent >= VERIFICATION_RESENDS_PER_HOUR) {
         return res.status(429).json({
           message: "Ζητήσατε πολλούς συνδέσμους. Δοκιμάστε ξανά σε λίγο.",
         });
@@ -759,7 +718,7 @@ export function setupAuth(app: Express) {
       return res.status(400).json({ message: "Μη υποστηριζόμενη γλώσσα" });
     }
     try {
-      await db.update(users).set({ locale }).where(eq(users.id, req.user.id));
+      await userRepo.updateUser(req.user.id, { locale });
       res.json({ ok: true, locale });
     } catch (error) {
       reportRouteError(req, error);
@@ -778,7 +737,7 @@ export function setupAuth(app: Express) {
       return res.status(400).json({ message: "Μη υποστηριζόμενο θέμα" });
     }
     try {
-      await db.update(users).set({ theme }).where(eq(users.id, req.user.id));
+      await userRepo.updateUser(req.user.id, { theme });
       res.json({ ok: true, theme });
     } catch (error) {
       reportRouteError(req, error);
@@ -799,7 +758,7 @@ export function setupAuth(app: Express) {
       return res.status(400).json({ message: "Το όνομα πρέπει να έχει 2–80 χαρακτήρες" });
     }
     try {
-      await db.update(users).set({ name }).where(eq(users.id, req.user.id));
+      await userRepo.updateUser(req.user.id, { name });
       res.json({ ok: true, name });
     } catch (error) {
       reportRouteError(req, error);
@@ -834,7 +793,7 @@ export function setupAuth(app: Express) {
     const username = checked.username;
 
     try {
-      const [me] = await db.select().from(users).where(eq(users.id, req.user.id));
+      const me = await userRepo.getUser(req.user.id);
       if (!me) return res.status(404).json({ message: "Ο λογαριασμός δεν βρέθηκε" });
 
       // Re-picking the same handle is not a change and must not start a new
@@ -855,15 +814,19 @@ export function setupAuth(app: Express) {
       // Case-insensitive, matching how invitations resolve a handle: taking
       // "Nikos" while "nikos" exists would produce two members nobody can
       // tell apart in a member list.
-      const [clash] = await db.select({ id: users.id }).from(users)
-        .where(sql`lower(${users.username}) = ${username}`);
-      if (clash && clash.id !== req.user.id) {
-        return res.status(409).json({ message: "Αυτό το όνομα χρήστη χρησιμοποιείται ήδη", reason: 'taken' });
-      }
+      const taken = () => res.status(409).json({ message: "Αυτό το όνομα χρήστη χρησιμοποιείται ήδη", reason: 'taken' });
+      const clash = await userRepo.getUserByUsername(username);
+      if (clash && clash.id !== req.user.id) return taken();
 
-      await db.update(users)
-        .set({ username, usernameChangedAt: new Date() })
-        .where(eq(users.id, req.user.id));
+      // The check above is a courtesy; the unique index on the lower-cased
+      // handle is the rule. Two members asking for the same free handle at
+      // the same moment both pass the check, and one of them lands here.
+      try {
+        await userRepo.updateUser(req.user.id, { username, usernameChangedAt: new Date() });
+      } catch (error) {
+        if (isUniqueViolation(error)) return taken();
+        throw error;
+      }
       res.json({ ok: true, username });
     } catch (error) {
       reportRouteError(req, error);
@@ -881,42 +844,27 @@ export function setupAuth(app: Express) {
   // token. Only the SHA-256 is ever stored.
 
 
-  /**
-   * Retire every live link for an account.
-   *
-   * Asking for a new link must invalidate the old one: otherwise a message
-   * intercepted weeks ago stays usable for as long as its own expiry, and
-   * "I already reset it" gives no protection at all.
-   */
-  const retireLiveTokens = async (userId: number) => {
-    await db.update(passwordResetTokens)
-      .set({ usedAt: new Date() })
-      .where(and(eq(passwordResetTokens.userId, userId), isNull(passwordResetTokens.usedAt)));
-  };
-
   app.post("/api/admin/accounts/:userId/reset-link", requireAdmin, async (req: any, res) => {
     try {
       const userId = parseInt(req.params.userId, 10);
       if (!Number.isFinite(userId)) {
         return res.status(400).json({ message: "Μη έγκυρο αναγνωριστικό χρήστη" });
       }
-      const [target] = await db.select().from(users).where(eq(users.id, userId));
+      const target = await userRepo.getUser(userId);
       if (!target) return res.status(404).json({ message: "Ο χρήστης δεν βρέθηκε" });
 
       // One live link per account: minting a new one retires any outstanding
       // link, so a stale message can't be used later to take the account.
-      await retireLiveTokens(userId);
-
       const { token, tokenHash } = generateResetToken();
       const expiresAt = new Date(Date.now() + ADMIN_RESET_TTL_MS);
-      await db.insert(passwordResetTokens).values({
+      await credentialRepo.issueResetToken({
         userId,
         tokenHash,
         issuedById: req.user.id,
         expiresAt,
       });
 
-      await storage.createAccountActivity({
+      await userRepo.createAccountActivity({
         userId,
         deviceFingerprint: null,
         ipAddress: (req.ip as string) || null,
@@ -942,10 +890,8 @@ export function setupAuth(app: Express) {
   /** Look up a live token. Returns null for missing, used, or expired. */
   async function findLiveResetToken(token: string) {
     if (typeof token !== 'string' || !token) return null;
-    const [row] = await db.select()
-      .from(passwordResetTokens)
-      .where(eq(passwordResetTokens.tokenHash, hashResetToken(token)));
-    return isResetTokenLive(row) ? row : null;
+    const row = await credentialRepo.findResetToken(hashResetToken(token));
+    return row && isResetTokenLive(row) ? row : null;
   }
 
   // ── Self-service "I forgot my password" ──────────────────────────────
@@ -991,19 +937,11 @@ export function setupAuth(app: Express) {
 
       // Counted before the account lookup, so a nonexistent address is
       // rate-limited exactly like a real one.
-      const [{ recent }] = await db
-        .select({ recent: count() })
-        .from(passwordResetRequests)
-        .where(and(
-          eq(passwordResetRequests.emailHmac, emailHmac),
-          gte(passwordResetRequests.requestedAt, new Date(Date.now() - 60 * 60_000)),
-        ));
+      const recent = await credentialRepo.recordResetRequest(emailHmac, ipHmac);
 
-      await db.insert(passwordResetRequests).values({ emailHmac, ipHmac });
+      if (recent >= RESET_REQUESTS_PER_EMAIL_PER_HOUR) return;
 
-      if (Number(recent) >= RESET_REQUESTS_PER_EMAIL_PER_HOUR) return;
-
-      const user = await storage.getUserByEmail(email);
+      const user = await userRepo.getUserByEmail(email);
       if (!user) return;
 
       // An account that signed up through Google has no password to reset,
@@ -1030,19 +968,18 @@ export function setupAuth(app: Express) {
 
       if (user.accountStatus === 'banned') return;
 
-      await retireLiveTokens(user.id);
-
+      // Minting retires every outstanding link for the account first.
       const { token, tokenHash } = generateResetToken();
       const expiresAt = new Date(Date.now() + SELF_RESET_TTL_MS);
-      const [row] = await db.insert(passwordResetTokens).values({
+      const row = await credentialRepo.issueResetToken({
         userId: user.id,
         tokenHash,
         issuedById: null,
         requestedIp: ip,
         expiresAt,
-      }).returning({ id: passwordResetTokens.id });
+      });
 
-      await storage.createAccountActivity({
+      await userRepo.createAccountActivity({
         userId: user.id,
         deviceFingerprint: null,
         ipAddress: ip,
@@ -1087,25 +1024,20 @@ export function setupAuth(app: Express) {
         return res.status(400).json({ message: "Ο σύνδεσμος δεν ισχύει ή έχει λήξει." });
       }
 
-      await db.update(users)
-        .set({ password: await hashPassword(password) })
-        .where(eq(users.id, row.userId));
-
-      // Burn the token before anything else can go wrong with the response.
-      await db.update(passwordResetTokens)
-        .set({ usedAt: new Date() })
-        .where(eq(passwordResetTokens.id, row.id));
+      // The link is burned and the password set together. A second request
+      // carrying the same link finds it burned and changes nothing.
+      const changed = await credentialRepo.completePasswordReset(row.id, row.userId, await hashPassword(password));
+      if (!changed) {
+        return res.status(400).json({ message: "Ο σύνδεσμος δεν ισχύει ή έχει λήξει." });
+      }
 
       // Drop every existing session for this account. Whoever the password
       // was being taken back from must not stay signed in on their device.
       try {
-        await pool.query(
-          `DELETE FROM user_sessions WHERE (sess->'passport'->>'user')::int = $1`,
-          [row.userId],
-        );
+        await credentialRepo.dropSessions(row.userId);
       } catch { /* store shape differs — the password change still stands */ }
 
-      await storage.createAccountActivity({
+      await userRepo.createAccountActivity({
         userId: row.userId,
         deviceFingerprint: null,
         ipAddress: (req.ip as string) || null,
@@ -1152,11 +1084,11 @@ export function setupAuth(app: Express) {
       // Update last login IP
       try {
         if (clientIp) {
-          await storage.updateUserLoginInfo(user.id, { lastLoginIp: clientIp });
+          await userRepo.updateUserLoginInfo(user.id, { lastLoginIp: clientIp });
         }
 
         // Log account activity
-        await storage.createAccountActivity({
+        await userRepo.createAccountActivity({
           userId: user.id,
           deviceFingerprint: deviceFingerprint || null,
           ipAddress: clientIp || null,
@@ -1207,7 +1139,7 @@ export function setupAuth(app: Express) {
       const shouldDeletePolls = deletePolls === 'true';
 
       // Delete the user and handle their polls according to preference
-      const success = await storage.deleteUser(userId, shouldDeletePolls);
+      const success = await userRepo.deleteUser(userId, shouldDeletePolls);
 
       if (success) {
         // Log the user out after successful deletion
@@ -1336,7 +1268,7 @@ export function setupAuth(app: Express) {
     if (!entry) {
       return res.status(401).json({ message: 'Invalid or expired code' });
     }
-    const user = await storage.getUser(entry.userId);
+    const user = await userRepo.getUser(entry.userId);
     if (!user) {
       return res.status(401).json({ message: 'Invalid or expired code' });
     }

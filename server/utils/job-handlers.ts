@@ -12,6 +12,7 @@ import { handleSortitionCompletion, transitionToValidation } from './proposal-st
 import { checkSortitionTimeout, completeSortitionBody } from './sortition-timeout';
 import { synthesisJuryTerms } from '@shared/community-settings';
 import { db } from '../db';
+import { communityRepo, livekitRepo, proposalRepo } from '../storage';
 import { everyAcrossInstances } from './sweep-claim';
 import { sortitionBodies, proposals, proposalAmendments } from '@shared/schema';
 import { and, eq, lt, isNotNull, inArray, sql } from 'drizzle-orm';
@@ -57,7 +58,6 @@ async function handleCreateSortition(payload: JobPayload): Promise<void> {
   const { communityId, proposalId, purpose } = payload.data;
 
   const { createSortitionBody } = await import('./sortition');
-  const { storage, communityRepo } = await import('../storage');
 
   try {
     // The jury the community's settings call for: the same terms its
@@ -65,15 +65,12 @@ async function handleCreateSortition(payload: JobPayload): Promise<void> {
     const community = await communityRepo.getCommunity(communityId);
     if (!community) throw new Error(`Community ${communityId} not found`);
     const { size, mode, responseHours } = synthesisJuryTerms(community);
-    const result = await createSortitionBody(
-      communityId,
-      size,
-      storage,
+    const result = await createSortitionBody(communityId, size, {
       purpose,
-      proposalId ?? undefined,
-      undefined,
-      { mode, responseHours },
-    );
+      proposalId: proposalId ?? undefined,
+      mode,
+      responseHours,
+    });
     // A jury nobody tells about never writes: every draw would time out
     // into the AI fallback. A failed notice must not undo the draw.
     try {
@@ -89,14 +86,14 @@ async function handleCreateSortition(payload: JobPayload): Promise<void> {
     // opens — same outcome as a jury that never responds.
     if (purpose !== 'text_synthesis' || typeof proposalId !== 'number') throw err;
     console.warn(`[sortition] jury could not form for proposal ${proposalId} (${err?.message}) — falling back to AI synthesis`);
-    const proposal = await storage.getProposal(proposalId);
+    const proposal = await proposalRepo.getProposal(proposalId);
     if (!proposal || proposal.status !== 'sortition_synthesis') return;
     const { prepareFinalReview } = await import('./ai-merger');
     try {
       await prepareFinalReview(proposalId);
     } catch { /* the transition side effect re-tries the merge */ }
     const { transitionProposal, triggerSideEffects } = await import('./proposal-state-machine');
-    const updated = await transitionProposal(proposal as any, 'voting', storage);
+    const updated = await transitionProposal(proposal as any, 'voting');
     await triggerSideEffects('sortition_synthesis', 'voting', updated);
   }
 }
@@ -107,10 +104,8 @@ async function handleRecalculateScore(payload: JobPayload): Promise<void> {
   const { communityId } = payload.data;
   if (typeof communityId !== 'number') return;
   const { calculateDemocracyScore } = await import('./democracy-score');
-  const { storage } = await import('../storage');
-  const { communityRepo } = await import('../storage');
   try {
-    const result = await calculateDemocracyScore(communityId, storage as any);
+    const result = await calculateDemocracyScore(communityId);
     await communityRepo.updateCommunity(communityId, { democracyScore: String(result.score) });
   } catch {
     // Swallow — recompute is best-effort; next trigger will retry.
@@ -275,10 +270,9 @@ export async function handlePhaseAutoAdvance(_payload: JobPayload): Promise<void
   for (const proposal of expired) {
     try {
       const { transitionProposal, triggerSideEffects } = await import('./proposal-state-machine');
-      const { storage } = await import('../storage');
 
       if (proposal.status === 'author_review') {
-        const updated = await transitionProposal(proposal as any, 'community_signal', storage);
+        const updated = await transitionProposal(proposal as any, 'community_signal');
         await triggerSideEffects('author_review', 'community_signal', updated);
 
       } else if (proposal.status === 'community_signal' && isCollecting(proposal as any)) {
@@ -287,7 +281,7 @@ export async function handlePhaseAutoAdvance(_payload: JobPayload): Promise<void
         // has nothing to vote on; a poll with no answer runs as Yes/No.
         const collected = await lockCollectedOptions(proposal as any);
         if (collected === 0 && proposalKindOf((proposal as any).kind) === 'election') {
-          const archived = await transitionProposal(proposal as any, 'archived', storage);
+          const archived = await transitionProposal(proposal as any, 'archived');
           await triggerSideEffects('community_signal', 'archived', archived);
           await enqueueNotification(
             proposal.authorId,
@@ -295,9 +289,8 @@ export async function handlePhaseAutoAdvance(_payload: JobPayload): Promise<void
             'Η εκλογή δεν ξεκίνησε: δεν δηλώθηκε καμία υποψηφιότητα.',
           ).catch(() => {});
         } else {
-          const { proposalRepo } = await import('../storage');
           const locked = await proposalRepo.getProposal(proposal.id);
-          const updated = await transitionProposal(locked as any, 'voting', storage);
+          const updated = await transitionProposal(locked as any, 'voting');
           await triggerSideEffects('community_signal', 'voting', updated);
         }
 
@@ -313,12 +306,12 @@ export async function handlePhaseAutoAdvance(_payload: JobPayload): Promise<void
         // rule as the manual advance: the jury writes instead.
         const { shouldDrawSynthesisJury } = await import('./amendment-processor');
         const next = (await shouldDrawSynthesisJury(proposal)) ? 'sortition_synthesis' : 'final_review';
-        const updated = await transitionProposal(proposal as any, next, storage);
+        const updated = await transitionProposal(proposal as any, next);
         await triggerSideEffects('community_signal', next, updated);
 
       } else if (proposal.status === 'final_review') {
         // Author silence = acceptance of the AI-merged text as-is.
-        const updated = await transitionProposal(proposal as any, 'voting', storage);
+        const updated = await transitionProposal(proposal as any, 'voting');
         await triggerSideEffects('final_review', 'voting', updated);
 
       } else if (proposal.status === 'voting') {
@@ -327,13 +320,12 @@ export async function handlePhaseAutoAdvance(_payload: JobPayload): Promise<void
         const backend = getVotingBackend();
         await backend.closeAndTally({ proposalId: proposal.id });
         const view = await backend.getVoterView({ proposalId: proposal.id });
-        const { computeVoteResults } = await import('../routers/proposals');
+        const { computeVoteResults } = await import('./vote-results');
         const results = await computeVoteResults(proposal as any, view);
         const nextState = results.concludes ? 'decided' : 'archived';
-        const { storage: st } = await import('../storage');
-        let updated = await transitionProposal(proposal as any, nextState, st);
+        let updated = await transitionProposal(proposal as any, nextState);
         if (results.ballotOptions && nextState === 'decided' && results.winner) {
-          updated = await st.updateProposal(proposal.id, { winningOption: results.winner });
+          updated = await proposalRepo.updateProposal(proposal.id, { winningOption: results.winner });
         }
         await triggerSideEffects('voting', nextState, updated);
       }
@@ -368,15 +360,14 @@ async function rescueStalledReviews(now: Date): Promise<void> {
   for (const proposal of stalled) {
     try {
       const { transitionProposal, triggerSideEffects } = await import('./proposal-state-machine');
-      const { storage } = await import('../storage');
       if (!proposal.llmFeedback) {
-        await storage.updateProposal(proposal.id, {
+        await proposalRepo.updateProposal(proposal.id, {
           llmFeedback:
             'Ο αυτόματος έλεγχος ποιότητας δεν ολοκληρώθηκε. Η πρόταση προωθήθηκε σε συνδιαμόρφωση '
             + 'για ανθρώπινη αξιολόγηση.',
         });
       }
-      const updated = await transitionProposal(proposal as any, 'community_signal', storage);
+      const updated = await transitionProposal(proposal as any, 'community_signal');
       await triggerSideEffects('review', 'community_signal', updated);
       console.warn(`[phase_auto_advance] rescued proposal ${proposal.id} stalled in review`);
     } catch (err) {
@@ -405,7 +396,6 @@ const CONFERENCE_REMINDER_STALE_MS = 60 * 60_000;
  * and fan out a second notice.
  */
 async function handleConferenceReminder(_payload: JobPayload): Promise<void> {
-  const { livekitRepo } = await import('../storage');
   const { notifyConferenceScheduled } = await import('./conference-notify');
 
   const due = await livekitRepo.listDueForReminder(

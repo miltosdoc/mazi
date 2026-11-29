@@ -5,7 +5,7 @@
  */
 
 import type { Express, Request, Response } from 'express';
-import {  communityRepo, proposalRepo, sortitionRepo, userRepo , storage } from '../storage';
+import { communityRepo, proposalRepo, sortitionRepo, userRepo } from '../storage';
 
 import { requireAuth } from '../auth';
 import { awardPoints } from '../economy/points';
@@ -262,7 +262,7 @@ export function registerSortitionRoutes(app: Express): void {
         return res.status(403).json({ message: "Not authorized" });
       }
       const { synthesizeSortitionScores } = await import('../utils/sortition');
-      const result = await synthesizeSortitionScores(bodyId, storage);
+      const result = await synthesizeSortitionScores(bodyId);
       res.json(result);
     } catch (error) {
       reportRouteError(req, error);

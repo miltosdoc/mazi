@@ -27,6 +27,16 @@ export function isUniqueViolation(err: unknown): boolean {
   return pgErrorCode(err) === '23505';
 }
 
+/** The name of the index or constraint a database error names, looking through wrapped causes. */
+export function violatedConstraint(err: unknown): string | undefined {
+  let current: any = err;
+  for (let depth = 0; current && depth < 5; depth += 1) {
+    if (typeof current.constraint === 'string' && current.constraint) return current.constraint;
+    current = current.cause;
+  }
+  return undefined;
+}
+
 /** The error's message together with those of its causes, for errors that carry no code. */
 export function errorText(err: unknown): string {
   const parts: string[] = [];
