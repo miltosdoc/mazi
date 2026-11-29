@@ -6,9 +6,7 @@
  * (redemption closed) and 100 points per EUR.
  */
 
-import { eq } from 'drizzle-orm';
-import { db } from '../db';
-import { platformSettings } from '@shared/schema';
+import { platformRepo } from '../storage';
 
 /** Platform maturity phase. Redemption is closed in `pre_revenue`. */
 export type EconomyPhase = 'pre_revenue' | 'early_revenue' | 'scaled';
@@ -18,14 +16,7 @@ const RATE_KEY = 'economy.pointsPerEur';
 const DEFAULT_PHASE: EconomyPhase = 'pre_revenue';
 const DEFAULT_POINTS_PER_EUR = 100;
 
-async function readSetting(key: string): Promise<string | null> {
-  const [row] = await db
-    .select({ value: platformSettings.value })
-    .from(platformSettings)
-    .where(eq(platformSettings.key, key))
-    .limit(1);
-  return row?.value ?? null;
-}
+const readSetting = (key: string): Promise<string | null> => platformRepo.getSetting(key);
 
 /** The current platform revenue phase. */
 export async function getEconomyPhase(): Promise<EconomyPhase> {

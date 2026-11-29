@@ -1007,7 +1007,7 @@ export function registerProposalsRoutes(app: Express): void {
       }
       const proposal = await proposalRepo.getProposal(proposalId);
       if (!proposal) return res.status(404).json({ message: "Proposal not found" });
-      const { listAnchors, readAnchorConfig } = await import('../utils/chain-anchor');
+      const { listAnchors, readAnchorConfig } = await import('../voting/chain-anchor');
       const cfg = readAnchorConfig();
       const anchors = await listAnchors(proposalId);
       res.json({

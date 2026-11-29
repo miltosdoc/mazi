@@ -18,8 +18,8 @@ import {
   readAnchorConfig,
   renderAnchorLine,
   type AnchorRecord,
-} from '../../server/utils/chain-anchor';
-import { realOtsClient } from '../../server/utils/ots';
+} from '../../server/voting/chain-anchor';
+import { realOtsClient } from '../../server/voting/ots';
 
 const record: AnchorRecord = {
   v: 1,

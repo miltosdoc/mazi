@@ -16,8 +16,8 @@
  * `question` / `solution` are never mutated — the UI can show a diff.
  */
 
-import { db } from '../db';
-import { proposalAmendments, proposals, communities } from '../../shared/schema';
+import { amendmentRepo, communityRepo, proposalRepo } from '../storage';
+import type { ProposalAmendment } from '../../shared/schema';
 import { DEFAULT_AMENDMENT_INCLUSION_THRESHOLD } from '../../shared/community-settings';
 import { TEXT_MAX_CHARS, proposalKindOf, type ProposalKind } from '../../shared/proposal-kinds';
 import { buildArticleBallot } from '../../shared/article-ballot';
@@ -25,7 +25,6 @@ import {
   NEW_ARTICLE_REF, appendArticles, articleSectionsFor, nextArticleNumber, opensWithHeading, replaceSections, splitHeading,
   sectionText, type TextSection,
 } from '../../shared/statute-articles';
-import { eq } from 'drizzle-orm';
 import { chatCompletion, isLlmConfigured, LlmUnavailableError } from './llm-client';
 
 interface AiMergeOptions {
@@ -437,6 +436,14 @@ export async function mergeIntoText(
   return { text, llm };
 }
 
+/** The share of support an amendment needs to be merged, as the community set it. */
+async function inclusionThreshold(communityId: number): Promise<number> {
+  const community = await communityRepo.getCommunity(communityId);
+  return community?.amendmentInclusionThreshold != null
+    ? Number(community.amendmentInclusionThreshold)
+    : DEFAULT_AMENDMENT_INCLUSION_THRESHOLD;
+}
+
 /**
  * A counter-proposal on one article, as a complete alternative: the final
  * text with that article as the counter would have it. null when the counter
@@ -483,22 +490,15 @@ export async function aiMergeAmendments(
   proposalId: number,
   options: AiMergeOptions = {},
 ): Promise<AiMergeResult> {
-  const [proposal] = await db.select().from(proposals).where(eq(proposals.id, proposalId));
+  const proposal = await proposalRepo.getProposal(proposalId);
   if (!proposal) throw new Error(`Proposal ${proposalId} not found`);
 
-  const amendments = await db
-    .select()
-    .from(proposalAmendments)
-    .where(eq(proposalAmendments.proposalId, proposalId));
+  const amendments = await amendmentRepo.getAmendments(proposalId);
 
   // Pull threshold default from community config if not explicitly passed.
   let threshold = options.inclusionThreshold;
   if (threshold === undefined) {
-    const [community] = await db
-      .select({ t: communities.amendmentInclusionThreshold })
-      .from(communities)
-      .where(eq(communities.id, proposal.communityId));
-    threshold = community?.t != null ? Number(community.t) : DEFAULT_AMENDMENT_INCLUSION_THRESHOLD;
+    threshold = await inclusionThreshold(proposal.communityId);
   }
 
   const included: Array<MergeItem & { reason: string }> = [];
@@ -556,9 +556,7 @@ export async function saveAiMergedFinalText(
   options: AiMergeOptions = {},
 ): Promise<AiMergeResult> {
   const result = await aiMergeAmendments(proposalId, options);
-  await db.update(proposals)
-    .set({ finalText: result.mergedSolution, updatedAt: new Date() })
-    .where(eq(proposals.id, proposalId));
+  await proposalRepo.updateProposal(proposalId, { finalText: result.mergedSolution });
   return result;
 }
 
@@ -571,10 +569,10 @@ export async function saveAiMergedFinalText(
 
 /** Which amendments qualify for what, under the community's thresholds. */
 function partitionAmendments(
-  amendments: Array<typeof proposalAmendments.$inferSelect>,
+  amendments: Array<ProposalAmendment>,
   threshold: number,
 ) {
-  const qualifies = (a: typeof proposalAmendments.$inferSelect): boolean => {
+  const qualifies = (a: ProposalAmendment): boolean => {
     const decision = decisionOf(a);
     const ratio = popularityRatio(a);
     if (decision === 'accepted') return true;
@@ -590,7 +588,7 @@ function partitionAmendments(
   // for the ballot. Same qualification rules, judged by the counter's author.
   const topLevel = real.filter(a => (a as any).parentAmendmentId == null);
   const children = real.filter(a => (a as any).parentAmendmentId != null);
-  const counterChildren = new Map<number, Array<typeof proposalAmendments.$inferSelect>>();
+  const counterChildren = new Map<number, Array<ProposalAmendment>>();
   for (const child of children) {
     if (!qualifies(child)) continue;
     const parentId = (child as any).parentAmendmentId as number;
@@ -671,19 +669,12 @@ export interface FinalReviewResult {
  * amendment.restyledText (falling back to their original text).
  */
 export async function prepareFinalReview(proposalId: number): Promise<FinalReviewResult> {
-  const [proposal] = await db.select().from(proposals).where(eq(proposals.id, proposalId));
+  const proposal = await proposalRepo.getProposal(proposalId);
   if (!proposal) throw new Error(`Proposal ${proposalId} not found`);
 
-  const [community] = await db
-    .select({ t: communities.amendmentInclusionThreshold })
-    .from(communities)
-    .where(eq(communities.id, proposal.communityId));
-  const threshold = community?.t != null ? Number(community.t) : DEFAULT_AMENDMENT_INCLUSION_THRESHOLD;
+  const threshold = await inclusionThreshold(proposal.communityId);
 
-  const amendments = await db
-    .select()
-    .from(proposalAmendments)
-    .where(eq(proposalAmendments.proposalId, proposalId));
+  const amendments = await amendmentRepo.getAmendments(proposalId);
   const { mergeIncluded, counterAlternatives, counterChildren, excluded } = partitionAmendments(amendments, threshold);
 
   // Merge improvements/additions/removals into the vote-ready text.
@@ -715,9 +706,7 @@ export async function prepareFinalReview(proposalId: number): Promise<FinalRevie
       console.warn(`[ai-merger] standing refine failed: ${refineErr instanceof Error ? refineErr.message : refineErr}`);
     }
   }
-  await db.update(proposals)
-    .set({ finalText, updatedAt: new Date() })
-    .where(eq(proposals.id, proposalId));
+  await proposalRepo.updateProposal(proposalId, { finalText });
 
   // Restyle each qualifying counter-proposal into a standalone alternative,
   // folding in the amendments the deliberation accepted on that counter.
@@ -726,9 +715,7 @@ export async function prepareFinalReview(proposalId: number): Promise<FinalRevie
     const childTexts = (counterChildren.get(counter.id) ?? []).map(c => c.text);
     const restyled = await articleAlternative(kind, finalText, counter, childTexts)
       ?? await restyleCounter(finalText, counter.text, childTexts);
-    await db.update(proposalAmendments)
-      .set({ restyledText: restyled ?? counter.text })
-      .where(eq(proposalAmendments.id, counter.id));
+    await amendmentRepo.updateAmendment(counter.id, { restyledText: restyled ?? counter.text });
   }
 
   return {
@@ -802,26 +789,17 @@ export async function refineFinalText(proposalId: number, instruction: string): 
   if (!isLlmConfigured()) {
     throw new LlmUnavailableError('LLM required for guarded final-text refinement');
   }
-  const [proposal] = await db.select().from(proposals).where(eq(proposals.id, proposalId));
+  const proposal = await proposalRepo.getProposal(proposalId);
   if (!proposal || !proposal.finalText) throw new Error('No final text to refine');
 
-  const [community] = await db
-    .select({ t: communities.amendmentInclusionThreshold })
-    .from(communities)
-    .where(eq(communities.id, proposal.communityId));
-  const threshold = community?.t != null ? Number(community.t) : DEFAULT_AMENDMENT_INCLUSION_THRESHOLD;
-  const amendments = await db
-    .select()
-    .from(proposalAmendments)
-    .where(eq(proposalAmendments.proposalId, proposalId));
+  const threshold = await inclusionThreshold(proposal.communityId);
+  const amendments = await amendmentRepo.getAmendments(proposalId);
   const { mergeIncluded } = partitionAmendments(amendments, threshold);
 
   const refined = await runRefine(proposal.finalText, instruction, mergeIncluded.map(a => a.text));
   if (!refined) throw new Error('Refinement produced empty text');
 
-  await db.update(proposals)
-    .set({ finalText: refined, authorRefineInstruction: instruction.slice(0, 500), updatedAt: new Date() })
-    .where(eq(proposals.id, proposalId));
+  await proposalRepo.updateProposal(proposalId, { finalText: refined, authorRefineInstruction: instruction.slice(0, 500) });
   return refined;
 }
 
@@ -832,18 +810,11 @@ export async function refineFinalText(proposalId: number, instruction: string): 
  * the classic yes/no/abstain vote — so nothing degrades for simple cases.
  */
 export async function buildBallotOptions(proposalId: number): Promise<Array<{ id: string; label: string }> | null> {
-  const [proposal] = await db.select().from(proposals).where(eq(proposals.id, proposalId));
+  const proposal = await proposalRepo.getProposal(proposalId);
   if (!proposal) throw new Error(`Proposal ${proposalId} not found`);
 
-  const [community] = await db
-    .select({ t: communities.amendmentInclusionThreshold })
-    .from(communities)
-    .where(eq(communities.id, proposal.communityId));
-  const threshold = community?.t != null ? Number(community.t) : DEFAULT_AMENDMENT_INCLUSION_THRESHOLD;
-  const amendments = await db
-    .select()
-    .from(proposalAmendments)
-    .where(eq(proposalAmendments.proposalId, proposalId));
+  const threshold = await inclusionThreshold(proposal.communityId);
+  const amendments = await amendmentRepo.getAmendments(proposalId);
   // Only counters that were restyled when final_review opened stand on the
   // ballot — qualification is frozen at merge time so late rejection-votes
   // can't add an option nobody saw during the review.
@@ -860,9 +831,7 @@ export async function buildBallotOptions(proposalId: number): Promise<Array<{ id
       counterAlternatives.map(a => ({ id: a.id, articleRef: a.articleRef, text: a.restyledText! })),
     );
     if (ballot) {
-      await db.update(proposals)
-        .set({ articleBallot: ballot, ballotOptions: null, updatedAt: new Date() })
-        .where(eq(proposals.id, proposalId));
+      await proposalRepo.updateProposal(proposalId, { articleBallot: ballot, ballotOptions: null });
       return null;
     }
   }
@@ -879,9 +848,7 @@ export async function buildBallotOptions(proposalId: number): Promise<Array<{ id
     })),
     { id: 'status_quo', label: 'Καμία αλλαγή' },
   ];
-  await db.update(proposals)
-    .set({ ballotOptions: options, updatedAt: new Date() })
-    .where(eq(proposals.id, proposalId));
+  await proposalRepo.updateProposal(proposalId, { ballotOptions: options });
   return options;
 }
 
@@ -892,12 +859,10 @@ export async function buildBallotOptions(proposalId: number): Promise<Array<{ id
  * opens, so the ballot is fixed before anyone can cast one.
  */
 export async function freezeDirectArticleBallot(proposalId: number): Promise<void> {
-  const [proposal] = await db.select().from(proposals).where(eq(proposals.id, proposalId));
+  const proposal = await proposalRepo.getProposal(proposalId);
   if (!proposal || proposalKindOf(proposal.kind) !== 'statute') return;
   if (Array.isArray(proposal.ballotOptions) && proposal.ballotOptions.length > 0) return;
   const ballot = buildArticleBallot(proposal.solution, proposal.solution, []);
   if (!ballot) return;
-  await db.update(proposals)
-    .set({ articleBallot: ballot, updatedAt: new Date() })
-    .where(eq(proposals.id, proposalId));
+  await proposalRepo.updateProposal(proposalId, { articleBallot: ballot });
 }

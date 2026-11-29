@@ -60,6 +60,12 @@ async searchCommunities(query: string, limit = 10): Promise<Community[]> {
     .limit(limit);
 }
 
+/** One platform setting's value, or null when it was never set. */
+async getSetting(key: string): Promise<string | null> {
+  const [row] = await db.select({ value: platformSettings.value }).from(platformSettings).where(eq(platformSettings.key, key)).limit(1);
+  return row?.value ?? null;
+}
+
 /** One round trip to the database; throws if it cannot be reached. */
 async ping(): Promise<void> {
   await db.execute(sql`SELECT 1`);

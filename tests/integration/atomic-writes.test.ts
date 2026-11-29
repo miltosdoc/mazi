@@ -203,6 +203,46 @@ describe.skipIf(!hasDatabase)('a notice to many members', () => {
   });
 });
 
+describe.skipIf(!hasDatabase)('participation points', () => {
+  it('credits an award once, holds points only if they are there, and decides a redemption once', async () => {
+    const { db, schema, orm, userRepo, pointsRepo } = await load();
+    const user = await userRepo.registerUser(account(`${tag}t`), consent, activity);
+    createdUserIds.push(user.id);
+    const award = { userId: user.id, points: 100, actionKey: 'test_award', refType: 'test', refId: 1, note: null };
+    expect(await pointsRepo.credit(award)).toBe(true);
+    expect(await pointsRepo.credit(award)).toBe(false);
+    expect((await pointsRepo.getSummary(user.id, 10)).balance).toBe(100);
+
+    // Two requests for 60 of 100 points: one is held, the other refused.
+    const held = await Promise.all([pointsRepo.holdForRedemption(user.id, 60, 0.6), pointsRepo.holdForRedemption(user.id, 60, 0.6)]);
+    expect(held.filter((id) => id !== null)).toHaveLength(1);
+    expect((await pointsRepo.getSummary(user.id, 10)).balance).toBe(40);
+    const id = held.find((x) => x !== null)!;
+
+    // Rejected twice: refunded once.
+    expect(await pointsRepo.rejectRedemption(id)).toBe(true);
+    expect(await pointsRepo.rejectRedemption(id)).toBe(false);
+    expect(await pointsRepo.payRedemption(id)).toBe(false);
+    expect((await pointsRepo.getSummary(user.id, 10)).balance).toBe(100);
+
+    // Paid twice: one payout in the treasury ledger.
+    const second = (await pointsRepo.holdForRedemption(user.id, 50, 0.5))!;
+    expect(await pointsRepo.approveRedemption(second)).toBe(true);
+    expect(await pointsRepo.approveRedemption(second)).toBe(false);
+    expect(await pointsRepo.payRedemption(second)).toBe(true);
+    expect(await pointsRepo.payRedemption(second)).toBe(false);
+    expect(await pointsRepo.rejectRedemption(second)).toBe(false);
+    const payouts = await db.select().from(schema.treasuryLedger).where(orm.and(orm.eq(schema.treasuryLedger.refType, 'redemption'), orm.eq(schema.treasuryLedger.refId, second)));
+    expect(payouts).toHaveLength(1);
+    expect((await pointsRepo.getSummary(user.id, 10)).balance).toBe(50);
+
+    await db.delete(schema.treasuryLedger).where(orm.eq(schema.treasuryLedger.refId, second));
+    await db.delete(schema.pointRedemptions).where(orm.eq(schema.pointRedemptions.userId, user.id));
+    await db.delete(schema.pointTransactions).where(orm.eq(schema.pointTransactions.userId, user.id));
+    await db.delete(schema.pointBalances).where(orm.eq(schema.pointBalances.userId, user.id));
+  });
+});
+
 describe.skipIf(!hasDatabase)('a sortition draw', () => {
   it('leaves no body behind when a seat cannot be written', async () => {
     const { db, schema, userRepo, communityRepo, sortitionRepo } = await load();

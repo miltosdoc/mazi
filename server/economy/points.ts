@@ -13,9 +13,8 @@
  * `point_balances` update, written together in a transaction.
  */
 
-import { and, desc, eq, gte, sql } from 'drizzle-orm';
-import { db } from '../db';
-import { pointTransactions, pointBalances } from '@shared/schema';
+import { pointsRepo } from '../storage';
+import type { pointTransactions } from '@shared/schema';
 import { POINT_SCHEDULE } from './schedule';
 
 export interface AwardArgs {
@@ -44,59 +43,18 @@ export async function awardPoints(args: AwardArgs): Promise<AwardResult> {
     // Rolling-window cap (best-effort; idempotency handles exact double-claims).
     if (rule.cap) {
       const since = new Date(Date.now() - rule.cap.windowDays * 86_400_000);
-      const [row] = await db
-        .select({ c: sql<number>`count(*)::int` })
-        .from(pointTransactions)
-        .where(and(
-          eq(pointTransactions.userId, args.userId),
-          eq(pointTransactions.actionKey, args.actionKey),
-          gte(pointTransactions.createdAt, since),
-        ));
-      if ((row?.c ?? 0) >= rule.cap.max) {
+      if (await pointsRepo.countAwardsSince(args.userId, args.actionKey, since) >= rule.cap.max) {
         return { awarded: false, points: 0, reason: 'capped' };
       }
     }
 
-    const credited = await db.transaction(async (tx) => {
-      const inserted = await tx
-        .insert(pointTransactions)
-        .values({
-          userId: args.userId,
-          kind: 'participation',
-          points: rule.points,
-          actionKey: args.actionKey,
-          refType: args.refType,
-          refId: args.refId,
-          note: args.note ?? null,
-        })
-        .onConflictDoNothing({
-          target: [
-            pointTransactions.userId,
-            pointTransactions.actionKey,
-            pointTransactions.refType,
-            pointTransactions.refId,
-          ],
-        })
-        .returning({ id: pointTransactions.id });
-
-      if (inserted.length === 0) return false; // already awarded
-
-      await tx
-        .insert(pointBalances)
-        .values({
-          userId: args.userId,
-          balance: rule.points,
-          lifetimeEarned: rule.points,
-        })
-        .onConflictDoUpdate({
-          target: pointBalances.userId,
-          set: {
-            balance: sql`${pointBalances.balance} + ${rule.points}`,
-            lifetimeEarned: sql`${pointBalances.lifetimeEarned} + ${rule.points}`,
-            updatedAt: new Date(),
-          },
-        });
-      return true;
+    const credited = await pointsRepo.credit({
+      userId: args.userId,
+      points: rule.points,
+      actionKey: args.actionKey,
+      refType: args.refType,
+      refId: args.refId,
+      note: args.note ?? null,
     });
 
     return credited
@@ -119,22 +77,5 @@ export async function getPointSummary(
   userId: number,
   limit = 50,
 ): Promise<PointSummary> {
-  const [balanceRow] = await db
-    .select()
-    .from(pointBalances)
-    .where(eq(pointBalances.userId, userId))
-    .limit(1);
-
-  const transactions = await db
-    .select()
-    .from(pointTransactions)
-    .where(eq(pointTransactions.userId, userId))
-    .orderBy(desc(pointTransactions.id))
-    .limit(limit);
-
-  return {
-    balance: balanceRow?.balance ?? 0,
-    lifetimeEarned: balanceRow?.lifetimeEarned ?? 0,
-    transactions,
-  };
+  return pointsRepo.getSummary(userId, limit);
 }

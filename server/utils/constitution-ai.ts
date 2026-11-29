@@ -20,7 +20,6 @@
  */
 
 import { createHash } from 'crypto';
-import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { communityRepo } from '../storage';
 import { chatCompletion, isLlmConfigured, readLlmConfig } from './llm-client';

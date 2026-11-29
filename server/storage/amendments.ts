@@ -151,4 +151,42 @@ async countAmendmentsForProposal(proposalId: number): Promise<number> {
       )
       .limit(limit);
   }
+
+  // ── the community's signal on amendments the author rejected ───────────
+
+  /**
+   * Record a member's vote on an amendment and bring the amendment's totals
+   * up to date, in one transaction. A member has one vote per amendment (a
+   * unique index); voting again replaces it.
+   */
+  async castRejectionVote(amendmentId: number, userId: number, vote: 1 | -1): Promise<void> {
+    await db.transaction(async (tx) => {
+      await tx.insert(amendmentRejectionVotes)
+        .values({ amendmentId, userId, vote })
+        .onConflictDoUpdate({ target: [amendmentRejectionVotes.amendmentId, amendmentRejectionVotes.userId], set: { vote } });
+      const [totals] = await tx
+        .select({
+          up: sql<number>`cast(count(*) filter (where ${amendmentRejectionVotes.vote} = 1) as int)`,
+          down: sql<number>`cast(count(*) filter (where ${amendmentRejectionVotes.vote} <> 1) as int)`,
+        })
+        .from(amendmentRejectionVotes)
+        .where(eq(amendmentRejectionVotes.amendmentId, amendmentId));
+      await tx.update(proposalAmendments)
+        .set({ rejectionUpvotes: totals?.up ?? 0, rejectionDownvotes: totals?.down ?? 0 })
+        .where(eq(proposalAmendments.id, amendmentId));
+    });
+  }
+
+  /** The amendments of a proposal that its author rejected. */
+  async listRejected(proposalId: number): Promise<ProposalAmendment[]> {
+    return db.select().from(proposalAmendments)
+      .where(and(eq(proposalAmendments.proposalId, proposalId), eq(proposalAmendments.authorDecision, 'rejected')));
+  }
+
+  /** These amendments, only if they belong to this proposal. */
+  async listForProposalByIds(proposalId: number, ids: number[]): Promise<ProposalAmendment[]> {
+    if (ids.length === 0) return [];
+    return db.select().from(proposalAmendments)
+      .where(and(eq(proposalAmendments.proposalId, proposalId), inArray(proposalAmendments.id, ids)));
+  }
 }

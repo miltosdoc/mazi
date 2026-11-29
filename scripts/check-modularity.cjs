@@ -155,24 +155,52 @@ for (const dir of ["utils", "storage", "voting", "economy"]) {
 }
 
 // ── Utilities and the database ───────────────────────────────────────────
-// server/utils is for domain logic that is not a query, yet these files still
-// import the database client. They are listed so the list can only shrink: a
-// new one fails the check, and so does a listed file that no longer does it.
-const UTILS_WITH_DIRECT_DB = [ "ai-merger.ts",
-  "amendment-processor.ts", "chain-anchor.ts",
-];
-const utilsDir = path.join(__dirname, "..", "server", "utils");
-const utilFiles = fs.readdirSync(utilsDir).filter((f) => f.endsWith(".ts"));
-const utilReachesDb = (file) => /from\s+['"]\.\.\/db['"]|import\(\s*['"]\.\.\/db['"]\s*\)/.test(fs.readFileSync(path.join(utilsDir, file), "utf8"));
-for (const f of utilFiles.filter((f) => utilReachesDb(f) && !UTILS_WITH_DIRECT_DB.includes(f))) {
-  console.log("\n❌ utils/" + f + " imports the database client; put the query in a storage module");
-  totalViolations += 1;
+// server/utils is domain logic that is not a query. Nothing there imports the
+// database client or the query builder; storage modules (and the ballot box
+// in server/voting, which owns the ballot tables) do the querying.
+{
+  const utilsDir = path.join(__dirname, "..", "server", "utils");
+  const utilFiles = fs.readdirSync(utilsDir).filter((f) => f.endsWith(".ts"));
+  const offenders = utilFiles.filter((f) => {
+    const src = fs.readFileSync(path.join(utilsDir, f), "utf8");
+    return /from\s+['"]\.\.\/db['"]|import\(\s*['"]\.\.\/db['"]\s*\)|from\s+['"]drizzle-orm['"]/.test(src);
+  });
+  for (const f of offenders) {
+    console.log("\n❌ utils/" + f + " imports the database client or the query builder; put the query in a storage module");
+    totalViolations += 1;
+  }
+  if (offenders.length === 0) console.log("✓ none of the " + utilFiles.length + " utilities queries the database directly");
 }
-for (const f of UTILS_WITH_DIRECT_DB.filter((f) => !utilFiles.includes(f) || !utilReachesDb(f))) {
-  console.log("\n❌ utils/" + f + " no longer imports the database client; remove it from UTILS_WITH_DIRECT_DB");
-  totalViolations += 1;
+
+// ── The whole server ─────────────────────────────────────────────────────
+// One rule covers everything else: outside server/storage and the ballot box
+// in server/voting, no file imports the query builder or the database client.
+// The exceptions are named, with the reason each needs a connection.
+{
+  const ALLOWED = new Map([
+    ["db.ts", "creates the connection pools"],
+    ["index.ts", "passes the pool to shutdown and to the notification bridge"],
+    ["auth.ts", "hands the pool to the session store"],
+    ["seed-demo.ts", "a script that fills a demo database, not part of the running server"],
+  ]);
+  const serverDir = path.join(__dirname, "..", "server");
+  const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+    entry.isDirectory() ? walk(path.join(dir, entry.name)) : entry.name.endsWith(".ts") ? [path.join(dir, entry.name)] : []);
+  const offenders = [];
+  for (const file of walk(serverDir)) {
+    const rel = path.relative(serverDir, file).split(path.sep).join("/");
+    if (rel.startsWith("storage/") || rel === "storage.ts" || rel.startsWith("voting/") || ALLOWED.has(rel)) continue;
+    const src = fs.readFileSync(file, "utf8");
+    const importsDb = /(from\s+|import\(\s*)['"](\.\.?\/)+db['"]/.test(src);
+    const importsBuilder = /(from\s+|import\(\s*)['"]drizzle-orm(\/[^'"]*)?['"]/.test(src);
+    if (importsDb || importsBuilder) offenders.push(rel);
+  }
+  for (const rel of offenders) {
+    console.log("\n❌ server/" + rel + " reaches the database directly; go through a storage module");
+    totalViolations += 1;
+  }
+  if (offenders.length === 0) console.log("✓ only server/storage and server/voting query the database (" + ALLOWED.size + " named exceptions, each with its reason in the script)");
 }
-console.log(UTILS_WITH_DIRECT_DB.length + " of " + utilFiles.length + " utilities still query the database directly (allowed list, may only shrink)");
 
 console.log("\n" + (totalViolations === 0 ? "✓ All domains pass boundary checks" : "❌ " + totalViolations + " violations found"));
 process.exit(totalViolations > 0 ? 1 : 0);

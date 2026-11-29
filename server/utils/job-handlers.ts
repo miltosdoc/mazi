@@ -403,7 +403,7 @@ async function handleRemovalVoteSweep(_payload: JobPayload): Promise<void> {
 }
 
 async function handleChainAnchor(_payload: JobPayload): Promise<void> {
-  const { runAnchorSweep, runOtsSweep, isAnchoringConfigured } = await import('./chain-anchor');
+  const { runAnchorSweep, runOtsSweep, isAnchoringConfigured } = await import('../voting/chain-anchor');
   if (!isAnchoringConfigured()) return;
   const result = await runAnchorSweep();
   if (result.anchored > 0 || result.failed > 0) {

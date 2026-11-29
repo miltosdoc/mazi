@@ -27,6 +27,7 @@ export { PanelRepository } from './storage/panel';
 export { JobRepository } from './storage/jobs';
 export { EmailRepository } from './storage/email';
 export { DiscordRepository } from './storage/discord';
+export { PointsRepository } from './storage/points';
 
 // Pre-instantiated repository instances (for use in routers)
 import { UserRepository } from './storage/users';
@@ -50,6 +51,7 @@ import { PanelRepository } from './storage/panel';
 import { JobRepository } from './storage/jobs';
 import { EmailRepository } from './storage/email';
 import { DiscordRepository } from './storage/discord';
+import { PointsRepository } from './storage/points';
 
 export const userRepo = new UserRepository();
 export const communityRepo = new CommunityRepository();
@@ -72,3 +74,4 @@ export const panelRepo = new PanelRepository();
 export const jobRepo = new JobRepository();
 export const emailRepo = new EmailRepository();
 export const discordRepo = new DiscordRepository();
+export const pointsRepo = new PointsRepository();

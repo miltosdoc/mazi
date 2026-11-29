@@ -12,7 +12,7 @@ client (React)  ──HTTP──▶  routers  ──▶  storage  ──▶  Pos
 ```
 
 - **`server/routers/`** — HTTP only: parse the request, check who is asking, call the domain, shape the answer. One file per domain, registered in `server/routes.ts`.
-- **`server/storage/`** — the only place that should query the database. One module per domain, each a class with methods named for what they return. `server/storage.ts` exports one instance of each. A write that spans several rows (registering a member with their consent, drawing a jury, using a reset link, editing a draft poll) is one method and one transaction.
+- **`server/storage/`** — where the database is queried (the ballot box in `server/voting/` aside). One module per domain, each a class with methods named for what they return. `server/storage.ts` exports one instance of each. A write that spans several rows (registering a member with their consent, drawing a jury, using a reset link, editing a draft poll) is one method and one transaction.
 - **`server/utils/`** — domain logic that is not a query: the proposal state machine, sortition, the amendment merger, notifications, the job queue, the AI clients.
 - **`server/voting/`** — the ballot box behind the `VotingBackend` interface, including the hash chain every ballot is appended to (`vote-chain.ts`). It owns the ballot tables and queries them itself; the deliberation side never touches how a vote is secured.
 - **`shared/`** — imported by both client and server: the database schema (`shared/db/`), and the rules that must agree on both sides (vote kinds and majorities, the proposal lifecycle, community settings, the consent text).
@@ -21,12 +21,11 @@ client (React)  ──HTTP──▶  routers  ──▶  storage  ──▶  Pos
 
 `scripts/check-modularity.cjs` runs in CI and enforces:
 
+- only `server/storage/` and the ballot box in `server/voting/` query the database. No router, no utility, no other file under `server/` imports the database client or the query builder. Four files are named exceptions, each with its reason in the script: `db.ts` creates the pools, `index.ts` and `auth.ts` hand a pool to shutdown, the notification bridge and the session store, and `seed-demo.ts` is a script;
 - a router does not import another domain's storage or utilities;
-- no router imports the database client or the query builder, with no exceptions;
-- `server/auth.ts`, which registers the sign-in and account routes, keeps the connection pool for the session store and nothing else of the database;
 - nothing under `utils`, `storage`, `voting` or `economy` imports from a router.
 
-Not yet kept: 3 of the 64 files in `server/utils/` query the database directly (the AI merger, the amendment processor and the chain anchor). They are on an allow-list in the same script that can only shrink: a new one fails the check. `server/auth.ts` still holds its 18 routes in one file of about 1,300 lines instead of living in `server/routers/`.
+Still to do, and not about the database: `server/auth.ts` holds its 18 routes in one file of about 1,300 lines instead of living in `server/routers/`, and the proposals and communities routers are over 1,100 lines each.
 
 ## The database
 
@@ -54,7 +53,7 @@ A member sees three stages: being co-drafted, being voted on, over. What happens
 - **`hash-chain`** (default). Each ballot row carries the hash of the previous one. New proposals vote anonymously: the browser makes a token, blinds it, the server signs it without seeing it (RFC 9474), the browser unblinds it and casts the ballot with it on a separate, unauthenticated request after a delay it chooses itself (90 seconds plus a random wait by default; the server refuses a ballot cast before the time written into its token). The server records that a member took a signature and, separately, that a token voted; it cannot join the two. The unique index on (proposal, token) is what prevents a token voting twice.
 - **`electionguard`** — an in-house ElectionGuard 2.1 implementation (`packages/voting-sdk`). Development only: guardian secrets are held server-side, so it is refused in production.
 
-The chain's head can be anchored outside the server: `server/utils/chain-anchor.ts` commits it to a public repository every ten minutes and timestamps it through OpenTimestamps. See [VOTE_CHAIN_ANCHORING.md](VOTE_CHAIN_ANCHORING.md) and `docs/compliance/04_ANONYMOUS_VOTING_DESIGN.md`.
+The chain's head can be anchored outside the server: `server/voting/chain-anchor.ts` commits it to a public repository every ten minutes and timestamps it through OpenTimestamps. See [VOTE_CHAIN_ANCHORING.md](VOTE_CHAIN_ANCHORING.md) and `docs/compliance/04_ANONYMOUS_VOTING_DESIGN.md`.
 
 The routes on this path are never logged per request, and their errors are counted, not written: a timestamped line would let someone correlate taking a signature with casting a ballot. The list is in `server/utils/route-error.ts`.
 

@@ -16,7 +16,7 @@ import { createHash } from 'node:crypto';
 import { and, desc, eq, isNull, lt, or, sql } from 'drizzle-orm';
 import { db } from '../db';
 import { proposals, voteChainAnchors, type VoteChainAnchor } from '@shared/schema';
-import { GENESIS_PREV_HASH, getChainHead, verifyChain } from '../voting/vote-chain';
+import { GENESIS_PREV_HASH, getChainHead, verifyChain } from './vote-chain';
 import { realOtsClient, type OtsClient } from './ots';
 
 // ─── Configuration ──────────────────────────────────────────────────────────
