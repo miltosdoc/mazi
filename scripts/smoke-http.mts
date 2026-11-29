@@ -100,6 +100,13 @@ step('proposals of the community', await B('GET', `/api/communities/${cid}/propo
 step('feed', await B('GET', '/api/feed'));
 step('notifications', await B('GET', '/api/sortition-notifications'));
 step('unread count', await B('GET', '/api/sortition-notifications/unread-count'));
+// Notification preferences take booleans and a number of hours, nothing else.
+step('preferences: read', await B('GET', '/api/notification-preferences'), (r) => r.status === 200 && r.json?.vote_started === true);
+step('preferences: switch one off', await B('PATCH', '/api/notification-preferences', { vote_started: false, reminder_hours_before: 12 }));
+step('preferences: the change is stored', await B('GET', '/api/notification-preferences'), (r) => r.status === 200 && r.json?.vote_started === false && r.json?.reminder_hours_before === 12);
+step('preferences: SQL in a value is refused', await B('PATCH', '/api/notification-preferences', { vote_started: `true; UPDATE users SET is_admin = true WHERE username = 'boris${stamp}'; --` }), (r) => r.status === 400);
+step('preferences: and did not make the caller an administrator', await B('GET', '/api/user'), (r) => r.status === 200 && r.json?.isAdmin !== true);
+step('preferences: an out-of-range number is refused', await B('PATCH', '/api/notification-preferences', { reminder_hours_before: -5 }), (r) => r.status === 400);
 step('participation points', await B('GET', '/api/me/points'));
 step('surveys list', await B('GET', '/api/surveys'));
 // The administrator's polling flow needs an administrator. There is no HTTP

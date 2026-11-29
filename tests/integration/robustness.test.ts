@@ -159,3 +159,29 @@ describe('async handlers', () => {
     expect(tooLarge.json).toHaveBeenCalledWith({ message: 'request entity too large' });
   });
 });
+
+describe('SQL is never built from a request', () => {
+  const sourceFiles = (dir: string): string[] => readdirSync(new URL(dir, root), { withFileTypes: true }).flatMap((entry) =>
+    entry.isDirectory() ? sourceFiles(`${dir}${entry.name}/`) : entry.name.endsWith('.ts') ? [`${dir}${entry.name}`] : []);
+
+  it('raw SQL text appears in one place, with identifiers fixed in the file', () => {
+    const users = sourceFiles('server/').filter((file) => /sql\.raw\(/.test(read(file)));
+    expect(users).toEqual(['server/storage/analytics.ts']);
+    expect(read('server/storage/analytics.ts')).toMatch(/never taken from a request/);
+  });
+
+  it('notification preferences accept switches and a number of hours, and nothing else', async () => {
+    const { preferenceUpdateSchema } = await import('../../server/utils/notifications');
+    expect(preferenceUpdateSchema.safeParse({ vote_started: false, reminder_hours_before: 12 }).success).toBe(true);
+    expect(preferenceUpdateSchema.safeParse({}).success).toBe(true);
+    for (const hostile of [
+      { vote_started: "true; UPDATE users SET is_admin = true; --" },
+      { vote_started: 'true' },
+      { reminder_hours_before: '24; DROP TABLE users' },
+      { reminder_hours_before: 0 },
+      { reminder_hours_before: 1.5 },
+      { is_admin: true },
+      { user_id: 1 },
+    ]) expect(preferenceUpdateSchema.safeParse(hostile).success, JSON.stringify(hostile)).toBe(false);
+  });
+});

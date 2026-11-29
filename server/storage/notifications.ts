@@ -5,7 +5,13 @@
  */
 
 import { db } from '../db';
-import { sortitionNotifications, pushSubscriptions } from '../../shared/schema';
+import { sortitionNotifications, pushSubscriptions, notificationPreferences } from '../../shared/schema';
+
+export type NotificationPreferenceRow = typeof notificationPreferences.$inferSelect;
+export type NotificationPreferenceChanges = Partial<Pick<
+  typeof notificationPreferences.$inferInsert,
+  'sortitionAssigned' | 'sortitionDeadline' | 'sortitionReminder' | 'proposalAdvanced' | 'amendmentReady' | 'voteStarted' | 'reminderHoursBefore'
+>>;
 import { eq, and, desc, sql, inArray } from 'drizzle-orm';
 
 export interface NotificationListOptions {
@@ -155,5 +161,31 @@ export class NotificationRepository {
       ))
       .returning({ id: sortitionNotifications.id });
     return rows.length;
+  }
+
+  // ── which notices a member wants ───────────────────────────────────────
+
+  async getPreferences(userId: number): Promise<NotificationPreferenceRow | undefined> {
+    const [row] = await db.select().from(notificationPreferences).where(eq(notificationPreferences.userId, userId));
+    return row || undefined;
+  }
+
+  /** The member's preferences, created with the defaults on first read. */
+  async getOrCreatePreferences(userId: number): Promise<NotificationPreferenceRow> {
+    await db.insert(notificationPreferences).values({ userId }).onConflictDoNothing({ target: [notificationPreferences.userId] });
+    const row = await this.getPreferences(userId);
+    if (!row) throw new Error('notification preferences could not be created');
+    return row;
+  }
+
+  /**
+   * Change some preferences. Values are bound parameters of typed columns;
+   * nothing a caller sends is ever part of the statement's text.
+   */
+  async updatePreferences(userId: number, changes: NotificationPreferenceChanges): Promise<void> {
+    if (Object.keys(changes).length === 0) return;
+    await db.insert(notificationPreferences)
+      .values({ userId, ...changes })
+      .onConflictDoUpdate({ target: [notificationPreferences.userId], set: { ...changes, updatedAt: new Date() } });
   }
 }

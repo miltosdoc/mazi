@@ -12,6 +12,9 @@
 
 import { db } from '../db';
 import { sql } from 'drizzle-orm';
+import { z } from 'zod';
+import { notificationRepo } from '../storage';
+import type { NotificationPreferenceChanges, NotificationPreferenceRow } from '../storage/notifications';
 import { sortitionNotifications } from '@shared/schema';
 import { createHash } from 'node:crypto';
 import { notificationBus } from './notification-bus';
@@ -628,23 +631,21 @@ interface NotificationPreferences {
   reminder_hours_before: number;
 }
 
-async function getUserPreferences(userId: number): Promise<NotificationPreferences | null> {
-  const result = await db.execute(sql`
-    SELECT * FROM notification_preferences WHERE user_id = ${userId}
-  `);
-  
-  if (result.rows.length === 0) return null;
-  
-  const row = result.rows[0];
+function toPreferences(row: NotificationPreferenceRow): NotificationPreferences {
   return {
-    sortition_assigned: row.sortition_assigned as boolean,
-    sortition_deadline: row.sortition_deadline as boolean,
-    sortition_reminder: row.sortition_reminder as boolean,
-    proposal_advanced: row.proposal_advanced as boolean,
-    amendment_ready: row.amendment_ready as boolean,
-    vote_started: row.vote_started as boolean,
-    reminder_hours_before: row.reminder_hours_before as number,
+    sortition_assigned: row.sortitionAssigned,
+    sortition_deadline: row.sortitionDeadline,
+    sortition_reminder: row.sortitionReminder,
+    proposal_advanced: row.proposalAdvanced,
+    amendment_ready: row.amendmentReady,
+    vote_started: row.voteStarted,
+    reminder_hours_before: row.reminderHoursBefore,
   };
+}
+
+async function getUserPreferences(userId: number): Promise<NotificationPreferences | null> {
+  const row = await notificationRepo.getPreferences(userId);
+  return row ? toPreferences(row) : null;
 }
 
 function isNotificationEnabled(prefs: NotificationPreferences, type: NotificationType): boolean {
@@ -665,34 +666,39 @@ function isNotificationEnabled(prefs: NotificationPreferences, type: Notificatio
 }
 
 export async function getOrCreatePreferences(userId: number): Promise<NotificationPreferences> {
-  let prefs = await getUserPreferences(userId);
-  if (!prefs) {
-    await db.execute(sql`
-      INSERT INTO notification_preferences (user_id) VALUES (${userId})
-      ON CONFLICT (user_id) DO NOTHING
-    `);
-    prefs = await getUserPreferences(userId);
-  }
-  return prefs!;
+  return toPreferences(await notificationRepo.getOrCreatePreferences(userId));
 }
 
-export async function updatePreferences(
-  userId: number,
-  updates: Partial<NotificationPreferences>
-): Promise<void> {
-  const setClauses: string[] = [];
-  if (updates.sortition_assigned !== undefined) setClauses.push(`sortition_assigned = ${updates.sortition_assigned}`);
-  if (updates.sortition_deadline !== undefined) setClauses.push(`sortition_deadline = ${updates.sortition_deadline}`);
-  if (updates.sortition_reminder !== undefined) setClauses.push(`sortition_reminder = ${updates.sortition_reminder}`);
-  if (updates.proposal_advanced !== undefined) setClauses.push(`proposal_advanced = ${updates.proposal_advanced}`);
-  if (updates.amendment_ready !== undefined) setClauses.push(`amendment_ready = ${updates.amendment_ready}`);
-  if (updates.vote_started !== undefined) setClauses.push(`vote_started = ${updates.vote_started}`);
-  if (updates.reminder_hours_before !== undefined) setClauses.push(`reminder_hours_before = ${updates.reminder_hours_before}`);
+const onOff = z.boolean().optional();
 
-  if (setClauses.length > 0) {
-    setClauses.push(`updated_at = NOW()`);
-    await db.execute(sql.raw(`
-      UPDATE notification_preferences SET ${setClauses.join(', ')} WHERE user_id = ${userId}
-    `));
-  }
+/**
+ * What a member may send to change their preferences: real booleans and a
+ * whole number of hours, and no other key. Anything else is refused before
+ * it gets near the database.
+ */
+export const preferenceUpdateSchema = z.object({
+  sortition_assigned: onOff,
+  sortition_deadline: onOff,
+  sortition_reminder: onOff,
+  proposal_advanced: onOff,
+  amendment_ready: onOff,
+  vote_started: onOff,
+  reminder_hours_before: z.number().int().min(1).max(168).optional(),
+}).strict();
+
+export type PreferenceUpdate = z.infer<typeof preferenceUpdateSchema>;
+
+export async function updatePreferences(userId: number, updates: PreferenceUpdate): Promise<void> {
+  // Parsed here as well as in the route: this function must be safe to call
+  // with whatever it is handed.
+  const valid = preferenceUpdateSchema.parse(updates);
+  const changes: NotificationPreferenceChanges = {};
+  if (valid.sortition_assigned !== undefined) changes.sortitionAssigned = valid.sortition_assigned;
+  if (valid.sortition_deadline !== undefined) changes.sortitionDeadline = valid.sortition_deadline;
+  if (valid.sortition_reminder !== undefined) changes.sortitionReminder = valid.sortition_reminder;
+  if (valid.proposal_advanced !== undefined) changes.proposalAdvanced = valid.proposal_advanced;
+  if (valid.amendment_ready !== undefined) changes.amendmentReady = valid.amendment_ready;
+  if (valid.vote_started !== undefined) changes.voteStarted = valid.vote_started;
+  if (valid.reminder_hours_before !== undefined) changes.reminderHoursBefore = valid.reminder_hours_before;
+  await notificationRepo.updatePreferences(userId, changes);
 }

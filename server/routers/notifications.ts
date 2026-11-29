@@ -160,8 +160,12 @@ export function registerNotificationsRoutes(app: Express): void {
   app.patch("/api/notification-preferences", requireAuth, async (req: any, res) => {
     try {
       const userId = req.user!.id;
-      const { updatePreferences } = await import('../utils/notifications');
-      await updatePreferences(userId, req.body);
+      const { updatePreferences, preferenceUpdateSchema } = await import('../utils/notifications');
+      const parsed = preferenceUpdateSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: "Preferences are on/off switches and a number of hours (1–168)" });
+      }
+      await updatePreferences(userId, parsed.data);
       res.json({ success: true });
     } catch (error) {
       reportRouteError(req, error);
