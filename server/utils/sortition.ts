@@ -19,9 +19,6 @@
  */
 
 import { communityRepo, sortitionRepo } from '../storage';
-import { db } from '../db';
-import { sortitionBodies, sortitionMembers } from '@shared/schema';
-import { eq, and, inArray, sql } from 'drizzle-orm';
 import { cryptoShuffle } from './crypto-shuffle';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
@@ -129,29 +126,7 @@ export async function getEligibleMembers(
 export async function getActiveSortitionMembers(
   communityId: number,
 ): Promise<Set<number>> {
-  // Find all active/selecting sortition bodies for this community
-  const activeBodies = await db
-    .select({ id: sortitionBodies.id })
-    .from(sortitionBodies)
-    .where(
-      and(
-        eq(sortitionBodies.communityId, communityId),
-        sql`${sortitionBodies.status} IN ('selecting', 'active')`
-      )
-    );
-  
-  if (activeBodies.length === 0) {
-    return new Set();
-  }
-  
-  // Get all member user IDs from these bodies
-  const bodyIds = activeBodies.map(b => b.id);
-  const members = await db
-    .select({ userId: sortitionMembers.userId })
-    .from(sortitionMembers)
-    .where(inArray(sortitionMembers.bodyId, bodyIds));
-  
-  return new Set(members.map(m => m.userId));
+  return sortitionRepo.activeSeatHolderIds(communityId);
 }
 
 // ─── Selection ──────────────────────────────────────────────────────────────

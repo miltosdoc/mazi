@@ -22,8 +22,7 @@
 import { createHash } from 'crypto';
 import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
-import { db } from '../db';
-import { constitutionArticles } from '@shared/schema';
+import { communityRepo } from '../storage';
 import { chatCompletion, isLlmConfigured, readLlmConfig } from './llm-client';
 import { logger } from './logger';
 import type { Decision, Lang } from './constitution';
@@ -43,10 +42,7 @@ export function sourceHash(d: Pick<Decision, 'question' | 'text'>): string {
 export async function getCachedArticles(decisions: Decision[], lang: Lang): Promise<Map<number, AiArticle>> {
   const out = new Map<number, AiArticle>();
   if (decisions.length === 0) return out;
-  const rows = await db.select().from(constitutionArticles).where(and(
-    eq(constitutionArticles.lang, lang),
-    inArray(constitutionArticles.proposalId, decisions.map((d) => d.proposalId)),
-  ));
+  const rows = await communityRepo.listConstitutionArticles(lang, decisions.map((d) => d.proposalId));
   const want = new Map(decisions.map((d) => [d.proposalId, sourceHash(d)]));
   for (const r of rows) {
     if (want.get(r.proposalId) !== r.sourceHash) continue; // stale
@@ -171,10 +167,7 @@ ${decision.text}
       model: readLlmConfig()?.model ?? null,
       createdAt: new Date(),
     };
-    await db.insert(constitutionArticles).values(row).onConflictDoUpdate({
-      target: [constitutionArticles.proposalId, constitutionArticles.lang],
-      set: { sourceHash: row.sourceHash, normative: row.normative, title: row.title, body: row.body, model: row.model, createdAt: row.createdAt },
-    });
+    await communityRepo.saveConstitutionArticle(row);
     return;
   }
   throw new Error(`article failed validation: ${lastErrors}`);

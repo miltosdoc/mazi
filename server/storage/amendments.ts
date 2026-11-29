@@ -92,4 +92,9 @@ async countAmendmentsForProposal(proposalId: number): Promise<number> {
       .returning();
     return created;
   }
+
+  async getAmendmentsByIds(ids: number[]): Promise<ProposalAmendment[]> {
+    if (ids.length === 0) return [];
+    return db.select().from(proposalAmendments).where(inArray(proposalAmendments.id, ids));
+  }
 }

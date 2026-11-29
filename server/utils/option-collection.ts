@@ -12,9 +12,7 @@
  * gathered no candidate at all has nothing to vote on and is archived; a
  * poll that gathered no answer runs as a Yes/No question.
  */
-import { and, asc, eq, isNull, sql } from 'drizzle-orm';
-import { db } from '../db';
-import { proposalOptionSuggestions, proposals } from '@shared/schema';
+import { proposalRepo } from '../storage';
 import { isUniqueViolation } from './db-errors';
 import {
   MAX_COLLECTED_OPTIONS, kindCollectsOptions, proposalKindOf, refusalOptionLabel,
@@ -32,17 +30,7 @@ export interface CollectedOption {
 }
 
 export async function activeOptions(proposalId: number): Promise<CollectedOption[]> {
-  return db
-    .select({
-      id: proposalOptionSuggestions.id,
-      label: proposalOptionSuggestions.label,
-      userId: proposalOptionSuggestions.userId,
-      nomineeUserId: proposalOptionSuggestions.nomineeUserId,
-      createdAt: proposalOptionSuggestions.createdAt,
-    })
-    .from(proposalOptionSuggestions)
-    .where(and(eq(proposalOptionSuggestions.proposalId, proposalId), isNull(proposalOptionSuggestions.removedAt)))
-    .orderBy(asc(proposalOptionSuggestions.createdAt), asc(proposalOptionSuggestions.id));
+  return proposalRepo.listActiveOptions(proposalId);
 }
 
 /** Whether this proposal is in its option-collecting phase right now. */
@@ -86,12 +74,12 @@ export async function addOption(opts: {
     return { ok: false, status: 429, message: `Κάθε μέλος προσθέτει έως ${MAX_OPTIONS_PER_MEMBER} επιλογές.` };
   }
   try {
-    const [row] = await db.insert(proposalOptionSuggestions).values({
+    const row = await proposalRepo.addOption({
       proposalId: opts.proposalId,
       userId: opts.userId,
       nomineeUserId: opts.nomineeUserId ?? null,
       label,
-    }).returning();
+    });
     return {
       ok: true,
       option: {
@@ -119,18 +107,11 @@ export async function removeOption(opts: {
   userId: number;
   isAuthor: boolean;
 }): Promise<{ ok: boolean; status?: number; message?: string }> {
-  const [row] = await db.select().from(proposalOptionSuggestions)
-    .where(and(
-      eq(proposalOptionSuggestions.id, opts.optionId),
-      eq(proposalOptionSuggestions.proposalId, opts.proposalId),
-      isNull(proposalOptionSuggestions.removedAt),
-    ));
+  const row = await proposalRepo.getActiveOption(opts.proposalId, opts.optionId);
   if (!row) return { ok: false, status: 404, message: 'Η επιλογή δεν βρέθηκε.' };
   const allowed = opts.isAuthor || row.userId === opts.userId || row.nomineeUserId === opts.userId;
   if (!allowed) return { ok: false, status: 403, message: 'Την αφαιρεί μόνο όποιος την πρόσθεσε, το πρόσωπο που αφορά ή ο συντάκτης.' };
-  await db.update(proposalOptionSuggestions)
-    .set({ removedAt: new Date(), removedBy: opts.userId })
-    .where(eq(proposalOptionSuggestions.id, row.id));
+  await proposalRepo.removeOption(row.id, opts.userId);
   return { ok: true };
 }
 
@@ -148,8 +129,6 @@ export async function lockCollectedOptions(proposal: { id: number; kind?: string
         { id: 'status_quo', label: refusalOptionLabel(kind) },
       ]
     : null;
-  await db.update(proposals)
-    .set({ ballotOptions: ballot, updatedAt: sql`now()` })
-    .where(eq(proposals.id, proposal.id));
+  await proposalRepo.updateProposal(proposal.id, { ballotOptions: ballot });
   return options.length;
 }

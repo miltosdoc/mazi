@@ -301,4 +301,28 @@ private async bodyIdsForProposal(proposalId: number): Promise<number[]> {
   async setSelectedAt(bodyId: number, selectedAt: Date): Promise<void> {
     await db.update(sortitionBodies).set({ selectedAt }).where(eq(sortitionBodies.id, bodyId));
   }
+
+  /** Everyone currently seated on a running body of this community: they sit out the next draw. */
+  async activeSeatHolderIds(communityId: number): Promise<Set<number>> {
+    const rows = await db
+      .select({ userId: sortitionMembers.userId })
+      .from(sortitionMembers)
+      .innerJoin(sortitionBodies, eq(sortitionBodies.id, sortitionMembers.bodyId))
+      .where(and(eq(sortitionBodies.communityId, communityId), inArray(sortitionBodies.status, ['selecting', 'active'])));
+    return new Set(rows.map((r) => r.userId));
+  }
+
+  /** Close every running body of one purpose for a proposal. Returns the ids it closed. */
+  async completeRunningBodies(proposalId: number, purpose: string): Promise<number[]> {
+    const closed = await db
+      .update(sortitionBodies)
+      .set({ status: 'completed', completedAt: new Date() })
+      .where(and(
+        eq(sortitionBodies.proposalId, proposalId),
+        eq(sortitionBodies.purpose, purpose),
+        inArray(sortitionBodies.status, ['selecting', 'active']),
+      ))
+      .returning({ id: sortitionBodies.id });
+    return closed.map((b) => b.id);
+  }
 }

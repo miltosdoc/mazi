@@ -17,9 +17,8 @@
  */
 
 import { createHash } from 'crypto';
-import { and, asc, eq, inArray } from 'drizzle-orm';
-import { db } from '../db';
-import { communities, proposalAmendments, proposals } from '@shared/schema';
+import { amendmentRepo, communityRepo, proposalRepo } from '../storage';
+import type { Community } from '@shared/schema';
 import {
   PROPOSAL_KINDS, majorityFraction, proposalKindOf, voteRulesFor, type MajorityRule, type ProposalKind,
 } from '@shared/proposal-kinds';
@@ -151,7 +150,7 @@ function hours(h: number | null | undefined, lang: Lang): string {
   return lang === 'el' ? `${v} ώρες` : `${v} hours`;
 }
 
-type CommunityRow = typeof communities.$inferSelect;
+type CommunityRow = Community;
 
 /** Part I: the rules, read from the community's settings. Exported for tests. */
 export function buildArticles(c: CommunityRow, lang: Lang): Article[] {
@@ -314,9 +313,7 @@ function scopeText(scope: unknown, lang: Lang): string {
 
 async function buildDecisions(communityId: number, lang: Lang, kinds: readonly ProposalKind[]): Promise<Decision[]> {
   const s = L[lang];
-  const rows = await db.select().from(proposals)
-    .where(and(eq(proposals.communityId, communityId), eq(proposals.status, 'decided')))
-    .orderBy(asc(proposals.updatedAt), asc(proposals.id));
+  const rows = await proposalRepo.listDecided(communityId);
   if (rows.length === 0) return [];
 
   const { getVotingBackend } = await import('../voting');
@@ -327,9 +324,7 @@ async function buildDecisions(communityId: number, lang: Lang, kinds: readonly P
   const counterIds = rows
     .map((p) => p.winningOption?.startsWith('counter_') ? parseInt(p.winningOption.slice(8), 10) : NaN)
     .filter(Number.isFinite);
-  const counters = counterIds.length
-    ? await db.select().from(proposalAmendments).where(inArray(proposalAmendments.id, counterIds))
-    : [];
+  const counters = await amendmentRepo.getAmendmentsByIds(counterIds);
   const counterText = new Map(counters.map((a) => [a.id, a.restyledText || a.text]));
 
   const out: Decision[] = [];
@@ -383,7 +378,7 @@ export async function buildConstitution(
   viewerId: number | undefined,
   lang: Lang,
 ): Promise<Constitution | null> {
-  const [c] = await db.select().from(communities).where(eq(communities.id, communityId));
+  const c = await communityRepo.getCommunity(communityId);
   if (!c) return null;
 
   const articles = buildArticles(c, lang);

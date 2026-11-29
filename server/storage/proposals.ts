@@ -6,8 +6,8 @@
  */
 
 import { db, voteDb } from '../db';
-import { proposals, proposalSupport, proposalVotes, communities, users, validationResults, blindSigIssuance, proposalAmendments, debateThreads, debateArguments, type Proposal, type InsertProposal, type ProposalSupport, type ProposalVote } from '../../shared/schema';
-import { eq, ne, or, and, desc, ilike, isNull, sql, count, inArray, notInArray } from 'drizzle-orm';
+import { proposals, proposalSupport, proposalVotes, proposalOptionSuggestions, communities, users, validationResults, blindSigIssuance, proposalAmendments, debateThreads, debateArguments, type Proposal, type InsertProposal, type ProposalSupport, type ProposalVote } from '../../shared/schema';
+import { eq, ne, or, and, asc, desc, ilike, isNull, sql, count, inArray, notInArray } from 'drizzle-orm';
 import { isProposalState } from '../../shared/proposal-lifecycle';
 import { castProposalVoteWithChain, castAnonymousVoteWithChain, type VoteReceipt } from '../utils/vote-chain';
 
@@ -385,5 +385,99 @@ export class ProposalRepository {
       db.select({ c: count() }).from(blindSigIssuance).where(eq(blindSigIssuance.proposalId, proposalId)),
     ]);
     return (votes?.c ?? 0) + (issued?.c ?? 0) > 0;
+  }
+
+  /**
+   * Record a validation verdict and move the proposal out of review, in one
+   * transaction. The move is conditional on the proposal still being in
+   * review: if another writer routed it meanwhile, nothing is written and
+   * the result is null.
+   */
+  async applyValidation(
+    proposalId: number,
+    result: { score: number; feedback: string; details: unknown; category: string },
+    move: { status: string; phaseDeadline: Date | null; llmValidationRound: number },
+  ): Promise<{ validationId: number } | null> {
+    return db.transaction(async (tx) => {
+      const advanced = await tx
+        .update(proposals)
+        .set({
+          status: move.status,
+          phaseDeadline: move.phaseDeadline,
+          llmScore: String(result.score),
+          llmFeedback: result.feedback,
+          llmValidatedAt: new Date(),
+          llmValidationRound: move.llmValidationRound,
+          updatedAt: new Date(),
+        })
+        .where(and(eq(proposals.id, proposalId), eq(proposals.status, 'review')))
+        .returning({ id: proposals.id });
+      if (advanced.length === 0) return null;
+      const [persisted] = await tx.insert(validationResults).values({
+        proposalId,
+        score: Math.round(result.score),
+        feedback: result.feedback,
+        details: result.details as any,
+        category: result.category,
+      }).returning({ id: validationResults.id });
+      return { validationId: persisted.id };
+    });
+  }
+
+  /** Decided proposals of a community, oldest decision first: the order its rules were made in. */
+  async listDecided(communityId: number): Promise<Proposal[]> {
+    return db.select().from(proposals)
+      .where(and(eq(proposals.communityId, communityId), eq(proposals.status, 'decided')))
+      .orderBy(asc(proposals.updatedAt), asc(proposals.id));
+  }
+
+  /** A proposal's community and that community's content visibility, in one read. */
+  async getVisibilityScope(proposalId: number): Promise<{ communityId: number; contentVisibility: string | null } | undefined> {
+    const [row] = await db
+      .select({ communityId: proposals.communityId, contentVisibility: communities.contentVisibility })
+      .from(proposals)
+      .innerJoin(communities, eq(proposals.communityId, communities.id))
+      .where(eq(proposals.id, proposalId));
+    return row || undefined;
+  }
+
+  // ── options collected for an election or a poll ────────────────────────
+
+  /** The entries on the list, in the order they were added. */
+  async listActiveOptions(proposalId: number) {
+    return db
+      .select({
+        id: proposalOptionSuggestions.id,
+        label: proposalOptionSuggestions.label,
+        userId: proposalOptionSuggestions.userId,
+        nomineeUserId: proposalOptionSuggestions.nomineeUserId,
+        createdAt: proposalOptionSuggestions.createdAt,
+      })
+      .from(proposalOptionSuggestions)
+      .where(and(eq(proposalOptionSuggestions.proposalId, proposalId), isNull(proposalOptionSuggestions.removedAt)))
+      .orderBy(asc(proposalOptionSuggestions.createdAt), asc(proposalOptionSuggestions.id));
+  }
+
+  /** Add an entry. A duplicate label or a second candidacy violates a unique index. */
+  async addOption(values: { proposalId: number; userId: number; nomineeUserId: number | null; label: string }) {
+    const [row] = await db.insert(proposalOptionSuggestions).values(values).returning();
+    return row;
+  }
+
+  async getActiveOption(proposalId: number, optionId: number) {
+    const [row] = await db.select().from(proposalOptionSuggestions)
+      .where(and(
+        eq(proposalOptionSuggestions.id, optionId),
+        eq(proposalOptionSuggestions.proposalId, proposalId),
+        isNull(proposalOptionSuggestions.removedAt),
+      ));
+    return row || undefined;
+  }
+
+  /** Take an entry off the list, keeping the record of who removed it. */
+  async removeOption(optionId: number, removedBy: number): Promise<void> {
+    await db.update(proposalOptionSuggestions)
+      .set({ removedAt: new Date(), removedBy })
+      .where(eq(proposalOptionSuggestions.id, optionId));
   }
 }

@@ -159,11 +159,8 @@ for (const dir of ["utils", "storage", "voting", "economy"]) {
 // import the database client. They are listed so the list can only shrink: a
 // new one fails the check, and so does a listed file that no longer does it.
 const UTILS_WITH_DIRECT_DB = [ "ai-merger.ts",
-  "amendment-processor.ts", "chain-anchor.ts",
-  "community-visibility.ts", "constitution-ai.ts",
-  "constitution.ts", "debate.ts", "discord.ts", "email-service.ts",
-  "job-handlers.ts", "job-queue.ts", "media-scripts.ts", "notifications.ts",
-  "option-collection.ts", "osm-seed.ts", "panel.ts", "proposal-state-machine.ts", "sortition.ts", "survey-engine.ts", "survey-module.ts",
+  "amendment-processor.ts", "chain-anchor.ts", "debate.ts", "discord.ts", "email-service.ts",
+  "job-handlers.ts", "job-queue.ts", "media-scripts.ts", "notifications.ts", "osm-seed.ts", "panel.ts", "survey-engine.ts", "survey-module.ts",
   "survey-results.ts", "vote-chain.ts",
 ];
 const utilsDir = path.join(__dirname, "..", "server", "utils");

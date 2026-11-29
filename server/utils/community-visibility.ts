@@ -10,9 +10,7 @@
  * roster; officeholders (founder/admin) are always public for accountability.
  */
 
-import { db } from '../db';
-import { communities, communityMembers, proposals } from '@shared/schema';
-import { eq, and, inArray } from 'drizzle-orm';
+import { communityRepo, proposalRepo } from '../storage';
 
 type CommunityLike = { id: number; contentVisibility?: string | null };
 
@@ -31,35 +29,21 @@ export async function canViewCommunityContent(
 ): Promise<boolean> {
   if (isContentPublic(community)) return true;
   if (!userId) return false;
-  const [member] = await db
-    .select({ id: communityMembers.id })
-    .from(communityMembers)
-    .where(and(
-      eq(communityMembers.communityId, community.id),
-      eq(communityMembers.userId, userId),
-    ));
-  return !!member;
+  return communityRepo.isCommunityMember(community.id, userId);
 }
 
 export async function canViewCommunityContentById(
   communityId: number,
   userId?: number,
 ): Promise<boolean> {
-  const [community] = await db
-    .select({ id: communities.id, contentVisibility: communities.contentVisibility })
-    .from(communities)
-    .where(eq(communities.id, communityId));
+  const [community] = await communityRepo.contentVisibilityOf([communityId]);
   if (!community) return false;
   return canViewCommunityContent(community, userId);
 }
 
 /** Can this viewer read the given proposal (via its community's visibility)? */
 export async function canViewProposal(proposalId: number, userId?: number): Promise<boolean> {
-  const [row] = await db
-    .select({ communityId: proposals.communityId, contentVisibility: communities.contentVisibility })
-    .from(proposals)
-    .innerJoin(communities, eq(proposals.communityId, communities.id))
-    .where(eq(proposals.id, proposalId));
+  const row = await proposalRepo.getVisibilityScope(proposalId);
   if (!row) return false;
   return canViewCommunityContent({ id: row.communityId, contentVisibility: row.contentVisibility }, userId);
 }
@@ -78,11 +62,7 @@ export function requireProposalContentAccess(param = 'id') {
       if (!Number.isFinite(proposalId)) {
         return res.status(400).json({ message: 'invalid proposal id' });
       }
-      const [row] = await db
-        .select({ communityId: proposals.communityId, contentVisibility: communities.contentVisibility })
-        .from(proposals)
-        .innerJoin(communities, eq(proposals.communityId, communities.id))
-        .where(eq(proposals.id, proposalId));
+      const row = await proposalRepo.getVisibilityScope(proposalId);
       if (!row) return next(); // let the handler 404
       const ok = await canViewCommunityContent(
         { id: row.communityId, contentVisibility: row.contentVisibility },
@@ -108,21 +88,12 @@ export async function visibleCommunityIdSet(
   const ids = Array.from(new Set(communityIds));
   if (ids.length === 0) return new Set();
 
-  const rows = await db
-    .select({ id: communities.id, contentVisibility: communities.contentVisibility })
-    .from(communities)
-    .where(inArray(communities.id, ids));
+  const rows = await communityRepo.contentVisibilityOf(ids);
   const visible = new Set(rows.filter(isContentPublic).map((r) => r.id));
 
   const restricted = rows.filter((r) => !isContentPublic(r)).map((r) => r.id);
   if (userId && restricted.length > 0) {
-    const memberships = await db
-      .select({ communityId: communityMembers.communityId })
-      .from(communityMembers)
-      .where(and(
-        eq(communityMembers.userId, userId),
-        inArray(communityMembers.communityId, restricted),
-      ));
+    const memberships = await communityRepo.membershipsOf(userId, restricted);
     for (const m of memberships) visible.add(m.communityId);
   }
   return visible;

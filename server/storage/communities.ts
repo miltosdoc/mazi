@@ -6,7 +6,7 @@
  */
 
 import { db } from '../db';
-import { communities, communityMembers, communityJoinRequests, communityInvites, communitySettingVotes, users, type Community, type InsertCommunity, type CommunityMember, type CommunityJoinRequest, type CommunityInvite, type CommunitySettingVote } from '../../shared/schema';
+import { communities, communityMembers, communityJoinRequests, communityInvites, communitySettingVotes, constitutionArticles, users, type Community, type InsertCommunity, type CommunityMember, type CommunityJoinRequest, type CommunityInvite, type CommunitySettingVote } from '../../shared/schema';
 import { eq, and, inArray, desc, sql } from 'drizzle-orm';
 import { randomBytes } from 'node:crypto';
 import {
@@ -608,5 +608,33 @@ export class CommunityRepository {
   /** How many members one community has. */
   async countMembers(communityId: number): Promise<number> {
     return (await this.memberCounts([communityId])).get(communityId) ?? 0;
+  }
+
+  /** The content visibility of each of these communities. */
+  async contentVisibilityOf(communityIds: number[]): Promise<Array<{ id: number; contentVisibility: string | null }>> {
+    if (communityIds.length === 0) return [];
+    return db
+      .select({ id: communities.id, contentVisibility: communities.contentVisibility })
+      .from(communities)
+      .where(inArray(communities.id, communityIds));
+  }
+
+  // ── the constitution's generated articles ──────────────────────────────
+
+  /** Generated articles for these decisions in one language, whatever text they were made from. */
+  async listConstitutionArticles(lang: string, proposalIds: number[]) {
+    if (proposalIds.length === 0) return [];
+    return db.select().from(constitutionArticles).where(and(
+      eq(constitutionArticles.lang, lang),
+      inArray(constitutionArticles.proposalId, proposalIds),
+    ));
+  }
+
+  /** Store a generated article, replacing the one for the same decision and language. */
+  async saveConstitutionArticle(row: typeof constitutionArticles.$inferInsert): Promise<void> {
+    await db.insert(constitutionArticles).values(row).onConflictDoUpdate({
+      target: [constitutionArticles.proposalId, constitutionArticles.lang],
+      set: { sourceHash: row.sourceHash, normative: row.normative, title: row.title, body: row.body, model: row.model, createdAt: row.createdAt },
+    });
   }
 }

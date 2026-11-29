@@ -116,7 +116,7 @@ describe('the draw does what the charter says', () => {
   it('closes the jury when the vote opens, and never swaps members as it closes', () => {
     const machine = source('server/utils/proposal-state-machine.ts');
     const toVoting = machine.slice(machine.indexOf("case 'sortition_synthesis->voting':"));
-    expect(toVoting.slice(0, 800)).toMatch(/eq\(sortitionBodies\.purpose, 'text_synthesis'\)/);
+    expect(toVoting.slice(0, 800)).toMatch(/sortitionRepo\.completeRunningBodies\(proposal\.id, 'text_synthesis'\)/);
     expect(source('server/utils/job-handlers.ts')).not.toMatch(/replaceNonRespondingMembers/);
   });
 });

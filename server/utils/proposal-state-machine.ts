@@ -23,18 +23,7 @@ import {
 } from '@shared/proposal-lifecycle';
 import { enqueueNotification, enqueueCreateSortition, enqueueRecalculateScore, enqueueSortitionTimeout } from './job-queue';
 import { completeSortitionBody } from './sortition-timeout';
-import { communityRepo, proposalRepo, userRepo } from '../storage';
-// Direct import — every other server util that touches the DB does this, and
-// the lazy/createRequire variants both break in one runtime or the other
-// (bare `require` fails in ESM via tsx; createRequire fails in the esbuild
-// bundle because `../db` is no longer a separate module on disk). The
-// "CI without DATABASE_URL" worry the lazy pattern was defending against
-// is hypothetical — unit tests that don't want to load this file simply
-// shouldn't import it.
-import { db } from '../db';
-function database() { return db; }
-import { proposals, validationResults, sortitionBodies } from '@shared/schema';
-import { eq, and, sql } from 'drizzle-orm';
+import { communityRepo, proposalRepo, sortitionRepo, userRepo } from '../storage';
 import { validateProposal, type LLMValidationResult } from './llm-validation';
 
 export type { ProposalState } from '@shared/proposal-lifecycle';
@@ -359,15 +348,7 @@ export async function triggerSideEffects(
       // body, so the text-synthesis body can't form (No eligible members
       // for sortition) and the proposal deadlocks for up to 72h.
       try {
-        const closed = await database()
-          .update(sortitionBodies)
-          .set({ status: 'completed', completedAt: new Date() })
-          .where(and(
-            eq(sortitionBodies.proposalId, proposal.id),
-            eq(sortitionBodies.purpose, 'scoring'),
-            sql`${sortitionBodies.status} IN ('selecting', 'active')`,
-          ))
-          .returning({ id: sortitionBodies.id });
+        const closed = (await sortitionRepo.completeRunningBodies(proposal.id, 'scoring')).map((id) => ({ id }));
         if (closed.length > 0) {
           console.log(`[sortition] closed ${closed.length} scoring body(ies) for proposal ${proposal.id} before creating text_synthesis body: ${closed.map(c => '#' + c.id).join(', ')}`);
         }
@@ -389,14 +370,7 @@ export async function triggerSideEffects(
       // the AI's in its place. Left active, the body would keep its members
       // out of other draws and send them reminders for a text already in.
       try {
-        await database()
-          .update(sortitionBodies)
-          .set({ status: 'completed', completedAt: new Date() })
-          .where(and(
-            eq(sortitionBodies.proposalId, proposal.id),
-            eq(sortitionBodies.purpose, 'text_synthesis'),
-            sql`${sortitionBodies.status} IN ('selecting', 'active')`,
-          ));
+        await sortitionRepo.completeRunningBodies(proposal.id, 'text_synthesis');
       } catch (err: any) {
         console.warn(`[sortition] failed to close the synthesis jury for proposal ${proposal.id}: ${err?.message}`);
       }
@@ -521,10 +495,7 @@ export async function handleSortitionCompletion(
     return;
   }
 
-  const [body] = await database()
-    .select({ purpose: sortitionBodies.purpose })
-    .from(sortitionBodies)
-    .where(eq(sortitionBodies.id, bodyId));
+  const body = await sortitionRepo.getSortitionBody(bodyId);
 
   // Determine target state based on score
   let targetState: ProposalState;
@@ -667,38 +638,15 @@ export async function transitionToValidation(proposalId: number): Promise<Valida
     return null;
   }
 
-  // Persist the full structured result for history and audit.
-  const db = database();
-  const [persisted] = await db
-    .insert(validationResults)
-    .values({
-      proposalId,
-      score: Math.round(result.score),
-      feedback: result.feedback,
-      details: result.details,
-      category: result.category,
-    })
-    .returning();
-
-  // Mirror the latest scalar score onto the proposal row + advance state.
-  // The `status = 'review'` predicate makes the re-read above atomic: a racing
-  // writer that lands between the two matches zero rows here instead of having
-  // its decision silently replaced.
-  const advanced = await db
-    .update(proposals)
-    .set({
-      status: toState,
-      phaseDeadline: await computePhaseDeadline(current, toState),
-      llmScore: String(result.score),
-      llmFeedback: result.feedback,
-      llmValidatedAt: new Date(),
-      llmValidationRound: (proposal.llmValidationRound ?? 0) + 1,
-      updatedAt: new Date(),
-    })
-    .where(and(eq(proposals.id, proposalId), eq(proposals.status, 'review')))
-    .returning({ id: proposals.id });
-
-  if (advanced.length === 0) {
+  // The verdict is stored and the proposal moved in one transaction, and
+  // only if it is still in review: a racing writer that routed it meanwhile
+  // leaves this one writing nothing instead of replacing that decision.
+  const applied = await proposalRepo.applyValidation(proposalId, result, {
+    status: toState,
+    phaseDeadline: await computePhaseDeadline(current, toState),
+    llmValidationRound: (proposal.llmValidationRound ?? 0) + 1,
+  });
+  if (!applied) {
     console.warn(`[validation] proposal ${proposalId} was routed by another writer — stale result discarded`);
     return null;
   }
@@ -750,7 +698,7 @@ export async function transitionToValidation(proposalId: number): Promise<Valida
 
   return {
     proposalId,
-    validationResultId: persisted.id,
+    validationResultId: applied.validationId,
     fromState,
     toState,
     category: result.category,
