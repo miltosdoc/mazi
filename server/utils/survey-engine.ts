@@ -18,7 +18,7 @@
  *   - straight-liner: ≥4 scale items all on the same canonical index;
  *   - attention: the mechanically-inserted check answered wrong.
  * Failing any flag marks the response quality_failed; it is excluded from
- * marginals and earns no Democracy Points.
+ * marginals and earns no Participation Points.
  */
 import { createHash, randomBytes } from 'node:crypto';
 import { and, asc, eq, inArray } from 'drizzle-orm';

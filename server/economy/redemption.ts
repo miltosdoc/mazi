@@ -1,5 +1,5 @@
 /**
- * Democracy Points — redemption.
+ * Participation Points — redemption.
  *
  * Redemption converts points to EUR. It is honestly gated twice:
  *  - the economy phase must be past `pre_revenue` (the platform must have

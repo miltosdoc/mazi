@@ -164,7 +164,7 @@ export function registerAmendmentsRoutes(app: Express): void {
       const { findDuplicateAmendments } = await import('../utils/amendment-merger');
       const groups = await findDuplicateAmendments(proposalId);
       const duplicateGroup = groups.find(g => g.amendmentIds.includes(amendment.id));
-      // Democracy Points: award the contributor — skip flagged duplicate siblings.
+      // Participation Points: award the contributor — skip flagged duplicate siblings.
       if (!duplicateGroup || duplicateGroup.representativeId === amendment.id) {
         await awardPoints({
           userId: req.user.id,
@@ -398,7 +398,7 @@ export function registerAmendmentsRoutes(app: Express): void {
         text,
         status: 'accepted',
       });
-      // Democracy Points: a sortition revision is an amendment contribution.
+      // Participation Points: a sortition revision is an amendment contribution.
       await awardPoints({
         userId: req.user.id,
         actionKey: 'amendment',

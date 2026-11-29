@@ -1172,7 +1172,7 @@ export function registerCommunitiesRoutes(app: Express): void {
         grade: getDemocracyGrade(result.score),
       });
     } catch (error) {
-      res.status(500).json({ message: "Failed to calculate democracy score" });
+      res.status(500).json({ message: "Failed to calculate self-governance score" });
     }
   });
   // ─── Sortition Notification Routes ──────────────────────────────────────

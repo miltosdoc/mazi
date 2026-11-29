@@ -218,7 +218,7 @@ export const surveyResponses = pgTable("survey_responses", {
   durationMs: integer("duration_ms"),
   qualityFlags: jsonb("quality_flags"), // { speeder, straightLiner, failedAttention }
   qualityPassed: boolean("quality_passed"),
-  // One-time code hash for the quality-gated Democracy Points claim. The
+  // One-time code hash for the quality-gated Participation Points claim. The
   // claim route burns it; the identity side learns only "completed poll Y".
   claimCodeHash: text("claim_code_hash"),
   claimedAt: timestamp("claimed_at"),

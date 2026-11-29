@@ -6,7 +6,7 @@
  * something does read. Both failures are quiet, which is the worst kind.
  *
  * Deliberately absent: `economy.phase` and `economy.pointsPerEur`. Those
- * decide whether Democracy Points can be redeemed for real value and at what
+ * decide whether Participation Points can be redeemed for real value and at what
  * rate, and they are not a form field — moving them is a decision about the
  * platform's finances that should be made deliberately at the database, with
  * whatever approval that deserves, not clicked in a settings screen.

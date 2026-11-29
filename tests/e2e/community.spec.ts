@@ -12,7 +12,7 @@ test.describe('Community Management', () => {
   test('should view community dashboard', async ({ page }) => {
     await page.goto('/communities/1');
     await expect(page.getByRole('heading')).toBeVisible();
-    await expect(page.getByText('Democracy Score')).toBeVisible();
+    await expect(page.getByText('Self-governance score')).toBeVisible();
   });
 
   test('should show community proposals', async ({ page }) => {

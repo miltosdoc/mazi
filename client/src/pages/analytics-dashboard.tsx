@@ -62,7 +62,7 @@ const L: Record<Lang, Record<string, string>> = {
     activityTitle: 'Activity — last 30 days',
     statusTitle: 'Proposals by phase',
     communitiesTitle: 'Communities',
-    thName: 'Community', thMembers: 'Members', thProposals: 'Proposals', thDecided: 'Decided', thScore: 'Democracy Score',
+    thName: 'Community', thMembers: 'Members', thProposals: 'Proposals', thDecided: 'Decided', thScore: 'Self-governance score',
     sProposals: 'Proposals', sAmendments: 'Amendments', sVotes: 'Ballots',
     active: 'in voting now', decided: 'decided',
     empty: 'No data yet.',

@@ -208,7 +208,7 @@ export async function transitionProposal(
 
   const updated = await storage.updateProposal(proposal.id, { status: newState, phaseDeadline });
 
-  // Democracy Points: a proposal that passes quality validation — leaving
+  // Participation Points: a proposal that passes quality validation — leaving
   // `review` for deliberation or straight to the vote — earns its author.
   // A return to `draft` or `archived` does not qualify.
   if (currentState === 'review' && (newState === 'author_review' || newState === 'community_signal' || newState === 'voting')) {

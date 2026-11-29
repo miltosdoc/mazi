@@ -1,5 +1,5 @@
 /**
- * Democracy Points — the award engine.
+ * Participation Points — the award engine.
  *
  * `awardPoints` is the single entry point for crediting civic participation.
  * It is:

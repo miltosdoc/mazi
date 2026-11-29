@@ -365,7 +365,7 @@ export class UserRepository {
         egShredded = updated.length;
       }
 
-      // 4. Democracy Points crypto-shred (Art. 17 + INTERNAL_POLICIES §2.4).
+      // 4. Participation Points crypto-shred (Art. 17 + INTERNAL_POLICIES §2.4).
       //    Ledger and redemption rows survive for treasury reconciliation;
       //    only the user binding is severed. The cached balance row is a
       //    projection and is deleted outright.

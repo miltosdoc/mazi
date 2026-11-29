@@ -1,5 +1,5 @@
 /**
- * Democracy Points — the citizen-facing contribution page.
+ * Participation Points — the citizen-facing contribution page.
  *
  * Shows the viewer's balance and ledger, the published earning schedule, the
  * redemption path, and an honest explainer: points record civic contribution,

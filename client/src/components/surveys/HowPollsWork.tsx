@@ -34,7 +34,7 @@ export const POLL_HOW_SECTIONS: Section[] = [
     body: { el: "Κάθε δημοσκόπηση ξεκινά με 2–3 σταθερές ερωτήσεις της πλατφόρμας (π.χ. «σωστή ή λάθος κατεύθυνση;»). Είναι πάντα ίδιες, λέξη προς λέξη, ώστε να χτίζονται αξιόπιστες χρονοσειρές τάσεων — και μπαίνουν πάντα πρώτες, πριν δεις το θέμα της δημοσκόπησης, για να μην επηρεάζονται οι απαντήσεις. Κάθε μέλος βλέπει ένα διαφορετικό υποσύνολο από τη δεξαμενή.", en: "Every poll starts with 2–3 fixed platform questions (e.g. “right or wrong direction?”). They are always identical, word for word, so reliable trend series can be built — and they always come first, before you see the poll topic, so answers are not colored by it. Each member sees a different subset from the pool." },
   },
   {
-    title: { el: "Πώς κερδίζω Πόντους Δημοκρατίας;", en: "How do I earn Democracy Points?" },
+    title: { el: "Πώς κερδίζω Πόντους Συμμετοχής;", en: "How do I earn Participation Points?" },
     body: { el: "Κάθε ολοκληρωμένη συμμετοχή που περνά τον έλεγχο ποιότητας δίνει 40 πόντους. Ο έλεγχος είναι αυτόματος: μία ερώτηση προσοχής (διάβασε προσεκτικά — σου λέει τι να επιλέξεις), έλεγχος ταχύτητας (οι απαντήσεις-αστραπή απορρίπτονται) και έλεγχος μοτίβου (το να επιλέγεις συνέχεια το ίδιο κουτάκι δεν μετράει). Απαντήσεις που κόβονται δεν μπαίνουν στα αποτελέσματα και δεν δίνουν πόντους.", en: "Every completed response that passes the quality check earns 40 points. The check is automatic: one attention question (read carefully — it tells you what to pick), a speed check (lightning-fast responses are rejected) and a pattern check (ticking the same box every time does not count). Responses that fail are excluded from results and earn no points." },
   },
   {

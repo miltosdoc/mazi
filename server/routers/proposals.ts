@@ -854,7 +854,7 @@ export function registerProposalsRoutes(app: Express): void {
         choice: parsed.data.choice,
         signature: req.body.signature,
       });
-      // Democracy Points: award one ballot's worth, once per (proposal, voter).
+      // Participation Points: award one ballot's worth, once per (proposal, voter).
       await awardPoints({
         userId: req.user.id,
         actionKey: 'ratification_vote',

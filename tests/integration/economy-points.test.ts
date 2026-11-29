@@ -1,5 +1,5 @@
 /**
- * Democracy Points — schedule logic + participation-hook wiring.
+ * Participation Points — schedule logic + participation-hook wiring.
  *
  * The award engine's runtime behaviour (idempotency, caps, balances) is
  * covered by scripts/points-smoke.ts against a live DB; here we pin the
@@ -11,7 +11,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { POINT_SCHEDULE, publishedSchedule } from '../../server/economy/schedule';
 
-describe('Democracy Points — schedule', () => {
+describe('Participation Points — schedule', () => {
   it('defines the six participation actions', () => {
     expect(Object.keys(POINT_SCHEDULE).sort()).toEqual([
       'amendment',
@@ -48,7 +48,7 @@ describe('Democracy Points — schedule', () => {
   });
 });
 
-describe('Democracy Points — participation hooks are wired', () => {
+describe('Participation Points — participation hooks are wired', () => {
   const root = join(__dirname, '../..');
   const read = (p: string) => readFileSync(join(root, p), 'utf8');
 

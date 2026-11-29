@@ -66,8 +66,8 @@ const STATE_GUIDE: Record<string, { el: string; en: string }> = {
     en: 'Deliberation in progress: members propose amendments and counter-proposals, the author decides, and the AI final text updates live. Voting opens automatically at the deadline.',
   },
   sortition_synthesis: {
-    el: 'Κληρωτό σώμα πολιτών συνθέτει το τελικό κείμενο.',
-    en: 'A randomly selected citizen jury is composing the final text.',
+    el: 'Κληρωτό σώμα μελών συνθέτει το τελικό κείμενο.',
+    en: 'A randomly selected jury of members is composing the final text.',
   },
   final_review: {
     el: 'Ο συγγραφέας εγκρίνει το τελικό κείμενο που συνέθεσε το AI — μετά ανοίγει η ψηφοφορία.',

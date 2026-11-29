@@ -73,7 +73,7 @@ Transitions are enforced by `proposal-state-machine.ts` with mathematical valida
 - **Cosine Similarity**: `cos(θ) = (A·B) / (||A|| × ||B||)`
 - **Counter-Proposal Detection**: Semantic analysis distinguishes improvements from counter-proposals
 
-## Democracy Score
+## Self-governance score
 
 Composite metric (0-100) based on:
 - Sortition usage frequency (+)

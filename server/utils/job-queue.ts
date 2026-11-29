@@ -326,7 +326,7 @@ export async function enqueueCreateSortition(
 }
 
 /**
- * Enqueue a democracy score recalculation job.
+ * Enqueue a self-governance score recalculation job.
  */
 export async function enqueueRecalculateScore(
   communityId: number,

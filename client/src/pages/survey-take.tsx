@@ -4,7 +4,7 @@
  * the server (canonical indexes travel with each option, so answers are
  * shuffle-proof). Per-item dwell time is captured for the quality gate.
  * On completion, a quality-passed response yields a one-time claim code
- * exchanged for Democracy Points on the authenticated path.
+ * exchanged for Participation Points on the authenticated path.
  */
 import { useEffect, useRef, useState } from 'react';
 import { useRoute, useLocation } from 'wouter';

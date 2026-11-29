@@ -35,7 +35,7 @@ export async function getEconomyPhase(): Promise<EconomyPhase> {
     : DEFAULT_PHASE;
 }
 
-/** How many Democracy Points equal one EUR. */
+/** How many Participation Points equal one EUR. */
 export async function getPointsPerEur(): Promise<number> {
   const value = await readSetting(RATE_KEY);
   const n = value != null ? parseInt(value, 10) : NaN;

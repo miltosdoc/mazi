@@ -942,7 +942,7 @@ export const egElectionRecords = pgTable("eg_election_records", {
   egRecordElectionUnique: uniqueIndex('eg_election_records_election_id_unique').on(table.electionId),
 }));
 
-// ─── Democracy Points (ο μισθός εκκλησιαστικός — civic-participation credit) ─
+// ─── Participation Points (ο μισθός εκκλησιαστικός — civic-participation credit) ─
 // An append-only ledger that records civic contribution. Points are NOT a
 // token and have no monetary value until the platform reaches a revenue phase
 // (see platform_settings key `economy.phase`); redemption is gated on that

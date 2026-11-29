@@ -259,7 +259,7 @@ export function registerSortitionRoutes(app: Express): void {
         responded: true,
         scoredAt: new Date(),
       });
-      // Democracy Points: sortition jury service — the heaviest civic award.
+      // Participation Points: sortition jury service — the heaviest civic award.
       await awardPoints({
         userId: sortMember.userId,
         actionKey: 'sortition_score',
@@ -290,5 +290,5 @@ export function registerSortitionRoutes(app: Express): void {
       res.status(500).json({ message: "Failed to synthesize scores" });
     }
   });
-  // ─── Democracy Score Routes ────────────────────────────────────
+  // ─── Self-governance score Routes ────────────────────────────────────
 }

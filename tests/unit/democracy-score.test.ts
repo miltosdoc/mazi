@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 
-describe('Democracy Score', () => {
+describe('Self-governance score', () => {
   const score = readFileSync(
     join(__dirname, '../../server/utils/democracy-score.ts'),
     'utf8'

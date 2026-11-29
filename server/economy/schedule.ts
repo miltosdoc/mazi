@@ -1,5 +1,5 @@
 /**
- * The participation → Democracy Points schedule.
+ * The participation → Participation Points schedule.
  *
  * A fixed, published table — every civic action worth points and how much.
  * Designed to be honest, not speculative:

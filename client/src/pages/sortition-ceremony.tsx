@@ -95,7 +95,7 @@ export default function SortitionCeremonyPage() {
                 {data.community?.name && (
                   <>Στην κοινότητα <span className="font-medium">{data.community.name}</span> · </>
                 )}
-                {data.size} πολίτες κληρώθηκαν να αναλάβουν το πολιτικό τους καθήκον.
+                {data.size} μέλη κληρώθηκαν να συνθέσουν το τελικό κείμενο.
               </p>
             </div>
 
@@ -134,7 +134,7 @@ export default function SortitionCeremonyPage() {
 
             <Card className="mb-6">
               <CardHeader className="pb-2">
-                <CardTitle className="text-sm">Οι κληρωμένοι πολίτες</CardTitle>
+                <CardTitle className="text-sm">Τα κληρωμένα μέλη</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

@@ -1,5 +1,5 @@
 /**
- * Democracy Score Calculator
+ * Self-governance score Calculator
  * 
  * Measures how democratic a community's governance is on a 0-100 scale.
  * 
@@ -260,7 +260,7 @@ async function calculateDeliberation(
 // ─── Main Calculator ────────────────────────────────────────────────────────
 
 /**
- * Calculate the democracy score for a community.
+ * Calculate the self-governance score for a community.
  * 
  * @param communityId - The community to evaluate
  * @param storage - Storage interface for database access
@@ -328,7 +328,7 @@ export async function calculateDemocracyScore(
 }
 
 /**
- * Get a human-readable grade for a democracy score.
+ * Get a human-readable grade for a self-governance score.
  */
 export function getDemocracyGrade(score: number): string {
   if (score >= 90) return 'Excellent — Highly democratic governance';

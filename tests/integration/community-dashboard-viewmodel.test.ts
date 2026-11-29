@@ -25,7 +25,7 @@ describe('community dashboard view model', () => {
     expect(getGovernanceTranslationKey('hybrid')).toBe('community.governance_no_admin');
   });
 
-  it('treats missing democracy score as not available instead of rendering /100', () => {
+  it('treats missing self-governance score as not available instead of rendering /100', () => {
     expect(hasDemocracyScore(null)).toBe(false);
     expect(hasDemocracyScore(undefined)).toBe(false);
     expect(hasDemocracyScore('')).toBe(false);

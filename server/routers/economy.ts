@@ -1,5 +1,5 @@
 /**
- * Economy Router — Democracy Points.
+ * Economy Router — Participation Points.
  *
  * Read surface (schedule, balances), the redemption request path, and the
  * admin decision routes. Redemption is honestly gated — see economy/config
@@ -47,7 +47,7 @@ export function registerEconomyRoutes(app: Express): void {
     }
   });
 
-  // The current user's Democracy Points — balance, ledger, redeem-eligibility.
+  // The current user's Participation Points — balance, ledger, redeem-eligibility.
   app.get('/api/me/points', requireAuth, async (req: any, res) => {
     try {
       const [summary, verified, phase] = await Promise.all([

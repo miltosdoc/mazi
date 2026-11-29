@@ -25,7 +25,7 @@ export function registerPlatformRoutes(app: Express): void {
    * This was gated on requireAuth alone, which made it a privilege
    * escalation: any signed-in member could write any key. The storage layer
    * upserts whatever it is handed, so that included keys no screen exposes —
-   * `economy.phase` among them, which is the gate holding Democracy Points
+   * `economy.phase` among them, which is the gate holding Participation Points
    * redemption closed at `pre_revenue`. Turning that to `early_revenue` is a
    * financial control, and it was one PATCH away from any account.
    */

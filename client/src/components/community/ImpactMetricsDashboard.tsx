@@ -120,7 +120,7 @@ export function ImpactMetricsDashboard({
       {metrics.budgetAllocated && metrics.budgetAllocated > 0 && (
         <div className="border-t border-line px-4 py-3 text-sm text-ink-soft">
           <span className="font-serif text-lg text-ink">€{metrics.budgetAllocated.toLocaleString()}</span>{' '}
-          {t('metrics.budgetAllocated') || 'allocated from citizen decisions'}
+          {t('metrics.budgetAllocated') || 'allocated by member decisions'}
         </div>
       )}
     </section>

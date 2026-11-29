@@ -21,7 +21,7 @@ describe('writable platform settings', () => {
   });
 
   it('keeps the economy keys out of reach of the settings form', () => {
-    // economy.phase decides whether Democracy Points can be redeemed for real
+    // economy.phase decides whether Participation Points can be redeemed for real
     // value; pointsPerEur decides at what rate. Neither belongs behind a text
     // input, and before the allowlist both were writable by any account.
     expect(isWritablePlatformSettingKey('economy.phase')).toBe(false);

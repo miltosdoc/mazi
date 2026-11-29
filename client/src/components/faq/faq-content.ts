@@ -381,7 +381,7 @@ const el: FaqCopy = {
         },
         {
           id: 'points',
-          q: 'Τι είναι οι Δημοκρατικοί Πόντοι;',
+          q: 'Τι είναι οι Πόντοι Συμμετοχής;',
           short: 'Ένα διαφανές ιστορικό της συμμετοχής σας: παίρνετε πόντους όταν ψηφίζετε, προτείνετε βελτιώσεις ή υπηρετείτε σε κληρωτό σώμα.',
           body: ['Δεν είναι κρυπτονόμισμα και δεν αγοράζονται ούτε ανταλλάσσονται. Δεν έχουν χρηματική αξία μέχρι η πλατφόρμα να έχει πραγματικά έσοδα. Το υπόλοιπο και τον πίνακα απόδοσης τα βρίσκετε στη σελίδα Πόντων.'],
           links: [{ label: 'Πόντοι', href: '/points' }],
@@ -719,7 +719,7 @@ const en: FaqCopy = {
         },
         {
           id: 'points',
-          q: 'What are Democracy Points?',
+          q: 'What are Participation Points?',
           short: 'A transparent record of your participation: you earn points for voting, suggesting improvements or serving on a sortition body.',
           body: ['They are not a cryptocurrency and cannot be bought or traded. They have no monetary value until the platform has real revenue. Your balance and the earning table are on the Points page.'],
           links: [{ label: 'Points', href: '/points' }],

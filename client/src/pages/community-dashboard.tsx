@@ -2,7 +2,7 @@
  * Community Dashboard Page
  * 
  * Displays community overview, active proposals, sortition bodies,
- * democracy score, and merge controls.
+ * self-governance score, and merge controls.
  */
 
 import { useState, useEffect } from 'react';

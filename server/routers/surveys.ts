@@ -401,7 +401,7 @@ export function registerSurveysRoutes(app: Express): void {
     res.status(201).json({ qualityPassed: result.qualityPassed, claimCode: result.claimCode });
   });
 
-  // Quality-gated Democracy Points claim. Authenticated (points need a
+  // Quality-gated Participation Points claim. Authenticated (points need a
   // user), burns the one-time code. The identity side learns "user X
   // completed poll Y" — same class as the blind-sig issuance ledger.
   app.post('/api/surveys/:id/claim', requireAuth, async (req: any, res) => {
