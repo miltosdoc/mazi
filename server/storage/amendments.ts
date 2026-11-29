@@ -131,4 +131,24 @@ async countAmendmentsForProposal(proposalId: number): Promise<number> {
       ))
       .groupBy(proposals.id);
   }
+
+  /** A proposal's amendments as a summary wants them: accepted first, then by how the community received them. */
+  async listByStanding(proposalId: number, limit: number) {
+    return db
+      .select({
+        text: proposalAmendments.text,
+        authorDecision: proposalAmendments.authorDecision,
+        status: proposalAmendments.status,
+        rejectionUpvotes: proposalAmendments.rejectionUpvotes,
+        rejectionDownvotes: proposalAmendments.rejectionDownvotes,
+      })
+      .from(proposalAmendments)
+      .where(eq(proposalAmendments.proposalId, proposalId))
+      .orderBy(
+        sql`CASE WHEN ${proposalAmendments.authorDecision} = 'accepted' THEN 0 ELSE 1 END`,
+        desc(sql`COALESCE(${proposalAmendments.rejectionUpvotes}, 0) - COALESCE(${proposalAmendments.rejectionDownvotes}, 0)`),
+        desc(proposalAmendments.createdAt),
+      )
+      .limit(limit);
+  }
 }

@@ -281,17 +281,16 @@ describe('verification gates nothing', () => {
 
 describe('email language', () => {
   it('reads the member’s own setting first', () => {
-    const loader = service.slice(
-      service.indexOf('async function loadRecipient'),
-      service.indexOf('// ─── Idempotency'),
-    );
+    const store = read('server/storage/email.ts');
+    const loader = store.slice(store.indexOf('async getRecipient('), store.indexOf('// ── the delivery ledger'));
     expect(loader).toMatch(/locale: users\.locale/);
     expect(loader.indexOf('user.locale')).toBeLessThan(loader.indexOf('userConsents'));
   });
 
   it('falls back to the consent locale only for rows that predate the column', () => {
-    const loader = service.slice(service.indexOf('async function loadRecipient'));
-    expect(loader).toMatch(/if \(!locale\) \{/);
+    const store = read('server/storage/email.ts');
+    const loader = store.slice(store.indexOf('async getRecipient('));
+    expect(loader).toMatch(/if \(user\.locale\) return user;/);
     expect(loader).toMatch(/userConsents\.locale/);
   });
 

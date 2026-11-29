@@ -150,11 +150,12 @@ export function registerDebateRoutes(app: Express): void {
         : await debateService.createThread(proposalId, req.user.id, content);
       res.status(201).json(thread);
     } catch (error) {
-      reportRouteError(req, error);
+      // A refusal the caller can act on is an answer, not a server fault.
       if (error instanceof debateService.DebateError) {
         const status = error.code === 'not_found' ? 404 : error.code === 'closed' ? 409 : 400;
         return res.status(status).json({ message: error.message });
       }
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to create debate thread" });
     }
   });
@@ -172,11 +173,12 @@ export function registerDebateRoutes(app: Express): void {
       const updated = await debateService.voteThread(threadId, req.user.id, direction);
       res.json(updated);
     } catch (error) {
-      reportRouteError(req, error);
+      // A refusal the caller can act on is an answer, not a server fault.
       if (error instanceof debateService.DebateError) {
         const status = error.code === 'not_found' ? 404 : error.code === 'closed' ? 409 : 400;
         return res.status(status).json({ message: error.message });
       }
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to vote on debate thread" });
     }
   });

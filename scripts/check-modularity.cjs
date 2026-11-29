@@ -159,7 +159,7 @@ for (const dir of ["utils", "storage", "voting", "economy"]) {
 // import the database client. They are listed so the list can only shrink: a
 // new one fails the check, and so does a listed file that no longer does it.
 const UTILS_WITH_DIRECT_DB = [ "ai-merger.ts",
-  "amendment-processor.ts", "chain-anchor.ts", "debate.ts", "discord.ts", "email-service.ts", "media-scripts.ts",
+  "amendment-processor.ts", "chain-anchor.ts",
 ];
 const utilsDir = path.join(__dirname, "..", "server", "utils");
 const utilFiles = fs.readdirSync(utilsDir).filter((f) => f.endsWith(".ts"));

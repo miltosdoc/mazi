@@ -19,15 +19,7 @@
  * The pure templates remain importable for unit tests.
  */
 
-import { db } from '../db';
-import {
-  proposals,
-  communities,
-  debateArguments,
-  proposalAmendments,
-  debateThreads,
-} from '../../shared/schema';
-import { and, desc, eq, isNull, sql } from 'drizzle-orm';
+import { amendmentRepo, communityRepo, debateRepo, proposalRepo } from '../storage';
 import {
   SCRIPT_LIMITS,
   trim,
@@ -67,30 +59,11 @@ async function loadProposalContext(
   proposalId: number,
   opts: { includeAmendments?: boolean; includeThreads?: boolean } = {},
 ): Promise<ScriptContext> {
-  const [proposal] = await db
-    .select()
-    .from(proposals)
-    .where(eq(proposals.id, proposalId));
+  const proposal = await proposalRepo.getProposal(proposalId);
   if (!proposal) throw new Error(`Proposal ${proposalId} not found`);
 
-  const [community] = await db
-    .select({ name: communities.name })
-    .from(communities)
-    .where(eq(communities.id, proposal.communityId));
-
-  const argRows = await db
-    .select({
-      side: debateArguments.side,
-      text: debateArguments.text,
-      support: debateArguments.supportCount,
-      opposition: debateArguments.oppositionCount,
-    })
-    .from(debateArguments)
-    .where(eq(debateArguments.proposalId, proposalId))
-    .orderBy(
-      desc(sql`COALESCE(${debateArguments.supportCount}, 0) - COALESCE(${debateArguments.oppositionCount}, 0)`),
-      desc(debateArguments.createdAt),
-    );
+  const community = await communityRepo.getCommunity(proposal.communityId);
+  const argRows = await debateRepo.listArgumentsByStanding(proposalId);
 
   const forArgs: string[] = [];
   const againstArgs: string[] = [];
@@ -111,23 +84,7 @@ async function loadProposalContext(
   // script reflects what the deliberation has actually privileged.
   let amendments: AmendmentSummary[] | undefined;
   if (opts.includeAmendments) {
-    const amendmentRows = await db
-      .select({
-        text: proposalAmendments.text,
-        authorDecision: proposalAmendments.authorDecision,
-        status: proposalAmendments.status,
-        rejectionUpvotes: proposalAmendments.rejectionUpvotes,
-        rejectionDownvotes: proposalAmendments.rejectionDownvotes,
-      })
-      .from(proposalAmendments)
-      .where(eq(proposalAmendments.proposalId, proposalId))
-      .orderBy(
-        // Accepted first (sorts 'accepted' before NULL/other), then by community score, then newest.
-        sql`CASE WHEN ${proposalAmendments.authorDecision} = 'accepted' THEN 0 ELSE 1 END`,
-        desc(sql`COALESCE(${proposalAmendments.rejectionUpvotes}, 0) - COALESCE(${proposalAmendments.rejectionDownvotes}, 0)`),
-        desc(proposalAmendments.createdAt),
-      )
-      .limit(SCRIPT_LIMITS.MAX_AMENDMENTS);
+    const amendmentRows = await amendmentRepo.listByStanding(proposalId, SCRIPT_LIMITS.MAX_AMENDMENTS);
     amendments = amendmentRows.map(row => {
       const decision: AmendmentSummary['decision'] =
         row.authorDecision === 'accepted' || row.status === 'accepted' ? 'accepted'
@@ -143,22 +100,7 @@ async function loadProposalContext(
   // Optional: top-level debate threads (comments) ranked by net upvotes.
   let threads: ThreadSummary[] | undefined;
   if (opts.includeThreads) {
-    const threadRows = await db
-      .select({
-        content: debateThreads.content,
-        upvotes: debateThreads.upvotes,
-        downvotes: debateThreads.downvotes,
-      })
-      .from(debateThreads)
-      .where(and(
-        eq(debateThreads.proposalId, proposalId),
-        isNull(debateThreads.parentId), // top-level only — replies are noise here
-      ))
-      .orderBy(
-        desc(sql`COALESCE(${debateThreads.upvotes}, 0) - COALESCE(${debateThreads.downvotes}, 0)`),
-        desc(debateThreads.createdAt),
-      )
-      .limit(SCRIPT_LIMITS.MAX_THREADS);
+    const threadRows = await debateRepo.listTopThreads(proposalId, SCRIPT_LIMITS.MAX_THREADS);
     threads = threadRows.map(row => ({
       text: trim(row.content, SCRIPT_LIMITS.THREAD_MAX_CHARS),
       upvotes: row.upvotes ?? 0,

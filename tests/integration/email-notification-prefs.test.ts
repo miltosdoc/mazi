@@ -426,10 +426,12 @@ describe('unsubscribe token', () => {
 
 describe('unsubscribe endpoint', () => {
   it('can do exactly one thing: switch the master switch off', () => {
-    const unsub = service.slice(
+    expect(service.slice(
       service.indexOf('export async function unsubscribeAllByToken'),
       service.indexOf('export function unsubscribeUrlFor'),
-    );
+    )).toMatch(/emailRepo\.disableAllByUnsubscribeId\(id\)/);
+    const store = read('server/storage/email.ts');
+    const unsub = store.slice(store.indexOf('async disableAllByUnsubscribeId('), store.indexOf('// ── the recipient'));
     expect(unsub).toMatch(/masterEnabled: false/);
     // Not the categories, not the address, not the password, not a session.
     expect(unsub).not.toMatch(/categories:|email:|password|req\.login/);
@@ -533,9 +535,10 @@ describe('idempotency', () => {
   });
 
   it('treats sent and suppressed as final, and a stale queued row as reclaimable', () => {
-    expect(service).toMatch(/ON CONFLICT \(idempotency_key\) DO UPDATE/);
-    expect(service).toMatch(/email_deliveries\.status = 'failed'/);
-    expect(service).toMatch(/INTERVAL '15 minutes'/);
+    const ledger = read('server/storage/email.ts');
+    expect(ledger).toMatch(/ON CONFLICT \(idempotency_key\) DO UPDATE/);
+    expect(ledger).toMatch(/email_deliveries\.status = 'failed'/);
+    expect(ledger).toMatch(/INTERVAL '15 minutes'/);
   });
 
   it('keys a notification email by member, subject, wording and day', () => {

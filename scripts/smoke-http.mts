@@ -62,6 +62,13 @@ for (const [name, p] of [['decision', decision], ['co-drafted decision', delib],
 if (delib.json?.id) {
   const am = step('second member files an amendment', await B('POST', `/api/proposals/${delib.json.id}/amendments`, { type: 'improvement', text: 'Let households pay the contribution in six monthly instalments.' }));
   step('list amendments', await A('GET', `/api/proposals/${delib.json.id}/amendments`));
+  // The discussion under a proposal being co-drafted.
+  const thread = step('discussion: a member starts a thread', await B('POST', `/api/proposals/${delib.json.id}/debate`, { content: 'Could the instalments start after the summer?' }), (r) => r.status === 201);
+  step('discussion: another replies', await A('POST', `/api/proposals/${delib.json.id}/debate`, { content: 'Yes, from September.', parentId: thread.json?.id }), (r) => r.status === 201);
+  step('discussion: an upvote counts once', await A('POST', `/api/debate/${thread.json?.id}/vote`, { direction: 'up' }), (r) => r.status === 200 && r.json?.upvotes === 1 && r.json?.downvotes === 0);
+  step('discussion: switching to a downvote moves it', await A('POST', `/api/debate/${thread.json?.id}/vote`, { direction: 'down' }), (r) => r.status === 200 && r.json?.upvotes === 0 && r.json?.downvotes === 1);
+  step('discussion: the same arrow again withdraws it', await A('POST', `/api/debate/${thread.json?.id}/vote`, { direction: 'down' }), (r) => r.status === 200 && r.json?.upvotes === 0 && r.json?.downvotes === 0);
+  step('discussion: the tree and its totals', await B('GET', `/api/proposals/${delib.json.id}/debate/stats`), (r) => r.status === 200 && r.json?.totalThreads === 2);
 }
 if (decision.json?.id) {
   const key = step('ballot box public key (anonymous voting)', await B('GET', `/api/proposals/${decision.json.id}/blind-key`));

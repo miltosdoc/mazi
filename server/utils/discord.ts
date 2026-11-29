@@ -16,9 +16,7 @@
  * proposal transition or a notification fan-out.
  */
 
-import { db } from '../db';
-import { communities, communityDiscord, discordPosts, proposals } from '@shared/schema';
-import { and, eq, gt, lt, sql } from 'drizzle-orm';
+import { discordRepo, proposalRepo } from '../storage';
 import { isContentPublic } from './community-visibility';
 
 const WEBHOOK_RE = /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api\/(?:v\d+\/)?webhooks\/(\d{15,25})\/([A-Za-z0-9_-]{30,100})$/;
@@ -103,25 +101,14 @@ async function postToWebhook(url: string, embed: Embed): Promise<string | null> 
 
 /** The community's connection, if it may post right now. */
 async function postableConnection(communityId: number) {
-  const [row] = await db
-    .select({
-      webhookUrl: communityDiscord.webhookUrl,
-      allowPrivate: communityDiscord.allowPrivate,
-      name: communities.name,
-      contentVisibility: communities.contentVisibility,
-    })
-    .from(communityDiscord)
-    .innerJoin(communities, eq(communities.id, communityDiscord.communityId))
-    .where(eq(communityDiscord.communityId, communityId));
+  const row = await discordRepo.getConnectionWithCommunity(communityId);
   if (!row) return null;
   if (!isContentPublic(row) && !row.allowPrivate) return null;
   return row;
 }
 
 async function recordResult(communityId: number, error: string | null): Promise<void> {
-  await db.update(communityDiscord)
-    .set({ lastError: error, updatedAt: new Date() })
-    .where(eq(communityDiscord.communityId, communityId));
+  await discordRepo.recordResult(communityId, error);
 }
 
 /**
@@ -133,16 +120,13 @@ async function announce(communityId: number, event: DiscordEvent, subjectId: num
   try {
     const conn = await postableConnection(communityId);
     if (!conn) return;
-    const claimed = await db.insert(discordPosts)
-      .values({ communityId, event, subjectId })
-      .onConflictDoNothing()
-      .returning({ id: discordPosts.id });
-    if (claimed.length === 0) return;
+    const claimId = await discordRepo.claimPost(communityId, event, subjectId);
+    if (claimId === null) return;
 
     const error = await postToWebhook(conn.webhookUrl, build(conn.name));
     await recordResult(communityId, error);
     if (error) {
-      await db.delete(discordPosts).where(eq(discordPosts.id, claimed[0].id));
+      await discordRepo.releasePost(claimId);
       console.warn(`[discord] community ${communityId} ${event} #${subjectId}: ${error}`);
     }
   } catch (err: any) {
@@ -152,11 +136,7 @@ async function announce(communityId: number, event: DiscordEvent, subjectId: num
 
 /** Send a test message. Returns null on success, otherwise the error text. */
 export async function sendTestMessage(communityId: number): Promise<string | null> {
-  const [row] = await db
-    .select({ webhookUrl: communityDiscord.webhookUrl, name: communities.name })
-    .from(communityDiscord)
-    .innerJoin(communities, eq(communities.id, communityDiscord.communityId))
-    .where(eq(communityDiscord.communityId, communityId));
+  const row = await discordRepo.getConnectionWithCommunity(communityId);
   if (!row) return 'Not connected.';
   const error = await postToWebhook(row.webhookUrl, {
     title: `👋 Η κοινότητα «${row.name}» συνδέθηκε με αυτό το κανάλι`,
@@ -171,18 +151,7 @@ export async function sendTestMessage(communityId: number): Promise<string | nul
 // ─── Events ─────────────────────────────────────────────────────────────────
 
 async function loadProposal(proposalId: number) {
-  const [p] = await db
-    .select({
-      id: proposals.id,
-      communityId: proposals.communityId,
-      question: proposals.question,
-      status: proposals.status,
-      kind: proposals.kind,
-      phaseDeadline: proposals.phaseDeadline,
-    })
-    .from(proposals)
-    .where(eq(proposals.id, proposalId));
-  return p ?? null;
+  return (await proposalRepo.getProposal(proposalId)) ?? null;
 }
 
 const proposalUrl = (id: number) => `${publicBaseUrl()}/proposals/${id}`;
@@ -246,20 +215,7 @@ export async function announceMeeting(input: { communityId: number; roomId: numb
  */
 export async function sweepClosingVotes(): Promise<number> {
   const now = new Date();
-  const rows = await db
-    .select({ id: proposals.id, communityId: proposals.communityId, question: proposals.question, kind: proposals.kind, phaseDeadline: proposals.phaseDeadline })
-    .from(proposals)
-    .innerJoin(communityDiscord, eq(communityDiscord.communityId, proposals.communityId))
-    .where(and(
-      eq(proposals.status, 'voting'),
-      gt(proposals.phaseDeadline, new Date(now.getTime() + 60 * 60_000)),
-      lt(proposals.phaseDeadline, new Date(now.getTime() + 24 * 60 * 60_000)),
-      sql`NOT EXISTS (
-        SELECT 1 FROM discord_posts d
-        WHERE d.community_id = ${proposals.communityId} AND d.subject_id = ${proposals.id}
-          AND (d.event = 'vote_closing' OR (d.event = 'vote_started' AND d.posted_at > now() - interval '12 hours'))
-      )`,
-    ));
+  const rows = await discordRepo.listVotesClosingSoon(now);
   for (const p of rows) {
     await announce(p.communityId, 'vote_closing', p.id, (name) => ({
       title: `⏰ Κλείνει σύντομα: ${p.question}`,
@@ -274,8 +230,7 @@ export async function sweepClosingVotes(): Promise<number> {
 // ─── Connection management ─────────────────────────────────────────────────
 
 export async function getConnection(communityId: number) {
-  const [row] = await db.select().from(communityDiscord).where(eq(communityDiscord.communityId, communityId));
-  return row ?? null;
+  return discordRepo.getConnection(communityId);
 }
 
 export async function connect(communityId: number, url: string, allowPrivate: boolean, userId: number) {
@@ -290,18 +245,14 @@ export async function connect(communityId: number, url: string, allowPrivate: bo
     lastError: null,
     updatedAt: new Date(),
   };
-  await db.insert(communityDiscord)
-    .values({ communityId, ...values })
-    .onConflictDoUpdate({ target: communityDiscord.communityId, set: values });
+  await discordRepo.saveConnection(communityId, values);
   return info;
 }
 
 export async function disconnect(communityId: number): Promise<void> {
-  await db.delete(communityDiscord).where(eq(communityDiscord.communityId, communityId));
+  await discordRepo.deleteConnection(communityId);
 }
 
 export async function setAllowPrivate(communityId: number, allowPrivate: boolean): Promise<void> {
-  await db.update(communityDiscord)
-    .set({ allowPrivate, updatedAt: new Date() })
-    .where(eq(communityDiscord.communityId, communityId));
+  await discordRepo.setAllowPrivate(communityId, allowPrivate);
 }

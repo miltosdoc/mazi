@@ -32,9 +32,7 @@
  */
 
 import { randomBytes } from 'node:crypto';
-import { desc, eq, sql } from 'drizzle-orm';
-import { db } from '../db';
-import { emailNotificationPrefs, userConsents, users } from '@shared/schema';
+import { emailRepo } from '../storage';
 import {
   EMAIL_CATEGORY_KEYS,
   isCategoryEnabled,
@@ -100,37 +98,12 @@ function coerceCategories(value: unknown): EmailCategoryMap {
  * open the settings page.
  */
 export async function getOrCreateEmailPrefs(userId: number): Promise<ResolvedPrefs> {
-  const [existing] = await db
-    .select()
-    .from(emailNotificationPrefs)
-    .where(eq(emailNotificationPrefs.userId, userId));
-
-  if (existing) {
-    return {
-      userId,
-      masterEnabled: existing.masterEnabled,
-      categories: coerceCategories(existing.categories),
-      unsubscribeId: existing.unsubscribeId,
-    };
-  }
-
-  const unsubscribeId = randomBytes(24).toString('base64url');
-  await db
-    .insert(emailNotificationPrefs)
-    .values({ userId, unsubscribeId })
-    .onConflictDoNothing();
-
-  // Lost the insert race — read back whatever landed.
-  const [row] = await db
-    .select()
-    .from(emailNotificationPrefs)
-    .where(eq(emailNotificationPrefs.userId, userId));
-
+  const row = await emailRepo.getOrCreatePrefs(userId, randomBytes(24).toString('base64url'));
   return {
     userId,
-    masterEnabled: row?.masterEnabled ?? true,
-    categories: coerceCategories(row?.categories),
-    unsubscribeId: row?.unsubscribeId ?? unsubscribeId,
+    masterEnabled: row.masterEnabled,
+    categories: coerceCategories(row.categories),
+    unsubscribeId: row.unsubscribeId,
   };
 }
 
@@ -146,14 +119,7 @@ export async function updateEmailPrefs(
     if (typeof incoming === 'boolean') nextCategories[key] = incoming;
   }
 
-  await db
-    .update(emailNotificationPrefs)
-    .set({
-      masterEnabled: updates.masterEnabled ?? current.masterEnabled,
-      categories: nextCategories,
-      updatedAt: new Date(),
-    })
-    .where(eq(emailNotificationPrefs.userId, userId));
+  await emailRepo.updatePrefs(userId, { masterEnabled: updates.masterEnabled ?? current.masterEnabled, categories: nextCategories });
 
   return getOrCreateEmailPrefs(userId);
 }
@@ -163,13 +129,7 @@ export async function unsubscribeAllByToken(token: unknown): Promise<boolean> {
   const id = verifyUnsubscribeToken(token);
   if (!id) return false;
 
-  const updated = await db
-    .update(emailNotificationPrefs)
-    .set({ masterEnabled: false, updatedAt: new Date() })
-    .where(eq(emailNotificationPrefs.unsubscribeId, id))
-    .returning({ userId: emailNotificationPrefs.userId });
-
-  return updated.length > 0;
+  return emailRepo.disableAllByUnsubscribeId(id);
 }
 
 export function unsubscribeUrlFor(unsubscribeId: string): string {
@@ -201,28 +161,9 @@ interface Recipient {
  * speaker to Greek.
  */
 async function loadRecipient(userId: number): Promise<Recipient | null> {
-  const [user] = await db
-    .select({
-      id: users.id,
-      email: users.email,
-      name: users.name,
-      locale: users.locale,
-    })
-    .from(users)
-    .where(eq(users.id, userId));
-
+  const user = await emailRepo.getRecipient(userId);
   if (!user?.email) return null;
-
-  let locale = user.locale;
-  if (!locale) {
-    const [consent] = await db
-      .select({ locale: userConsents.locale })
-      .from(userConsents)
-      .where(eq(userConsents.userId, userId))
-      .orderBy(desc(userConsents.acceptedAt))
-      .limit(1);
-    locale = consent?.locale ?? null as any;
-  }
+  const locale = user.locale;
 
   return {
     userId,
@@ -249,17 +190,7 @@ async function claimDelivery(
   userId: number | null,
   template: string,
 ): Promise<ClaimResult> {
-  const claimed = await db.execute(sql`
-    INSERT INTO email_deliveries (idempotency_key, user_id, template, status)
-    VALUES (${idempotencyKey}, ${userId}, ${template}, 'queued')
-    ON CONFLICT (idempotency_key) DO UPDATE
-      SET status = 'queued', error = NULL, created_at = NOW()
-      WHERE email_deliveries.status = 'failed'
-         OR (email_deliveries.status = 'queued'
-             AND email_deliveries.created_at < NOW() - INTERVAL '15 minutes')
-    RETURNING id
-  `);
-  return claimed.rows.length > 0 ? 'claimed' : 'already_handled';
+  return (await emailRepo.claimDelivery(idempotencyKey, userId, template)) ? 'claimed' : 'already_handled';
 }
 
 async function finishDelivery(
@@ -267,13 +198,7 @@ async function finishDelivery(
   status: 'sent' | 'failed' | 'suppressed',
   error?: string,
 ): Promise<void> {
-  await db.execute(sql`
-    UPDATE email_deliveries
-    SET status = ${status},
-        error = ${error ?? null},
-        sent_at = ${status === 'sent' ? sql`NOW()` : sql`NULL`}
-    WHERE idempotency_key = ${idempotencyKey}
-  `);
+  await emailRepo.finishDelivery(idempotencyKey, status, error);
 }
 
 // ─── The one exit ───────────────────────────────────────────────────────────
@@ -616,10 +541,5 @@ const DELIVERY_RETENTION_DAYS = 30;
 
 /** Called from the existing cleanup_expired sweep. */
 export async function cleanupEmailDeliveries(): Promise<number> {
-  const deleted = await db.execute(sql`
-    DELETE FROM email_deliveries
-    WHERE created_at < NOW() - (${DELIVERY_RETENTION_DAYS} || ' days')::interval
-    RETURNING id
-  `);
-  return deleted.rows.length;
+  return emailRepo.deleteDeliveriesOlderThan(DELIVERY_RETENTION_DAYS);
 }

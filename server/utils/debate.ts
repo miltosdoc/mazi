@@ -11,15 +11,8 @@
  * kept in sync inside `voteThread` so list rendering is one-query cheap.
  */
 
-import { db } from '../db';
-import {
-  debateThreads,
-  debateVotes,
-  users,
-  proposals,
-  type DebateThread,
-} from '@shared/schema';
-import { and, eq, sql } from 'drizzle-orm';
+import { debateRepo, proposalRepo } from '../storage';
+import type { DebateThread } from '@shared/schema';
 import { DEBATE_ACTIVE_STATES, isProposalState } from '@shared/proposal-lifecycle';
 
 export type VoteDirection = 'up' | 'down';
@@ -51,10 +44,7 @@ class DebateError extends Error {
 export { DebateError };
 
 async function assertProposalDeliberating(proposalId: number): Promise<void> {
-  const [proposal] = await db
-    .select({ status: proposals.status })
-    .from(proposals)
-    .where(eq(proposals.id, proposalId));
+  const proposal = await proposalRepo.getProposal(proposalId);
 
   if (!proposal) {
     throw new DebateError(`Proposal ${proposalId} not found`, 'not_found');
@@ -81,12 +71,7 @@ export async function createThread(
   }
   await assertProposalDeliberating(proposalId);
 
-  const [thread] = await db
-    .insert(debateThreads)
-    .values({ proposalId, authorId, content: content.trim(), parentId: null })
-    .returning();
-
-  return thread;
+  return debateRepo.createThread({ proposalId, authorId, content: content.trim(), parentId: null });
 }
 
 /**
@@ -103,10 +88,7 @@ export async function replyToThread(
     throw new DebateError('Reply content cannot be empty', 'invalid');
   }
 
-  const [parent] = await db
-    .select()
-    .from(debateThreads)
-    .where(eq(debateThreads.id, parentId));
+  const parent = await debateRepo.getThread(parentId);
 
   if (!parent) {
     throw new DebateError(`Parent thread ${parentId} not found`, 'not_found');
@@ -114,17 +96,7 @@ export async function replyToThread(
 
   await assertProposalDeliberating(parent.proposalId);
 
-  const [reply] = await db
-    .insert(debateThreads)
-    .values({
-      proposalId: parent.proposalId,
-      authorId,
-      parentId,
-      content: content.trim(),
-    })
-    .returning();
-
-  return reply;
+  return debateRepo.createThread({ proposalId: parent.proposalId, authorId, parentId, content: content.trim() });
 }
 
 /**
@@ -134,8 +106,8 @@ export async function replyToThread(
  * - Same direction again: delete + decrement (toggle off)
  * - Opposite direction: update + swap counters
  *
- * Counters on the thread row are kept in sync atomically with the votes
- * row so list rendering does not need a JOIN. The proposal must still be
+ * The vote row and the thread's counters change in one transaction (see
+ * DebateRepository.toggleThreadVote), so list rendering does not need a JOIN. The proposal must still be
  * in a deliberation state — votes on closed debates are rejected.
  */
 export async function voteThread(
@@ -147,10 +119,7 @@ export async function voteThread(
     throw new DebateError(`Invalid vote direction: ${String(direction)}`, 'invalid');
   }
 
-  const [thread] = await db
-    .select()
-    .from(debateThreads)
-    .where(eq(debateThreads.id, threadId));
+  const thread = await debateRepo.getThread(threadId);
 
   if (!thread) {
     throw new DebateError(`Thread ${threadId} not found`, 'not_found');
@@ -158,55 +127,8 @@ export async function voteThread(
 
   await assertProposalDeliberating(thread.proposalId);
 
-  const [existing] = await db
-    .select()
-    .from(debateVotes)
-    .where(and(eq(debateVotes.threadId, threadId), eq(debateVotes.userId, userId)));
-
-  if (!existing) {
-    await db.insert(debateVotes).values({ threadId, userId, direction });
-    await db
-      .update(debateThreads)
-      .set(
-        direction === 'up'
-          ? { upvotes: sql`COALESCE(${debateThreads.upvotes}, 0) + 1` }
-          : { downvotes: sql`COALESCE(${debateThreads.downvotes}, 0) + 1` },
-      )
-      .where(eq(debateThreads.id, threadId));
-  } else if (existing.direction === direction) {
-    // Toggle off: same user clicked the same arrow twice.
-    await db.delete(debateVotes).where(eq(debateVotes.id, existing.id));
-    await db
-      .update(debateThreads)
-      .set(
-        direction === 'up'
-          ? { upvotes: sql`GREATEST(COALESCE(${debateThreads.upvotes}, 0) - 1, 0)` }
-          : { downvotes: sql`GREATEST(COALESCE(${debateThreads.downvotes}, 0) - 1, 0)` },
-      )
-      .where(eq(debateThreads.id, threadId));
-  } else {
-    // Switch direction: increment new, decrement old in one update.
-    await db.update(debateVotes).set({ direction }).where(eq(debateVotes.id, existing.id));
-    await db
-      .update(debateThreads)
-      .set(
-        direction === 'up'
-          ? {
-              upvotes: sql`COALESCE(${debateThreads.upvotes}, 0) + 1`,
-              downvotes: sql`GREATEST(COALESCE(${debateThreads.downvotes}, 0) - 1, 0)`,
-            }
-          : {
-              downvotes: sql`COALESCE(${debateThreads.downvotes}, 0) + 1`,
-              upvotes: sql`GREATEST(COALESCE(${debateThreads.upvotes}, 0) - 1, 0)`,
-            },
-      )
-      .where(eq(debateThreads.id, threadId));
-  }
-
-  const [updated] = await db
-    .select()
-    .from(debateThreads)
-    .where(eq(debateThreads.id, threadId));
+  const updated = await debateRepo.toggleThreadVote(threadId, userId, direction);
+  if (!updated) throw new DebateError(`Thread ${threadId} not found`, 'not_found');
   return updated;
 }
 
@@ -216,10 +138,7 @@ export async function voteThread(
  * the same sort. One DB query, tree built in-memory.
  */
 export async function getThreads(proposalId: number): Promise<ThreadNode[]> {
-  const rows = await db
-    .select()
-    .from(debateThreads)
-    .where(eq(debateThreads.proposalId, proposalId));
+  const rows = await debateRepo.listThreads(proposalId);
 
   const nodesById = new Map<number, ThreadNode>();
   for (const row of rows) {
@@ -260,32 +179,5 @@ export async function getThreadStats(
   proposalId: number,
   topContributorLimit: number = 5,
 ): Promise<DebateStats> {
-  const [aggregate] = await db
-    .select({
-      totalThreads: sql<number>`COUNT(*)::int`,
-      totalUpvotes: sql<number>`COALESCE(SUM(${debateThreads.upvotes}), 0)::int`,
-      totalDownvotes: sql<number>`COALESCE(SUM(${debateThreads.downvotes}), 0)::int`,
-    })
-    .from(debateThreads)
-    .where(eq(debateThreads.proposalId, proposalId));
-
-  const contributors = await db
-    .select({
-      userId: debateThreads.authorId,
-      name: users.name,
-      threadCount: sql<number>`COUNT(*)::int`,
-    })
-    .from(debateThreads)
-    .innerJoin(users, eq(users.id, debateThreads.authorId))
-    .where(eq(debateThreads.proposalId, proposalId))
-    .groupBy(debateThreads.authorId, users.name)
-    .orderBy(sql`COUNT(*) DESC`)
-    .limit(topContributorLimit);
-
-  return {
-    totalThreads: aggregate?.totalThreads ?? 0,
-    totalUpvotes: aggregate?.totalUpvotes ?? 0,
-    totalDownvotes: aggregate?.totalDownvotes ?? 0,
-    topContributors: contributors,
-  };
+  return debateRepo.threadStats(proposalId, topContributorLimit);
 }
