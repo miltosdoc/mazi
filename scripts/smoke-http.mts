@@ -98,7 +98,7 @@ const topic = step('forum: new topic', await B('POST', `/api/communities/${cid}/
 step('forum: list topics', await A('GET', `/api/communities/${cid}/posts`));
 step('proposals of the community', await B('GET', `/api/communities/${cid}/proposals`), (r) => r.status === 200);
 step('feed', await B('GET', '/api/feed'));
-step('notifications', await B('GET', '/api/sortition-notifications'));
+step('notifications: the second member was told about new proposals and opened votes', await B('GET', '/api/sortition-notifications?limit=100'), (r) => r.status === 200 && ['new_proposal', 'vote_started'].every((type) => (r.json?.notifications ?? r.json ?? []).some((n) => n.type === type)));
 step('unread count', await B('GET', '/api/sortition-notifications/unread-count'));
 // Notification preferences take booleans and a number of hours, nothing else.
 step('preferences: read', await B('GET', '/api/notification-preferences'), (r) => r.status === 200 && r.json?.vote_started === true);

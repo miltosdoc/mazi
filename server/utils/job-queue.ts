@@ -78,6 +78,17 @@ export async function enqueueJob(payload: JobPayload): Promise<string> {
   return id;
 }
 
+/** Enqueue many jobs in as few statements as possible. */
+export async function enqueueJobs(payloads: JobPayload[]): Promise<void> {
+  await jobRepo.enqueueMany(payloads.map((payload) => ({
+    id: generateJobId(),
+    type: payload.type,
+    payload,
+    priority: payload.priority || 'normal',
+    maxRetries: payload.maxRetries ?? 3,
+  })));
+}
+
 function toJob(row: StoredJob): Job {
   return {
     id: row.id,

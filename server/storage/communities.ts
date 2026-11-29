@@ -637,4 +637,11 @@ export class CommunityRepository {
       set: { sourceHash: row.sourceHash, normative: row.normative, title: row.title, body: row.body, model: row.model, createdAt: row.createdAt },
     });
   }
+
+  /** The user ids of a community's members. */
+  async memberUserIds(communityId: number): Promise<number[]> {
+    const rows = await db.select({ userId: communityMembers.userId }).from(communityMembers)
+      .where(eq(communityMembers.communityId, communityId));
+    return rows.map((r) => r.userId);
+  }
 }

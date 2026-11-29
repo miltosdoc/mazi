@@ -540,7 +540,7 @@ describe('idempotency', () => {
 
   it('keys a notification email by member, subject, wording and day', () => {
     expect(notifications).toMatch(
-      /idempotencyKey: `\$\{params\.type\}:\$\{params\.userId\}:\$\{subjectId\}:\$\{titleFingerprint\}:\$\{day\}`/,
+      /idempotencyKey: `\$\{notice\.type\}:\$\{userId\}:\$\{subjectId\}:\$\{titleFingerprint\}:\$\{day\}`/,
     );
   });
 

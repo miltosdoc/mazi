@@ -65,7 +65,7 @@ import {
   type MailLocale,
   type RenderedMail,
 } from './email-templates';
-import { enqueueJob } from './job-queue';
+import { enqueueJob, enqueueJobs } from './job-queue';
 import { logger } from './logger';
 
 export {
@@ -495,6 +495,12 @@ export async function enqueueOptionalEmail(job: OptionalEmailJob): Promise<void>
   // enable email is the flood, just deferred.
   if (!areNotificationEmailsEnabled()) return;
   await enqueueJob({ type: 'send_email', data: job as any, priority: 'low' });
+}
+
+/** The same, for a notice that goes to many members at once. */
+export async function enqueueOptionalEmails(jobs: OptionalEmailJob[]): Promise<void> {
+  if (!areNotificationEmailsEnabled() || jobs.length === 0) return;
+  await enqueueJobs(jobs.map((job) => ({ type: 'send_email' as const, data: job as any, priority: 'low' as const })));
 }
 
 /** Worker side. Called only from the `send_email` job handler. */

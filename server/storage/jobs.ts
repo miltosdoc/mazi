@@ -31,6 +31,15 @@ export class JobRepository {
     });
   }
 
+  /** Queue many jobs at once: a notice to a whole community is one statement per 500 members. */
+  async enqueueMany(rows: Array<{ id: string; type: string; payload: unknown; priority: string; maxRetries: number }>): Promise<void> {
+    for (let i = 0; i < rows.length; i += 500) {
+      await db.insert(jobs).values(rows.slice(i, i + 500).map((job) => ({
+        id: job.id, type: job.type, payload: job.payload as any, priority: job.priority, maxRetries: job.maxRetries,
+      })));
+    }
+  }
+
   /**
    * Take the next job that is due: highest priority first, then oldest. The
    * row is selected, locked and marked in one statement; an instance polling

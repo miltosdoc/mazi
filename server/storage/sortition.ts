@@ -330,4 +330,21 @@ private async bodyIdsForProposal(proposalId: number): Promise<number[]> {
   async listActiveBodies(): Promise<SortitionBody[]> {
     return db.select().from(sortitionBodies).where(eq(sortitionBodies.status, 'active'));
   }
+
+  /** Running bodies whose response deadline falls within the next `hours`. */
+  async listBodiesNearDeadline(hours: number): Promise<SortitionBody[]> {
+    return db.select().from(sortitionBodies).where(and(
+      eq(sortitionBodies.status, 'active'),
+      sql`${sortitionBodies.selectedAt} IS NOT NULL`,
+      sql`${sortitionBodies.selectedAt} + make_interval(hours => ${sortitionBodies.responseHours}) > now()`,
+      sql`${sortitionBodies.selectedAt} + make_interval(hours => ${sortitionBodies.responseHours}) < now() + make_interval(hours => ${hours})`,
+    ));
+  }
+
+  /** Who on this body has not answered yet. */
+  async nonResponderIds(bodyId: number): Promise<number[]> {
+    const rows = await db.select({ userId: sortitionMembers.userId }).from(sortitionMembers)
+      .where(and(eq(sortitionMembers.bodyId, bodyId), eq(sortitionMembers.responded, false)));
+    return rows.map((r) => r.userId);
+  }
 }

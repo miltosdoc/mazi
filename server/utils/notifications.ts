@@ -10,16 +10,13 @@
  * - vote_started: Voting opened on a proposal
  */
 
-import { db } from '../db';
-import { sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { notificationRepo } from '../storage';
+import { amendmentRepo, communityRepo, notificationRepo, proposalRepo, sortitionRepo } from '../storage';
 import type { NotificationPreferenceChanges, NotificationPreferenceRow } from '../storage/notifications';
-import { sortitionNotifications } from '@shared/schema';
 import { createHash } from 'node:crypto';
 import { notificationBus } from './notification-bus';
 import { pushToUsers } from './push-client';
-import { enqueueJurorEmail, enqueueOptionalEmail, type OptionalTemplate } from './email-service';
+import { enqueueJurorEmail, enqueueOptionalEmails, type OptionalTemplate } from './email-service';
 import { emailCategoryForNotification } from '@shared/email-categories';
 
 // ─── Notification Types ─────────────────────────────────────────────────────
@@ -63,46 +60,80 @@ interface CreateNotificationParams {
 // ─── Core: Create Notification ──────────────────────────────────────────────
 
 export async function createNotification(params: CreateNotificationParams): Promise<void> {
-  // Check user preferences before sending
-  const prefs = await getUserPreferences(params.userId);
-  if (prefs && !isNotificationEnabled(prefs, params.type)) {
-    return; // User opted out of this notification type
+  const { userId, ...notice } = params;
+  await createNotifications([userId], notice);
+}
+
+type Notice = Omit<CreateNotificationParams, 'userId'>;
+
+/**
+ * Tell many members the same thing.
+ *
+ * The work is done in batches, not member by member: one read of everyone's
+ * preferences, one insert per 500 notices, one lookup of everyone's devices,
+ * one insert per 500 queued emails. A notice to a community of five thousand
+ * is a few dozen statements, where it used to be over twenty thousand run
+ * one after another.
+ *
+ * Returns how many members were notified (those who have not switched this
+ * kind of notice off).
+ */
+export async function createNotifications(userIds: number[], notice: Notice): Promise<number> {
+  const unique = Array.from(new Set(userIds));
+  if (unique.length === 0) return 0;
+
+  const preferences = await notificationRepo.preferencesOf(unique);
+  const recipients = unique.filter((userId) => {
+    const row = preferences.get(userId);
+    return !row || isNotificationEnabled(toPreferences(row), notice.type);
+  });
+  if (recipients.length === 0) return 0;
+
+  const common = {
+    type: notice.type,
+    title: notice.title,
+    message: notice.message ?? null,
+    sortitionBodyId: notice.sortitionBodyId ?? null,
+    proposalId: notice.proposalId ?? null,
+    communityId: notice.communityId ?? null,
+    actionUrl: notice.actionUrl ?? null,
+  };
+  await notificationRepo.insertMany(recipients.map((userId) => ({ userId, ...common })));
+
+  announce(recipients, notice);
+  return recipients.length;
+}
+
+/**
+ * Everything that follows a stored notice: the live bell, Web Push, and the
+ * email twin. None of it may fail the notice itself.
+ */
+function announce(recipients: number[], notice: Notice): void {
+  const createdAt = new Date().toISOString();
+  for (const userId of recipients) {
+    notificationBus.publish({
+      userId,
+      type: notice.type,
+      title: notice.title,
+      message: notice.message ?? null,
+      sortitionBodyId: notice.sortitionBodyId ?? null,
+      proposalId: notice.proposalId ?? null,
+      communityId: notice.communityId ?? null,
+      actionUrl: notice.actionUrl ?? null,
+      createdAt,
+    });
   }
 
-  await db.insert(sortitionNotifications).values({
-    userId: params.userId,
-    type: params.type,
-    title: params.title,
-    message: params.message ?? null,
-    sortitionBodyId: params.sortitionBodyId ?? null,
-    proposalId: params.proposalId ?? null,
-    communityId: params.communityId ?? null,
-    actionUrl: params.actionUrl ?? null,
+  // Web Push, so opted-in browsers get an OS notification with the tab
+  // closed. A no-op without VAPID keys or subscriptions.
+  void pushToUsers(recipients, {
+    title: notice.title,
+    body: notice.message ?? '',
+    url: notice.actionUrl ?? '/notifications',
+    tag: `mazi-${notice.type}-${notice.proposalId ?? notice.sortitionBodyId ?? 'x'}`,
   });
 
-  notificationBus.publish({
-    userId: params.userId,
-    type: params.type,
-    title: params.title,
-    message: params.message ?? null,
-    sortitionBodyId: params.sortitionBodyId ?? null,
-    proposalId: params.proposalId ?? null,
-    communityId: params.communityId ?? null,
-    actionUrl: params.actionUrl ?? null,
-    createdAt: new Date().toISOString(),
-  });
-
-  // Fan out to Web Push subscriptions so opted-in browsers get a real OS
-  // notification even when the tab is closed. Silent no-op if VAPID isn't
-  // configured or the user has no active subscription.
-  void pushToUsers([params.userId], {
-    title: params.title,
-    body: params.message ?? '',
-    url: params.actionUrl ?? '/notifications',
-    tag: `mazi-${params.type}-${params.proposalId ?? params.sortitionBodyId ?? 'x'}`,
-  });
-
-  void queueEmailFor(params);
+  void queueEmailsFor(recipients, notice);
 }
 
 // ─── Email fan-out ──────────────────────────────────────────────────────────
@@ -126,9 +157,9 @@ const EMAIL_TEMPLATE_FOR: Readonly<Record<string, OptionalTemplate>> = {
  * Nothing is decided here beyond "is there an email for this type at all".
  * Whether the member wants it is re-read by the worker at send time.
  */
-async function queueEmailFor(params: CreateNotificationParams): Promise<void> {
-  const category = emailCategoryForNotification(params.type);
-  const template = EMAIL_TEMPLATE_FOR[params.type];
+async function queueEmailsFor(recipients: number[], notice: Notice): Promise<void> {
+  const category = emailCategoryForNotification(notice.type);
+  const template = EMAIL_TEMPLATE_FOR[notice.type];
   if (!category || !template) return;
 
   try {
@@ -136,22 +167,22 @@ async function queueEmailFor(params: CreateNotificationParams): Promise<void> {
     // amendment fan-out rolls a single row forward for a whole day and the
     // phase sweep runs on a timer; without a day bucket in the key, a busy
     // proposal would mail its community on every pass.
-    const subjectId = params.proposalId ?? params.sortitionBodyId ?? 0;
+    const subjectId = notice.proposalId ?? notice.sortitionBodyId ?? 0;
     const titleFingerprint = createHash('sha256')
-      .update(params.title)
+      .update(notice.title)
       .digest('hex')
       .slice(0, 12);
     const day = new Date().toISOString().slice(0, 10);
 
-    await enqueueOptionalEmail({
-      userId: params.userId,
+    await enqueueOptionalEmails(recipients.map((userId) => ({
+      userId,
       template,
       category,
-      idempotencyKey: `${params.type}:${params.userId}:${subjectId}:${titleFingerprint}:${day}`,
-      subjectLine: params.message?.trim() || params.title,
-      actionPath: params.actionUrl ?? '/notifications',
-      updateLine: params.title,
-    });
+      idempotencyKey: `${notice.type}:${userId}:${subjectId}:${titleFingerprint}:${day}`,
+      subjectLine: notice.message?.trim() || notice.title,
+      actionPath: notice.actionUrl ?? '/notifications',
+      updateLine: notice.title,
+    })));
   } catch {
     // An email that could not be queued must never take the in-app
     // notification down with it — the bell is the primary channel.
@@ -169,33 +200,23 @@ export async function notifyNewProposal(
 ): Promise<number> {
   // Also into the community's Discord channel, if it has one. Never awaited.
   void import('./discord').then((d) => d.announceNewProposal(proposalId, { collecting: opts.collecting })).catch(() => {});
-  const members = await db.execute(sql`
-    SELECT cm.user_id FROM community_members cm
-    WHERE cm.community_id = ${communityId} AND cm.user_id <> ${authorUserId}
-  `);
-  let notified = 0;
+  const members = (await communityRepo.memberUserIds(communityId)).filter((id) => id !== authorUserId);
   const short = proposalQuestion.length > 120
     ? proposalQuestion.slice(0, 117) + '…'
     : proposalQuestion;
-  for (const member of members.rows) {
-    const userId = member.user_id as number;
-    await createNotification({
-      userId,
-      type: 'new_proposal',
-      // An election or a poll opening its list asks members to add to it.
-      title: opts.collecting && opts.kind === 'election'
-        ? 'Άνοιξαν οι υποψηφιότητες — δηλώστε ή προτείνετε'
-        : opts.collecting && opts.kind === 'poll'
-          ? 'Νέα δημοσκόπηση — προτείνετε απαντήσεις'
-          : 'Νέα πρόταση στην κοινότητά σου',
-      message: short,
-      proposalId,
-      communityId,
-      actionUrl: `/proposals/${proposalId}`,
-    });
-    notified++;
-  }
-  return notified;
+  return createNotifications(members, {
+    type: 'new_proposal',
+    // An election or a poll opening its list asks members to add to it.
+    title: opts.collecting && opts.kind === 'election'
+      ? 'Άνοιξαν οι υποψηφιότητες — δηλώστε ή προτείνετε'
+      : opts.collecting && opts.kind === 'poll'
+        ? 'Νέα δημοσκόπηση — προτείνετε απαντήσεις'
+        : 'Νέα πρόταση στην κοινότητά σου',
+    message: short,
+    proposalId,
+    communityId,
+    actionUrl: `/proposals/${proposalId}`,
+  });
 }
 
 // ─── Batch: Notify Community of New Media on a Proposal ─────────────────────
@@ -207,29 +228,19 @@ export async function notifyNewMedia(
   uploaderUserId: number,
   proposalQuestion: string,
 ): Promise<number> {
-  const members = await db.execute(sql`
-    SELECT cm.user_id FROM community_members cm
-    WHERE cm.community_id = ${communityId} AND cm.user_id <> ${uploaderUserId}
-  `);
-  let notified = 0;
+  const members = (await communityRepo.memberUserIds(communityId)).filter((id) => id !== uploaderUserId);
   const label = kind === 'podcast' ? 'podcast' : kind === 'video' ? 'βίντεο' : 'έγγραφο';
   const short = proposalQuestion.length > 100
     ? proposalQuestion.slice(0, 97) + '…'
     : proposalQuestion;
-  for (const member of members.rows) {
-    const userId = member.user_id as number;
-    await createNotification({
-      userId,
-      type: 'new_media',
-      title: `Νέο ${label} σε πρόταση`,
-      message: short,
-      proposalId,
-      communityId,
-      actionUrl: `/proposals/${proposalId}`,
-    });
-    notified++;
-  }
-  return notified;
+  return createNotifications(members, {
+    type: 'new_media',
+    title: `Νέο ${label} σε πρόταση`,
+    message: short,
+    proposalId,
+    communityId,
+    actionUrl: `/proposals/${proposalId}`,
+  });
 }
 
 // ─── Personal: Notify uploader their file was lost ──────────────────────────
@@ -271,28 +282,22 @@ export async function notifySortitionMembers(
   proposalId: number | null,
   responseHours: number
 ): Promise<number> {
-  // Get all members of the sortition body
-  const members = await db.execute(sql`
-    SELECT sm.user_id FROM sortition_members sm
-    WHERE sm.body_id = ${bodyId}
-  `);
-  const body = await db.execute(sql`SELECT purpose FROM sortition_bodies WHERE id = ${bodyId}`);
-  const purpose = body.rows[0]?.purpose;
+  const [seats, body, community] = await Promise.all([
+    sortitionRepo.getSortitionMembers(bodyId),
+    sortitionRepo.getSortitionBody(bodyId),
+    communityRepo.getCommunity(communityId),
+  ]);
+  const purpose = body?.purpose;
   const writesText = !!proposalId && purpose === 'text_synthesis';
   const actionUrl = sortitionActionUrl(bodyId, proposalId, purpose);
 
   // Plain text for the email's body; the address is read when it is sent.
-  const community = await db.execute(sql`SELECT name FROM communities WHERE id = ${communityId}`);
-  const communityName = (community.rows[0]?.name as string | undefined) ?? undefined;
-  const proposal = writesText
-    ? await db.execute(sql`SELECT question FROM proposals WHERE id = ${proposalId}`)
-    : null;
-  const subjectLine = (proposal?.rows[0]?.question as string | undefined) ?? undefined;
+  const communityName = community?.name ?? undefined;
+  const subjectLine = writesText && proposalId ? (await proposalRepo.getProposal(proposalId))?.question ?? undefined : undefined;
 
   let notified = 0;
 
-  for (const member of members.rows) {
-    const userId = member.user_id as number;
+  for (const { userId } of seats) {
     // The email goes out whatever the member's preferences, including the
     // in-app switch createNotification() honours below: being drawn has a
     // deadline, and a juror nobody reaches cannot write the text.
@@ -338,11 +343,7 @@ export async function notifyProposalAdvanced(
   if (newStatus === 'decided') {
     void import('./discord').then((d) => d.announceDecided(proposalId)).catch(() => {});
   }
-  // Get all community members
-  const members = await db.execute(sql`
-    SELECT cm.user_id FROM community_members cm
-    WHERE cm.community_id = ${communityId}
-  `);
+  const members = await communityRepo.memberUserIds(communityId);
 
   const short = proposalTitle.length > 100 ? proposalTitle.slice(0, 97) + '…' : proposalTitle;
   // Member-facing stage announcements — only stages where members act or
@@ -362,22 +363,14 @@ export async function notifyProposalAdvanced(
     message: `Η πρόταση «${short}» πέρασε σε νέο στάδιο.`,
   };
 
-  let notified = 0;
-  for (const member of members.rows) {
-    const userId = member.user_id as number;
-    await createNotification({
-      userId,
-      type: 'proposal_advanced',
-      title: text.title,
-      message: text.message,
-      proposalId,
-      communityId,
-      actionUrl: `/proposals/${proposalId}`,
-    });
-    notified++;
-  }
-
-  return notified;
+  return createNotifications(members, {
+    type: 'proposal_advanced',
+    title: text.title,
+    message: text.message,
+    proposalId,
+    communityId,
+    actionUrl: `/proposals/${proposalId}`,
+  });
 }
 
 // ─── Batch: Notify Community of New Amendment ───────────────────────────────
@@ -388,11 +381,7 @@ export async function notifyNewAmendment(
   amendmentAuthorId: number,
   proposalQuestion: string,
 ): Promise<number> {
-  const members = await db.execute(sql`
-    SELECT cm.user_id FROM community_members cm
-    WHERE cm.community_id = ${communityId} AND cm.user_id <> ${amendmentAuthorId}
-  `);
-  let notified = 0;
+  const members = (await communityRepo.memberUserIds(communityId)).filter((id) => id !== amendmentAuthorId);
   const short = proposalQuestion.length > 100
     ? proposalQuestion.slice(0, 97) + '…'
     : proposalQuestion;
@@ -401,62 +390,33 @@ export async function notifyNewAmendment(
   // busy proposal used to emit a notification to every member for every
   // amendment — 409 of them in one morning here — which buries everything
   // else in the bell and trains people to ignore it.
-  const counted = await db.execute(sql`
-    SELECT count(*)::int AS n FROM proposal_amendments
-    WHERE proposal_id = ${proposalId} AND created_at > NOW() - INTERVAL '24 hours'
-  `);
-  const n = Number((counted.rows[0] as any)?.n ?? 1);
+  const n = Math.max(1, await amendmentRepo.countRecent(proposalId, 24));
   const title = n > 1
     ? `${n} νέες τροπολογίες σε πρόταση`
     : 'Νέα τροπολογία σε πρόταση';
   const actionUrl = `/proposals/${proposalId}`;
 
-  for (const member of members.rows) {
-    const userId = member.user_id as number;
-    const existing = await db.execute(sql`
-      SELECT id FROM sortition_notifications
-      WHERE user_id = ${userId} AND type = 'amendment_ready'
-        AND proposal_id = ${proposalId}
-        AND created_at > NOW() - INTERVAL '24 hours'
-      ORDER BY created_at DESC LIMIT 1
-    `);
-
-    if (existing.rows.length > 0) {
-      // Roll the existing entry forward instead of stacking a new one.
-      const id = Number((existing.rows[0] as any).id);
-      await db.execute(sql`
-        UPDATE sortition_notifications
-        SET title = ${title}, message = ${short}, read = false, read_at = NULL,
-            created_at = NOW()
-        WHERE id = ${id}
-      `);
-      notificationBus.publish({
-        userId,
-        type: 'amendment_ready',
-        title,
-        message: short,
-        sortitionBodyId: null,
-        proposalId,
-        communityId,
-        actionUrl,
-        createdAt: new Date().toISOString(),
-      });
-      notified++;
-      continue;
-    }
-
-    await createNotification({
-      userId,
-      type: 'amendment_ready',
-      title,
-      message: short,
-      proposalId,
-      communityId,
-      actionUrl,
+  // Members who already have today's entry get it rolled forward, in one
+  // statement; the bell is told, nothing else is sent again.
+  const rolled = await notificationRepo.rollForwardRecent({ userIds: members, type: 'amendment_ready', proposalId, title, message: short });
+  const createdAt = new Date().toISOString();
+  for (const userId of rolled) {
+    notificationBus.publish({
+      userId, type: 'amendment_ready', title, message: short,
+      sortitionBodyId: null, proposalId, communityId, actionUrl, createdAt,
     });
-    notified++;
   }
-  return notified;
+
+  const already = new Set(rolled);
+  const fresh = await createNotifications(members.filter((id) => !already.has(id)), {
+    type: 'amendment_ready',
+    title,
+    message: short,
+    proposalId,
+    communityId,
+    actionUrl,
+  });
+  return rolled.length + fresh;
 }
 
 // ─── Batch: Notify Vote Started ─────────────────────────────────────────────
@@ -482,26 +442,13 @@ export async function notifyVoteStarted(
   kind?: string | null,
 ): Promise<number> {
   void import('./discord').then((d) => d.announceVoteStarted(proposalId)).catch(() => {});
-  const members = await db.execute(sql`
-    SELECT cm.user_id FROM community_members cm
-    WHERE cm.community_id = ${communityId}
-  `);
-
-  let notified = 0;
-  for (const member of members.rows) {
-    const userId = member.user_id as number;
-    await createNotification({
-      userId,
-      type: 'vote_started',
-      ...voteStartedText(proposalTitle.length > 100 ? proposalTitle.slice(0, 97) + '…' : proposalTitle, kind),
-      proposalId,
-      communityId,
-      actionUrl: `/proposals/${proposalId}`,
-    });
-    notified++;
-  }
-
-  return notified;
+  return createNotifications(await communityRepo.memberUserIds(communityId), {
+    type: 'vote_started',
+    ...voteStartedText(proposalTitle.length > 100 ? proposalTitle.slice(0, 97) + '…' : proposalTitle, kind),
+    proposalId,
+    communityId,
+    actionUrl: `/proposals/${proposalId}`,
+  });
 }
 
 // ─── Deadline Reminder ──────────────────────────────────────────────────────
@@ -516,16 +463,7 @@ async function alreadyReminded(
   type: NotificationType,
   subject: { proposalId?: number; sortitionBodyId?: number },
 ): Promise<boolean> {
-  const scope = subject.proposalId != null
-    ? sql`proposal_id = ${subject.proposalId}`
-    : sql`sortition_body_id = ${subject.sortitionBodyId}`;
-  const existing = await db.execute(sql`
-    SELECT 1 FROM sortition_notifications
-    WHERE user_id = ${userId} AND type = ${type} AND ${scope}
-      AND created_at > NOW() - INTERVAL '24 hours'
-    LIMIT 1
-  `);
-  return existing.rows.length > 0;
+  return notificationRepo.hasRecent(userId, type, subject);
 }
 
 /**
@@ -535,25 +473,11 @@ async function alreadyReminded(
  * unless we say something before the deadline.
  */
 async function remindAuthorsOfPendingAmendments(): Promise<number> {
-  const rows = await db.execute(sql`
-    SELECT p.id, p.author_id, p.question, p.community_id, p.phase_deadline,
-           count(a.id) AS pending
-    FROM proposals p
-    JOIN proposal_amendments a
-      ON a.proposal_id = p.id
-     AND a.parent_amendment_id IS NULL
-     AND a.author_decision IS NULL
-    WHERE p.status = 'community_signal'
-      AND p.phase_deadline IS NOT NULL
-      AND p.phase_deadline > NOW()
-      AND p.phase_deadline < NOW() + INTERVAL '12 hours'
-    GROUP BY p.id
-  `);
+  const rows = await amendmentRepo.listAuthorsWithUnjudgedNearDeadline(12);
 
   let reminded = 0;
-  for (const row of rows.rows) {
-    const proposalId = row.id as number;
-    const authorId = row.author_id as number;
+  for (const row of rows) {
+    const { proposalId, authorId } = row;
     if (await alreadyReminded(authorId, 'deliberation_reminder', { proposalId })) continue;
     const pending = Number(row.pending);
     await createNotification({
@@ -565,7 +489,7 @@ async function remindAuthorsOfPendingAmendments(): Promise<number> {
         + 'Όσες δεν αποδεχτείτε δεν θα ενσωματωθούν στο τελικό κείμενο. '
         + 'Η συνδιαμόρφωση κλείνει σε λιγότερο από 12 ώρες.',
       proposalId,
-      communityId: (row.community_id as number) || undefined,
+      communityId: row.communityId || undefined,
       actionUrl: `/proposals/${proposalId}/amendments/review`,
     });
     reminded++;
@@ -576,29 +500,15 @@ async function remindAuthorsOfPendingAmendments(): Promise<number> {
 export async function sendDeadlineReminders(): Promise<number> {
   const authorReminders = await remindAuthorsOfPendingAmendments();
 
-  // Find sortition bodies that are active and approaching deadline
-  const bodies = await db.execute(sql`
-    SELECT sb.id, sb.response_hours, sb.selected_at, sb.proposal_id, sb.community_id, sb.purpose
-    FROM sortition_bodies sb
-    WHERE sb.status = 'active'
-      AND sb.selected_at IS NOT NULL
-      AND (sb.selected_at + (sb.response_hours || ' hours')::interval) > NOW()
-      AND (sb.selected_at + (sb.response_hours || ' hours')::interval) < NOW() + INTERVAL '24 hours'
-  `);
+  // Running bodies whose response deadline is less than a day away.
+  const bodies = await sortitionRepo.listBodiesNearDeadline(24);
 
   let reminded = 0;
-  for (const body of bodies.rows) {
-    // Find members who haven't responded
-    const unresponsive = await db.execute(sql`
-      SELECT sm.user_id FROM sortition_members sm
-      WHERE sm.body_id = ${body.id} AND sm.responded = FALSE
-    `);
-
-    for (const member of unresponsive.rows) {
-      const userId = member.user_id as number;
-      const bodyId = body.id as number;
+  for (const body of bodies) {
+    const bodyId = body.id;
+    for (const userId of await sortitionRepo.nonResponderIds(bodyId)) {
       if (await alreadyReminded(userId, 'sortition_reminder', { sortitionBodyId: bodyId })) continue;
-      const proposalId = (body.proposal_id as number) || null;
+      const proposalId = body.proposalId || null;
       const writesText = !!proposalId && body.purpose === 'text_synthesis';
       await createNotification({
         userId,
@@ -609,7 +519,7 @@ export async function sendDeadlineReminders(): Promise<number> {
           : 'Απομένουν λιγότερες από 24 ώρες για να απαντήσετε στο κληρωτό σώμα.',
         sortitionBodyId: bodyId,
         proposalId: proposalId ?? undefined,
-        communityId: body.community_id as number,
+        communityId: body.communityId,
         actionUrl: sortitionActionUrl(bodyId, proposalId, body.purpose),
       });
       reminded++;

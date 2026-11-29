@@ -188,4 +188,55 @@ export class NotificationRepository {
       .values({ userId, ...changes })
       .onConflictDoUpdate({ target: [notificationPreferences.userId], set: { ...changes, updatedAt: new Date() } });
   }
+
+  // ── writing notices ────────────────────────────────────────────────────
+
+  /** Store notices, many at a time: a notice to a whole community is one statement per 500 members. */
+  async insertMany(rows: Array<typeof sortitionNotifications.$inferInsert>): Promise<void> {
+    for (let i = 0; i < rows.length; i += 500) {
+      await db.insert(sortitionNotifications).values(rows.slice(i, i + 500));
+    }
+  }
+
+  /** The stored preferences of these members; a member with no row has the defaults. */
+  async preferencesOf(userIds: number[]): Promise<Map<number, NotificationPreferenceRow>> {
+    if (userIds.length === 0) return new Map();
+    const rows = await db.select().from(notificationPreferences).where(inArray(notificationPreferences.userId, userIds));
+    return new Map(rows.map((r) => [r.userId, r]));
+  }
+
+  /**
+   * For members who already got this kind of notice about this proposal in
+   * the last 24 hours: bring that notice up to date and mark it unread
+   * again, instead of stacking another one. Returns who was updated.
+   */
+  async rollForwardRecent(args: { userIds: number[]; type: string; proposalId: number; title: string; message: string }): Promise<number[]> {
+    if (args.userIds.length === 0) return [];
+    const rows = await db.update(sortitionNotifications)
+      .set({ title: args.title, message: args.message, read: false, readAt: null, createdAt: sql`now()` })
+      .where(and(
+        inArray(sortitionNotifications.userId, args.userIds),
+        eq(sortitionNotifications.type, args.type),
+        eq(sortitionNotifications.proposalId, args.proposalId),
+        sql`${sortitionNotifications.createdAt} > now() - interval '24 hours'`,
+      ))
+      .returning({ userId: sortitionNotifications.userId });
+    return Array.from(new Set(rows.map((r) => r.userId)));
+  }
+
+  /** Whether this member got this kind of notice about this subject in the last 24 hours. */
+  async hasRecent(userId: number, type: string, subject: { proposalId?: number; sortitionBodyId?: number }): Promise<boolean> {
+    const scope = subject.proposalId != null
+      ? eq(sortitionNotifications.proposalId, subject.proposalId)
+      : eq(sortitionNotifications.sortitionBodyId, subject.sortitionBodyId as number);
+    const [row] = await db.select({ id: sortitionNotifications.id }).from(sortitionNotifications)
+      .where(and(
+        eq(sortitionNotifications.userId, userId),
+        eq(sortitionNotifications.type, type),
+        scope,
+        sql`${sortitionNotifications.createdAt} > now() - interval '24 hours'`,
+      ))
+      .limit(1);
+    return !!row;
+  }
 }

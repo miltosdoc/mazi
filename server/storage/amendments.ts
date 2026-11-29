@@ -5,7 +5,7 @@
  */
 
 import { db } from '../db';
-import { proposalAmendments, amendmentComments, amendmentRejectionVotes, users, type ProposalAmendment, type InsertProposalAmendment } from '../../shared/schema';
+import { proposalAmendments, proposals, amendmentComments, amendmentRejectionVotes, users, type ProposalAmendment, type InsertProposalAmendment } from '../../shared/schema';
 import { eq, and, asc, desc, sql, count, isNull, inArray } from 'drizzle-orm';
 
 export class AmendmentRepository {
@@ -96,5 +96,39 @@ async countAmendmentsForProposal(proposalId: number): Promise<number> {
   async getAmendmentsByIds(ids: number[]): Promise<ProposalAmendment[]> {
     if (ids.length === 0) return [];
     return db.select().from(proposalAmendments).where(inArray(proposalAmendments.id, ids));
+  }
+
+  /** How many amendments a proposal received in the last `hours`. */
+  async countRecent(proposalId: number, hours: number): Promise<number> {
+    const [row] = await db.select({ n: count() }).from(proposalAmendments)
+      .where(and(eq(proposalAmendments.proposalId, proposalId), sql`${proposalAmendments.createdAt} > now() - make_interval(hours => ${hours})`));
+    return row?.n ?? 0;
+  }
+
+  /**
+   * Proposals in co-drafting whose deadline falls within the next `hours`
+   * and whose author has left top-level amendments unjudged.
+   */
+  async listAuthorsWithUnjudgedNearDeadline(hours: number) {
+    return db
+      .select({
+        proposalId: proposals.id,
+        authorId: proposals.authorId,
+        communityId: proposals.communityId,
+        pending: count(proposalAmendments.id),
+      })
+      .from(proposals)
+      .innerJoin(proposalAmendments, and(
+        eq(proposalAmendments.proposalId, proposals.id),
+        isNull(proposalAmendments.parentAmendmentId),
+        isNull(proposalAmendments.authorDecision),
+      ))
+      .where(and(
+        eq(proposals.status, 'community_signal'),
+        sql`${proposals.phaseDeadline} IS NOT NULL`,
+        sql`${proposals.phaseDeadline} > now()`,
+        sql`${proposals.phaseDeadline} < now() + make_interval(hours => ${hours})`,
+      ))
+      .groupBy(proposals.id);
   }
 }

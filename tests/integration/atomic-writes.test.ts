@@ -39,6 +39,8 @@ afterAll(async () => {
   }
   for (const id of createdUserIds) {
     await db.delete(schema.passwordResetTokens).where(orm.eq(schema.passwordResetTokens.userId, id));
+    await db.delete(schema.sortitionNotifications).where(orm.eq(schema.sortitionNotifications.userId, id));
+    await db.delete(schema.notificationPreferences).where(orm.eq(schema.notificationPreferences.userId, id));
     await db.delete(schema.accountActivity).where(orm.eq(schema.accountActivity.userId, id));
     await db.delete(schema.users).where(orm.eq(schema.users.id, id));
   }
@@ -177,6 +179,27 @@ describe.skipIf(!hasDatabase)('the polling panel enrollment key', () => {
     expect((await keyRepo.listEnrollmentKeys()).filter((k) => k.active)).toHaveLength(1);
     // The stored private part opens: no half-written placeholder was left behind.
     expect((await loadEnrollmentPrivateKey()).n).toBe(keys[0].n);
+  });
+});
+
+describe.skipIf(!hasDatabase)('a notice to many members', () => {
+  it('reaches everyone who has not switched it off, in one go, and a repeat rolls forward instead of stacking', async () => {
+    const { db, schema, orm, userRepo, notificationRepo } = await load();
+    const { createNotifications } = await import('../../server/utils/notifications');
+    const members = [];
+    for (const suffix of ['q', 'r', 's']) {
+      const user = await userRepo.registerUser(account(`${tag}${suffix}`), consent, activity);
+      createdUserIds.push(user.id);
+      members.push(user.id);
+    }
+    await notificationRepo.updatePreferences(members[2], { voteStarted: false });
+
+    const notified = await createNotifications([...members, members[0]], { type: 'vote_started', title: 'Vote open', message: 'A vote opened', proposalId: undefined });
+    expect(notified).toBe(2);
+    const stored = await db.select().from(schema.sortitionNotifications).where(orm.inArray(schema.sortitionNotifications.userId, members));
+    expect(stored.map((n) => n.userId).sort()).toEqual([members[0], members[1]].sort());
+
+    await db.delete(schema.sortitionNotifications).where(orm.inArray(schema.sortitionNotifications.userId, members));
   });
 });
 
