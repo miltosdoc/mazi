@@ -103,6 +103,10 @@ app.use((req, res, next) => {
 });
 
 (async () => {
+  // A database built without the migrations lacks rules the vote relies on.
+  const { assertDatabaseRules } = await import('./utils/database-guard');
+  await assertDatabaseRules();
+
   const server = await registerRoutes(app);
 
 

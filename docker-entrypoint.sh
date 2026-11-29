@@ -6,7 +6,8 @@ mkdir -p /app/node_modules/@shared/schema
 cp -r /app/shared/* /app/node_modules/@shared/schema/
 
 echo "Running migrations..."
-npx drizzle-kit migrate || echo "⚠️  Migration step failed — continuing"
+# A server on a half-built database is worse than no server: stop here.
+npx drizzle-kit migrate
 
 echo "Seeding demo data..."
 npx tsx server/seed-demo.ts || echo "⚠️  Seed step failed — continuing"

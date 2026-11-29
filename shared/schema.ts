@@ -1165,6 +1165,23 @@ export const pushSubscriptions = pgTable("push_subscriptions", {
   pushSubsUserIdx: index('push_subscriptions_user_idx').on(table.userId),
 }));
 
+// ─── In-app notification preferences ─────────────────────────────────────────
+// Read and written with raw SQL in server/utils/notifications.ts. The table
+// has existed since migration 0003b but was never declared here, so a
+// database built from this file alone did not have it.
+export const notificationPreferences = pgTable("notification_preferences", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().unique().references(() => users.id, { onDelete: "cascade" }),
+  sortitionAssigned: boolean("sortition_assigned").notNull().default(true),
+  sortitionReminder: boolean("sortition_reminder").notNull().default(true),
+  sortitionDeadline: boolean("sortition_deadline").notNull().default(true),
+  proposalAdvanced: boolean("proposal_advanced").notNull().default(true),
+  amendmentReady: boolean("amendment_ready").notNull().default(true),
+  voteStarted: boolean("vote_started").notNull().default(true),
+  reminderHoursBefore: integer("reminder_hours_before").notNull().default(24),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
 // ─── Job Queue ──────────────────────────────────────────────────────────────
 
 // ─── Password reset ─────────────────────────────────────────────────────────

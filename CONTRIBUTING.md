@@ -32,7 +32,7 @@ cp .env.example .env
 docker-compose up -d postgres
 
 # Run database migrations
-DATABASE_URL=postgresql://user:pass@localhost:5432/mazi npx drizzle-kit push
+DATABASE_URL=postgresql://user:pass@localhost:5432/mazi npx drizzle-kit migrate
 
 # Start development servers
 npm run dev

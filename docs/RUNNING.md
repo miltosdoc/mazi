@@ -31,17 +31,21 @@ cd ..
 
 ## 3. Database
 
-Mazi uses one PostgreSQL database. Create it, then sync the schema:
+Mazi uses one PostgreSQL database with the `pgcrypto` extension (part of the
+standard PostgreSQL contrib package). Create it, then build it:
 
 ```bash
 createdb mazi
-npm run db:push      # creates every table from shared/schema.ts
+npm run db:migrate   # applies every file in migrations/, in order
 ```
 
-`db:push` is the reliable path for a fresh database — it diffs
-`shared/schema.ts` straight onto the DB. The `migrations/` folder
-(`0000` … `0013`) is the ordered history for production
-(`npm run db:migrate`); `db:push` is what dev and CI use.
+`db:migrate` is the only supported way to build or update a database. Do
+not use `drizzle-kit push`: `shared/schema.ts` does not declare everything
+the migrations create (among them the rule that an anonymous voting token
+can be used once), so a pushed database is missing rules the application
+relies on, and pushing onto a migrated database offers to drop them. The
+server checks for those rules at start-up and refuses to run in production
+without them.
 
 Optional demo content:
 

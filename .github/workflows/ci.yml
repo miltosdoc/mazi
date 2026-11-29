@@ -47,7 +47,7 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
-      - run: npx drizzle-kit push
+      - run: npx drizzle-kit migrate
         env:
           DATABASE_URL: postgresql://mazi:mazi_test@localhost:5432/mazi_test
       - run: npm test

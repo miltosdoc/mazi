@@ -1,83 +1,35 @@
-# Database Migration Strategy
+# Database migrations
 
-## Overview
+Mazi's database is built and changed by the SQL files in `migrations/`, applied in order by `drizzle-kit migrate` (`npm run db:migrate`). That is the only supported path, for a new database and for an existing one.
 
-Mazi uses Drizzle ORM with PostgreSQL. Migrations are managed via `drizzle-kit` with the following workflow:
+## Why not `drizzle-kit push`
 
-## Migration Workflow
+`shared/schema.ts` describes the tables for the application's queries. It does not declare everything the migrations create: partial unique indexes, check constraints, some foreign keys and most plain indexes exist only in SQL. One of them, `proposal_votes_token_unique`, is what stops an anonymous voting token from being cast twice. A database made with `push` lacks these, and `push` against a migrated database proposes to drop them. `server/utils/database-guard.ts` lists the rules the application depends on and stops a production server that is missing any.
 
-### Development
-
-1. **Modify schema** in `shared/schema.ts`
-2. **Generate migration**:
-   ```bash
-   DATABASE_URL=postgresql://... npx drizzle-kit generate
-   ```
-3. **Review migration** in `migrations/` directory
-4. **Apply migration**:
-   ```bash
-   DATABASE_URL=postgresql://... npx drizzle-kit push
-   ```
-
-### Production
-
-1. **Generate migration** locally
-2. **Review migration** SQL in PR
-3. **Merge PR** with migration file
-4. **Deploy** with migration auto-applied via Docker entrypoint
-
-## Migration Safety
-
-### Backward Compatibility
-
-- **Never drop columns** without deprecation period
-- **Never rename tables** without alias creation
-- **Always add NOT NULL columns** with default values
-- **Use two-phase migrations** for breaking changes:
-  1. Add new column, backfill data
-  2. Remove old column in subsequent migration
-
-### Rollback Strategy
-
-- **Keep last 3 migration versions** for rollback capability
-- **Test migrations** against production snapshot before deploying
-- **Use transactions** for all migrations (Drizzle default)
-
-## Migration Commands
+## Adding a migration
 
 ```bash
-# Generate new migration
-DATABASE_URL=postgresql://user:pass@localhost:5432/mazi npx drizzle-kit generate
-
-# Apply migrations
-DATABASE_URL=postgresql://user:pass@localhost:5432/mazi npx drizzle-kit push
-
-# Create migration SQL file
-DATABASE_URL=postgresql://user:pass@localhost:5432/mazi npx drizzle-kit up
-
-# Drop all tables (development only!)
-DATABASE_URL=postgresql://user:pass@localhost:5432/mazi npx drizzle-kit drop
+node scripts/add-migration.mjs describe_the_change
 ```
 
-## CI/CD Integration
+This creates `migrations/NNNN_describe_the_change.sql` with the next number and registers it in `migrations/meta/_journal.json`. `drizzle-kit migrate` applies only files listed in the journal, so a file that is not registered never runs; `tests/integration/migrations-contract.test.ts` fails if one is missing.
 
-Migrations are automatically applied during deployment via Docker entrypoint:
+Then:
 
-```dockerfile
-# Dockerfile
-RUN npx drizzle-kit push
-```
+1. Write the SQL by hand. Make it safe to run twice (`IF NOT EXISTS`, `IF EXISTS`).
+2. Make the matching change in `shared/schema.ts` so the application's types agree.
+3. Run `npm run db:migrate` against a scratch database and run the tests against it.
 
-## Monitoring
+`drizzle-kit generate` is not used: the snapshot under `migrations/meta/` describes only the first migration.
 
-- **Migration duration** logged in application startup
-- **Schema version** tracked in `drizzle_migrations` table
-- **Health check** verifies schema compatibility
+## History
 
-## Best Practices
+Migrations `0000`–`0066` come from AgoraX, where only the first twelve were in the journal and the rest were applied to the live database by hand. Three things were fixed for Mazi so that the files alone build a complete database:
 
-1. **One migration per change** — keep migrations atomic
-2. **Name migrations descriptively** — `add_user_location_column.sql`
-3. **Test migrations** against empty and populated databases
-4. **Review migration SQL** before merging
-5. **Document breaking changes** in release notes
+- every file is registered in the journal;
+- `0035a` creates nine columns and one table that had reached the live database through `push` and were in no migration;
+- `0068` drops two unused tables from the first migration that the schema never declared.
+
+## Deployment
+
+The Docker entrypoint runs `drizzle-kit migrate` and stops if it fails.

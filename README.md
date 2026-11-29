@@ -271,7 +271,7 @@ git clone https://github.com/miltosdoc/mazi.git
 cd mazi
 npm install                       # Node app + the @mazi/voting workspace
 createdb mazi
-npm run db:push                   # create the schema
+npm run db:migrate                # build the database from migrations/
 cp .env.example .env              # then set DATABASE_URL and SESSION_SECRET
 ```
 

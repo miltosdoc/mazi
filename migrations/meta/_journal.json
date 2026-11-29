@@ -40,50 +40,463 @@
     {
       "idx": 5,
       "version": "7",
-      "when": 1776947046196,
-      "tag": "0004_proposal_final_votes",
+      "when": 1776947047195,
+      "tag": "0004_community_merge",
       "breakpoints": true
     },
     {
       "idx": 6,
       "version": "7",
-      "when": 1776947046197,
-      "tag": "0005_sortition_feedback",
+      "when": 1776947048195,
+      "tag": "0004_proposal_final_votes",
       "breakpoints": true
     },
     {
       "idx": 7,
       "version": "7",
-      "when": 1776947046198,
-      "tag": "0006_validation_results",
+      "when": 1776947049195,
+      "tag": "0005_sortition_feedback",
       "breakpoints": true
     },
     {
       "idx": 8,
       "version": "7",
-      "when": 1776947046199,
-      "tag": "0007_debate_threads",
+      "when": 1776947050195,
+      "tag": "0006_validation_results",
       "breakpoints": true
     },
     {
       "idx": 9,
       "version": "7",
-      "when": 1776947046200,
-      "tag": "0008_community_governance_and_platform_settings",
+      "when": 1776947051195,
+      "tag": "0007_debate_threads",
       "breakpoints": true
     },
     {
       "idx": 10,
       "version": "7",
-      "when": 1776947046201,
-      "tag": "0009_sortition_attendance",
+      "when": 1776947052195,
+      "tag": "0008_community_governance_and_platform_settings",
       "breakpoints": true
     },
     {
       "idx": 11,
       "version": "7",
-      "when": 1779148800000,
+      "when": 1776947053195,
+      "tag": "0009_sortition_attendance",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1776947054195,
       "tag": "0010_vote_hash_chain",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1776947055195,
+      "tag": "0011_electionguard_voting",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1776947056195,
+      "tag": "0012_democracy_points",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1776947057195,
+      "tag": "0013_govgr_demographics",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1776947058195,
+      "tag": "0014_minimise_personal_data",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1776947059195,
+      "tag": "0015_user_consents",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1776947060195,
+      "tag": "0016_consent_gate_and_erasure",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1776947061195,
+      "tag": "0017_vote_erasure",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1776947062195,
+      "tag": "0018_admin_audit_log",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1776947063195,
+      "tag": "0019_points_erasure",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1776947064195,
+      "tag": "0020_drop_poll_geofencing",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1776947065195,
+      "tag": "0021_anonymous_voting",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1776947066195,
+      "tag": "0022_recast_votes_anonymous",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1776947067195,
+      "tag": "0023_join_requests",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1776947068195,
+      "tag": "0024_setting_votes",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1776947069195,
+      "tag": "0025_reset_voter_hash_sentinels",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1776947070195,
+      "tag": "0026_proposal_media",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1776947071195,
+      "tag": "0027_livekit_rooms",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1776947072195,
+      "tag": "0028_push_subscriptions",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1776947073195,
+      "tag": "0029_livekit_participations",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1776947074195,
+      "tag": "0030_add_vote_pass_threshold",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1776947075195,
+      "tag": "0031_polling_module",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1776947076195,
+      "tag": "0032_community_visibility",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1776947077195,
+      "tag": "0033_proposal_tracks",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1776947078195,
+      "tag": "0034_live_final_text",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1776947079195,
+      "tag": "0035_community_media",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1776947080195,
+      "tag": "0035a_columns_only_in_schema",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1776947081195,
+      "tag": "0036_phase_time_bounds",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1776947082195,
+      "tag": "0037_community_invites",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1776947083195,
+      "tag": "0038_conference_description",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1776947084195,
+      "tag": "0039_conference_reminder",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1776947085195,
+      "tag": "0040_password_reset_tokens",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1776947086195,
+      "tag": "0041_amendment_comments",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1776947087195,
+      "tag": "0042_self_service_password_reset",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1776947088195,
+      "tag": "0043_email_notification_prefs",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1776947089195,
+      "tag": "0044_user_locale_and_email_verification",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1776947090195,
+      "tag": "0045_community_forum",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1776947091195,
+      "tag": "0046_mazi2026_identity_and_shelves",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1776947092195,
+      "tag": "0047_thumbnails",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1776947093195,
+      "tag": "0048_user_theme",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1776947094195,
+      "tag": "0049_community_proposal_policy",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1776947095195,
+      "tag": "0050_username_changes",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1776947096195,
+      "tag": "0051_vote_chain_anchors",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1776947097195,
+      "tag": "0052_vote_chain_anchor_ots",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1776947098195,
+      "tag": "0053_constitution_articles",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1776947099195,
+      "tag": "0054_proposal_kind",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1776947100195,
+      "tag": "0055_vote_kind_rules",
+      "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1776947101195,
+      "tag": "0056_proposal_option_suggestions",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1776947102195,
+      "tag": "0057_mazi_consent",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1776947103195,
+      "tag": "0058_amendment_article_ref",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1776947104195,
+      "tag": "0059_article_ballot",
+      "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1776947105195,
+      "tag": "0060_content_notices",
+      "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1776947106195,
+      "tag": "0062_consent_vote_modes",
+      "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1776947107195,
+      "tag": "0063_consent_anonymous_ballots",
+      "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1776947108195,
+      "tag": "0064_community_removals",
+      "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1776947109195,
+      "tag": "0065_discord",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1776947110195,
+      "tag": "0066_community_pins",
+      "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1776947111195,
+      "tag": "0067_consent_general_communities",
+      "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1776947112195,
+      "tag": "0068_drop_legacy_groups",
       "breakpoints": true
     }
   ]
