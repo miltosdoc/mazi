@@ -8,11 +8,12 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
+import { schemaSource } from '../helpers/schema-source';
 
 const root = join(__dirname, '../..');
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
 
-const schema    = read('shared/schema.ts');
+const schema    = schemaSource();
 const migration = read('migrations/0027_livekit_rooms.sql');
 const client    = read('server/utils/livekit-client.ts');
 const repo      = read('server/storage/livekit.ts');

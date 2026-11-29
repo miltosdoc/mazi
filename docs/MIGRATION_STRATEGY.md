@@ -17,7 +17,7 @@ This creates `migrations/NNNN_describe_the_change.sql` with the next number and 
 Then:
 
 1. Write the SQL by hand. Make it safe to run twice (`IF NOT EXISTS`, `IF EXISTS`).
-2. Make the matching change in `shared/schema.ts` so the application's types agree.
+2. Make the matching change in the domain module under `shared/db/` (re-exported by `shared/schema.ts`) so the application's types agree.
 3. Run `npm run db:migrate` against a scratch database and run the tests against it.
 
 `drizzle-kit generate` is not used: the snapshot under `migrations/meta/` describes only the first migration.

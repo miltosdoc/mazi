@@ -13,13 +13,14 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { schemaSource } from '../helpers/schema-source';
 
 const root = join(__dirname, '../..');
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
 
 describe('community_media schema & migration', () => {
   const migration = read('migrations/0035_community_media.sql');
-  const schema = read('shared/schema.ts');
+  const schema = schemaSource();
 
   it('migration creates the table with kind/status checks and the library index', () => {
     expect(migration).toMatch(/CREATE TABLE IF NOT EXISTS community_media/);

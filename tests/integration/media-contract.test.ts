@@ -9,12 +9,13 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
+import { schemaSource } from '../helpers/schema-source';
 
 const root = join(__dirname, '../..');
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
 
 const migration = read('migrations/0026_proposal_media.sql');
-const schema = read('shared/schema.ts');
+const schema = schemaSource();
 const router = read('server/routers/media.ts');
 const rules = read('server/utils/media-rules.ts');
 const storage = read('server/storage/media.ts');

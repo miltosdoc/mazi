@@ -20,7 +20,8 @@
  */
 
 import { pgTable, text, serial, integer, boolean, timestamp, jsonb, numeric, uniqueIndex, index } from "drizzle-orm/pg-core";
-import { users, communities } from "./schema";
+import { users } from "./db/users";
+import { communities } from "./db/communities";
 
 // ─── Identity side ───────────────────────────────────────────────────────────
 

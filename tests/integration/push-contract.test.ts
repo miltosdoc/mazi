@@ -5,12 +5,13 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
+import { schemaSource } from '../helpers/schema-source';
 
 const root = join(__dirname, '../..');
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
 
 const migration = read('migrations/0028_push_subscriptions.sql');
-const schema    = read('shared/schema.ts');
+const schema    = schemaSource();
 const client    = read('server/utils/push-client.ts');
 const router    = read('server/routers/push.ts');
 const routes    = read('server/routes.ts');

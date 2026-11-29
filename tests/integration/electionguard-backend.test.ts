@@ -13,13 +13,14 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
+import { schemaSource } from '../helpers/schema-source';
 
 const root = join(__dirname, '../..');
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
 
 const backend = read('server/voting/electionguard-backend.ts');
 const registry = read('server/voting/index.ts');
-const schema = read('shared/schema.ts');
+const schema = schemaSource();
 
 describe('ElectionGuard backend — class contract', () => {
   it('exports an ElectionGuardBackend class', () => {

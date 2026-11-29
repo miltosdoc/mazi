@@ -11,6 +11,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
+import { schemaSource } from '../helpers/schema-source';
 
 import {
   VERIFICATION_RESENDS_PER_HOUR,
@@ -27,7 +28,7 @@ const root = join(__dirname, '../..');
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
 
 const auth = read('server/auth.ts');
-const schema = read('shared/schema.ts');
+const schema = schemaSource();
 const migration = read('migrations/0044_user_locale_and_email_verification.sql');
 const service = read('server/utils/email-service.ts');
 const templates = read('server/utils/email-templates.ts');

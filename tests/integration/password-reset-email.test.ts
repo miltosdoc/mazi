@@ -16,6 +16,7 @@
 import { describe, expect, it, beforeAll } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
+import { schemaSource } from '../helpers/schema-source';
 
 import {
   ADMIN_RESET_TTL_MS,
@@ -206,7 +207,7 @@ describe('POST /api/password-reset', () => {
 
   it('applies the same password policy as registration', () => {
     expect(handler).toMatch(/passwordPolicySchema\.safeParse/);
-    const schema = read('shared/schema.ts');
+    const schema = schemaSource();
     expect(schema).toMatch(/export const passwordPolicySchema/);
     expect(schema).toMatch(/password: passwordPolicySchema,/);
   });
