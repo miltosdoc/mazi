@@ -2,6 +2,21 @@
 
 Audit of `miltosdoc/agorax-platform` at commit `da47c9a` (14 Nov 2026). Read-only: no code was changed, and the test suite and typecheck were not run.
 
+## Status in the Mazi repository (29 Nov 2026)
+
+The plan below was written before the decision to build Mazi as its own repository. There is therefore no `civic`/`general` profile switch: Mazi is the general edition, and AgoraX stays as it is.
+
+| Phase | State |
+|---|---|
+| Name, logo, identifiers, domains | Done. Domains are the placeholder `mazi.example` until a real one exists |
+| 2. Consent and legal text | Done in code; legal sign-off open (`docs/compliance/MAZI_ANNEX.md`) |
+| 3. AI prompts | Done; not yet run against a live model |
+| 4. Copy and vocabulary | Done for the interface. Proposal categories unchanged |
+| 5. Switch off what does not apply | Gov.gr verification is off. The polling panel is still on and still asks for Greek region and past vote: decision open. Municipality seeding has no caller; nothing to switch off |
+| 6. Community templates | Not started |
+| 7. Identity providers | Not started |
+| i18n track | Not started |
+
 ## Bottom line
 
 The engine is already domain-neutral. What is political is the wrapper: brand, landing and help copy, the consent text, the LLM prompts, the polling panel, and the points vocabulary. This is a configuration and copy job, not a rewrite, and a fork is not justified.
