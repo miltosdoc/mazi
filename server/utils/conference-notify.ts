@@ -12,9 +12,7 @@
  * downloads cleanly into Google Calendar / Apple Calendar / Outlook.
  */
 
-import { db } from '../db';
-import { communityMembers, sortitionMembers } from '@shared/schema';
-import { eq } from 'drizzle-orm';
+import { communityRepo, sortitionRepo } from '../storage';
 import { createNotification } from './notifications';
 import { pushToUsers } from './push-client';
 import { logger } from './logger';
@@ -42,10 +40,7 @@ export async function notifyConferenceScheduled(
   // Once per room into the community's Discord channel, if it has one.
   void import('./discord').then((d) => d.announceMeeting(input)).catch(() => {});
   try {
-    const members = await db
-      .select({ userId: communityMembers.userId })
-      .from(communityMembers)
-      .where(eq(communityMembers.communityId, input.communityId));
+    const members = await communityRepo.getCommunityMembers(input.communityId);
     const recipients = members.map(m => m.userId).filter(uid => uid !== authorUserId);
     const message = input.scheduledAt
       ? `Συνάντηση στις ${input.scheduledAt.toLocaleString('el-GR')}`
@@ -83,10 +78,7 @@ export async function notifyRoomOpened(
 ): Promise<void> {
   if (!input.sortitionBodyId) return;
   try {
-    const members = await db
-      .select({ userId: sortitionMembers.userId })
-      .from(sortitionMembers)
-      .where(eq(sortitionMembers.bodyId, input.sortitionBodyId));
+    const members = await sortitionRepo.getSortitionMembers(input.sortitionBodyId);
     const recipients = members.map(m => m.userId).filter(uid => uid !== openerUserId);
     await Promise.all(recipients.map(uid => createNotification({
       userId: uid,

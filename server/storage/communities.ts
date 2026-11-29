@@ -494,37 +494,39 @@ export class CommunityRepository {
     return out;
   }
 
+  // ── creation and the General community ─────────────────────────────────
+
   /**
-   * Merge two communities.
-   * @returns Merge result with statistics.
+   * Create a community with its creator as its first member, together. A
+   * community with no members could be managed by nobody.
    */
-  async mergeCommunities(sourceId: number, targetId: number): Promise<{
-    success: boolean;
-    sourceId: number;
-    targetId: number;
-    membersTransferred: number;
-    proposalsTransferred: number;
-    errors: string[];
-  }> {
-    // TODO: Implement community merging logic
-    // This requires transferring members and proposals from source to target
-    return {
-      success: false,
-      sourceId,
-      targetId,
-      membersTransferred: 0,
-      proposalsTransferred: 0,
-      errors: ['Merge not yet implemented']
-    };
+  async createCommunityWithFounder(insertCommunity: InsertCommunity, founderRole: 'founder' | 'admin' = 'founder'): Promise<Community> {
+    return db.transaction(async (tx) => {
+      const [community] = await tx.insert(communities).values(insertCommunity).returning();
+      await tx.insert(communityMembers).values({ communityId: community.id, userId: insertCommunity.creatorId, role: founderRole });
+      return community;
+    });
+  }
+
+  /** The community every member of the platform belongs to, if one has been created. */
+  async getGeneralCommunity(): Promise<Community | undefined> {
+    const [community] = await db.select().from(communities).where(eq(communities.isGeneral, true));
+    return community || undefined;
   }
 
   /**
-   * Get communities that have been merged into a target community.
-   * @returns Array of merged communities.
+   * Make someone a member if they are not one already. Safe to call twice and
+   * from two requests at once: the unique index on (community, user) decides,
+   * not a check made beforehand. Someone listed among the community's admins
+   * joins as an admin.
    */
-  async getMergedCommunities(targetId: number): Promise<Community[]> {
-    // TODO: Implement merged communities query
-    return [];
+  async ensureMember(communityId: number, userId: number): Promise<void> {
+    const [community] = await db.select({ adminIds: communities.adminIds }).from(communities).where(eq(communities.id, communityId));
+    if (!community) throw new Error(`Community ${communityId} not found`);
+    const adminIds = Array.isArray(community.adminIds) ? community.adminIds as number[] : [];
+    await db.insert(communityMembers)
+      .values({ communityId, userId, role: adminIds.includes(userId) ? 'admin' : 'member' })
+      .onConflictDoNothing({ target: [communityMembers.communityId, communityMembers.userId] });
   }
 
   /** Pin or unpin a community in this member's own lists. Undefined when they are not a member. */

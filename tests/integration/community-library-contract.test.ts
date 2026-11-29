@@ -96,13 +96,17 @@ describe('General community activation', () => {
       auth.indexOf('app.post("/api/register"'),
     );
     expect(googleBlock).toMatch(/getGeneralCommunity\(\)/);
-    expect(googleBlock).toMatch(/addCommunityMember\(general\.id, newUser\.id\)/);
+    expect(googleBlock).toMatch(/communityRepo\.ensureMember\(general\.id, newUser\.id\)/);
   });
 
   it('activation script is idempotent and backfills every user', () => {
     const script = read('scripts/create-general-community.ts');
     expect(script).toMatch(/getGeneralCommunity\(\)/);
     expect(script).toMatch(/isGeneral: true/);
-    expect(script).toMatch(/addMember\(general\.id, u\.id\)/);
+    expect(script).toMatch(/communityRepo\.ensureMember\(general\.id, u\.id\)/);
+    // Idempotent by the unique index, not by a check made beforehand.
+    const repo = read('server/storage/communities.ts');
+    const ensure = repo.slice(repo.indexOf('async ensureMember('));
+    expect(ensure.slice(0, 900)).toMatch(/onConflictDoNothing\(\{ target: \[communityMembers\.communityId, communityMembers\.userId\] \}\)/);
   });
 });

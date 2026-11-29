@@ -26,7 +26,7 @@ client (React)  ──HTTP──▶  routers  ──▶  storage  ──▶  Pos
 - `server/auth.ts`, which registers the sign-in and account routes, keeps the connection pool for the session store and nothing else of the database;
 - nothing under `utils`, `storage`, `voting` or `economy` imports from a router.
 
-Not yet kept: 35 of the 67 files in `server/utils/` query the database directly. They are on an allow-list in the same script that can only shrink: a new one fails the check. `server/auth.ts` still holds its 18 routes in one file of about 1,300 lines instead of living in `server/routers/`.
+Not yet kept: 22 of the 66 files in `server/utils/` query the database directly. They are on an allow-list in the same script that can only shrink: a new one fails the check. `server/auth.ts` still holds its 18 routes in one file of about 1,300 lines instead of living in `server/routers/`.
 
 ## The database
 

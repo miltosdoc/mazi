@@ -8,10 +8,7 @@
  * Wired up by the recurring `sortition_timeout` job in the queue worker.
  */
 
-import { db } from '../db';
-import { sortitionRepo } from '../storage';
-import { sortitionBodies, sortitionMembers, proposals } from '@shared/schema';
-import { and, eq, sql } from 'drizzle-orm';
+import { proposalRepo, sortitionRepo } from '../storage';
 import { logOverrideSortitionTimeout } from './admin-action-logger';
 
 // ─── Helpers ───────────────────────────────────────────────────────────────
@@ -38,11 +35,7 @@ export async function checkSortitionTimeout(bodyId: number): Promise<boolean> {
 
 /** Counts members of the body who have not yet responded. */
 export async function getNonRespondingCount(bodyId: number): Promise<number> {
-  const [row] = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(sortitionMembers)
-    .where(and(eq(sortitionMembers.bodyId, bodyId), eq(sortitionMembers.responded, false)));
-  return row?.count ?? 0;
+  return sortitionRepo.countNonResponders(bodyId);
 }
 
 /**
@@ -67,10 +60,7 @@ export async function completeSortitionBody(bodyId: number): Promise<number | nu
   await sortitionRepo.completeSortitionBody(bodyId);
 
   if (body.proposalId && average !== null) {
-    await db
-      .update(proposals)
-      .set({ sortitionAvgScore: String(average), updatedAt: new Date() })
-      .where(eq(proposals.id, body.proposalId));
+    await proposalRepo.updateProposal(body.proposalId, { sortitionAvgScore: String(average), updatedAt: new Date() });
   }
 
   return average;
@@ -92,10 +82,7 @@ export async function overrideSortitionDeadline(
   const responseHours = body.responseHours ?? 72;
   const newSelectedAt = new Date(newDeadline.getTime() - responseHours * 60 * 60 * 1000);
 
-  await db
-    .update(sortitionBodies)
-    .set({ selectedAt: newSelectedAt })
-    .where(eq(sortitionBodies.id, bodyId));
+  await sortitionRepo.setSelectedAt(bodyId, newSelectedAt);
 
   await logOverrideSortitionTimeout(
     adminUserId,

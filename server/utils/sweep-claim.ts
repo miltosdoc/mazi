@@ -11,21 +11,14 @@
  * If the claim itself fails (database briefly unreachable), the sweep is
  * skipped for this tick rather than run unclaimed; the next tick tries again.
  */
-import { sql } from 'drizzle-orm';
-import { db } from '../db';
+import { platformRepo } from '../storage';
 
 /** A tick may arrive slightly early; allow for timer drift between instances. */
 const DRIFT = 0.9;
 
 export async function claimSweep(name: string, intervalMs: number): Promise<boolean> {
   const minAgeSeconds = Math.max(1, Math.floor((intervalMs * DRIFT) / 1000));
-  const result = await db.execute(sql`
-    INSERT INTO scheduled_sweeps (name, last_run_at) VALUES (${name}, now())
-    ON CONFLICT (name) DO UPDATE SET last_run_at = now()
-      WHERE scheduled_sweeps.last_run_at <= now() - make_interval(secs => ${minAgeSeconds})
-    RETURNING name
-  `);
-  return result.rows.length > 0;
+  return platformRepo.claimSweep(name, minAgeSeconds);
 }
 
 /**

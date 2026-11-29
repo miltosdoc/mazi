@@ -10,9 +10,7 @@
  * the legacy string-concatenation merge that used to live here is gone.)
  */
 
-import { db } from '../db';
-import { proposalAmendments } from '../../shared/schema';
-import { eq } from 'drizzle-orm';
+import { amendmentRepo } from '../storage';
 import {
   DEFAULT_SIMILARITY_THRESHOLD,
   groupDuplicates,
@@ -31,9 +29,7 @@ export async function findDuplicateAmendments(
   proposalId: number,
   threshold: number = DEFAULT_SIMILARITY_THRESHOLD,
 ): Promise<DuplicateGroup[]> {
-  const amendments = await db.query.proposalAmendments.findMany({
-    where: eq(proposalAmendments.proposalId, proposalId),
-  });
+  const amendments = await amendmentRepo.getAmendments(proposalId);
 
   return groupDuplicates(
     amendments.map(a => ({ id: a.id, type: a.type, text: a.text })),

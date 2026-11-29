@@ -128,6 +128,30 @@ if (process.env.SMOKE_PROMOTE_ADMIN === '1' && process.env.DATABASE_URL) {
   step('poll: admin routes are refused to members', await B('GET', '/api/admin/question-bank'), (r) => r.status === 401 || r.status === 403);
 }
 step('my data export', await B('GET', '/api/user/data-export'));
+// Removing a member: by an admin in a managed community, by a vote of the
+// members in an autonomous one.
+const E = client();
+step('register a member who will be removed', await E('POST', '/api/register', { username: `elias${stamp}`, email: `elias${stamp}@example.org`, name: 'Anna Founder', password: 'Correct-Horse-Battery-9!', consent, locale: 'en' }));
+const eid = (await E('GET', '/api/user')).json?.id;
+step('removal: they join the managed community', await E('POST', `/api/communities/${cid}/members`));
+step('removal: a member cannot remove another', await B('POST', `/api/communities/${cid}/members/${eid}/remove`, { reason: 'Repeatedly ignored the house rules' }), (r) => r.status === 403);
+step('removal: the founder removes them, with a reason', await A('POST', `/api/communities/${cid}/members/${eid}/remove`, { reason: 'Repeatedly ignored the house rules' }), (r) => r.status === 200 && !!r.json?.rejoinAfter);
+step('removal: they cannot rejoin during the waiting period', await E('POST', `/api/communities/${cid}/members`), (r) => r.status === 403);
+const log = step('removal: the log shows it to members', await A('GET', `/api/communities/${cid}/removals`), (r) => r.status === 200 && r.json?.removals?.some((x) => x.blocking));
+step('removal: the founder lifts the waiting period', await A('POST', `/api/communities/${cid}/removals/${log.json?.removals?.[0]?.id}/lift`, {}));
+step('removal: they can join again', await E('POST', `/api/communities/${cid}/members`));
+const auto = step('removal: create a self-governed community', await A('POST', '/api/communities', { name: `Allotment Gardeners ${stamp}`, description: 'Plot holders', type: 'autonomous' }));
+const aid = auto.json?.id;
+step('removal: two members join it', await B('POST', `/api/communities/${aid}/members`));
+step('removal: the second of them joins', await E('POST', `/api/communities/${aid}/members`));
+step('removal: there the founder cannot remove directly', await A('POST', `/api/communities/${aid}/members/${eid}/remove`, { reason: 'Repeatedly ignored the house rules' }), (r) => r.status === 409);
+const rv = step('removal: a member opens a vote', await A('POST', `/api/communities/${aid}/removal-votes`, { userId: eid, reason: 'Repeatedly ignored the house rules' }), (r) => r.status === 201);
+step('removal: a second vote on the same member is refused', await B('POST', `/api/communities/${aid}/removal-votes`, { userId: eid, reason: 'Repeatedly ignored the house rules' }), (r) => r.status === 409);
+step('removal: the member concerned cannot vote on it', await E('POST', `/api/communities/${aid}/removal-votes/${rv.json?.id}/ballot`, { choice: 'no' }), (r) => r.status === 403);
+step('removal: they can answer the reason', await E('PUT', `/api/communities/${aid}/removal-votes/${rv.json?.id}/response`, { response: 'I was away for two of those weeks', text: 'I was away for two of those weeks' }));
+step('removal: another member votes yes', await B('POST', `/api/communities/${aid}/removal-votes/${rv.json?.id}/ballot`, { choice: 'yes' }));
+step('removal: the vote passed and they are out', await E('POST', `/api/communities/${aid}/members`), (r) => r.status === 403);
+step('removal: the overview shows the passed vote', await A('GET', `/api/communities/${aid}/removals`), (r) => r.status === 200 && r.json?.votes?.some((v) => v.status === 'passed'));
 const C = client();
 step('register a member who will leave', await C('POST', '/api/register', { username: `dora${stamp}`, email: `dora${stamp}@example.org`, name: 'Anna Founder', password: 'Correct-Horse-Battery-9!', consent, locale: 'en' }));
 step('delete own account', await C('DELETE', '/api/user'), (r) => r.status === 200 && r.json?.success === true);

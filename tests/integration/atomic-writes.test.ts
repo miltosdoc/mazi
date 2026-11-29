@@ -30,6 +30,11 @@ afterAll(async () => {
     const bodies = await db.select({ id: schema.sortitionBodies.id }).from(schema.sortitionBodies).where(orm.eq(schema.sortitionBodies.communityId, id));
     for (const body of bodies) await db.delete(schema.sortitionMembers).where(orm.eq(schema.sortitionMembers.bodyId, body.id));
     await db.delete(schema.sortitionBodies).where(orm.eq(schema.sortitionBodies.communityId, id));
+    const votes = await db.select({ id: schema.communityRemovalVotes.id }).from(schema.communityRemovalVotes).where(orm.eq(schema.communityRemovalVotes.communityId, id));
+    await db.delete(schema.communityRemovals).where(orm.eq(schema.communityRemovals.communityId, id));
+    for (const vote of votes) await db.delete(schema.communityRemovalBallots).where(orm.eq(schema.communityRemovalBallots.voteId, vote.id));
+    await db.delete(schema.communityRemovalVotes).where(orm.eq(schema.communityRemovalVotes.communityId, id));
+    await db.delete(schema.communityMembers).where(orm.eq(schema.communityMembers.communityId, id));
     await db.delete(schema.communities).where(orm.eq(schema.communities.id, id));
   }
   for (const id of createdUserIds) {
@@ -97,6 +102,68 @@ describe.skipIf(!hasDatabase)('password reset links', () => {
     expect(await credentialRepo.completePasswordReset(id, user.id, 'first-hash')).toBe(true);
     expect(await credentialRepo.completePasswordReset(id, user.id, 'second-hash')).toBe(false);
     expect((await userRepo.getUser(user.id))?.password).toBe('first-hash');
+  });
+});
+
+describe.skipIf(!hasDatabase)('communities and membership', () => {
+  it('a community is created with its founder as a member, and joining twice is one membership', async () => {
+    const { userRepo, communityRepo } = await load();
+    const founder = await userRepo.registerUser(account(`${tag}h`), consent, activity);
+    const other = await userRepo.registerUser(account(`${tag}i`), consent, activity);
+    createdUserIds.push(founder.id, other.id);
+    const community = await communityRepo.createCommunityWithFounder({ name: `${tag} founded`, creatorId: founder.id } as any);
+    createdCommunityIds.push(community.id);
+    expect(await communityRepo.getCommunityMemberRole(community.id, founder.id)).toBe('founder');
+
+    await Promise.all([communityRepo.ensureMember(community.id, other.id), communityRepo.ensureMember(community.id, other.id)]);
+    await communityRepo.ensureMember(community.id, founder.id);
+    const members = await communityRepo.getCommunityMembers(community.id);
+    expect(members.map((m) => m.userId).sort()).toEqual([founder.id, other.id].sort());
+    expect(await communityRepo.getCommunityMemberRole(community.id, founder.id)).toBe('founder');
+  });
+
+  it('only one removal vote can be open for a member, and it is decided once', async () => {
+    const { userRepo, communityRepo, memberRemovalRepo } = await load();
+    const founder = await userRepo.registerUser(account(`${tag}j`), consent, activity);
+    const target = await userRepo.registerUser(account(`${tag}k`), consent, activity);
+    createdUserIds.push(founder.id, target.id);
+    const community = await communityRepo.createCommunityWithFounder({ name: `${tag} votes`, creatorId: founder.id } as any);
+    createdCommunityIds.push(community.id);
+    await communityRepo.ensureMember(community.id, target.id);
+
+    const now = new Date();
+    const values = { communityId: community.id, targetUserId: target.id, openedByUserId: founder.id, reason: 'test', createdAt: now, closesAt: new Date(now.getTime() + 60_000) };
+    const vote = await memberRemovalRepo.openVote(values);
+    expect(vote).not.toBeNull();
+    expect(await memberRemovalRepo.openVote(values)).toBeNull();
+    // The opener's yes was written with the vote.
+    expect((await memberRemovalRepo.ownChoices([vote!.id], founder.id)).get(vote!.id)).toBe('yes');
+
+    const tally = { yes: 1, no: 0, eligible: 1 };
+    expect((await memberRemovalRepo.decideVote(vote!.id, 'rejected', tally))?.status).toBe('rejected');
+    expect(await memberRemovalRepo.decideVote(vote!.id, 'passed', tally)).toBeNull();
+
+    // Removing the member takes the membership and starts the cooldown, together.
+    const { removal } = await memberRemovalRepo.applyRemoval({
+      communityId: community.id, userId: target.id, reason: 'test', removedByUserId: founder.id, rejoinAfter: new Date(Date.now() + 60_000),
+    });
+    expect(await communityRepo.isCommunityMember(community.id, target.id)).toBe(false);
+    expect((await memberRemovalRepo.activeRemoval(community.id, target.id))?.id).toBe(removal.id);
+    expect(await memberRemovalRepo.liftRemoval(community.id, removal.id, founder.id)).toBe(true);
+    expect(await memberRemovalRepo.activeRemoval(community.id, target.id)).toBeNull();
+  });
+});
+
+describe.skipIf(!hasDatabase)('the polling panel enrollment key', () => {
+  it('is created once, however many first requests arrive together', async () => {
+    process.env.SIGNING_MASTER_KEY ??= '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+    const { keyRepo } = await load();
+    const { ensureEnrollmentKey, loadEnrollmentPrivateKey } = await import('../../server/utils/panel-vault');
+    const keys = await Promise.all([ensureEnrollmentKey(), ensureEnrollmentKey(), ensureEnrollmentKey()]);
+    expect(new Set(keys.map((k) => k.n)).size).toBe(1);
+    expect((await keyRepo.listEnrollmentKeys()).filter((k) => k.active)).toHaveLength(1);
+    // The stored private part opens: no half-written placeholder was left behind.
+    expect((await loadEnrollmentPrivateKey()).n).toBe(keys[0].n);
   });
 });
 

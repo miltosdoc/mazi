@@ -12,8 +12,7 @@
  * Build the database with `npm run db:migrate`, which applies every file in
  * migrations/ and creates all of these.
  */
-import { sql } from 'drizzle-orm';
-import { db } from '../db';
+import { platformRepo } from '../storage';
 
 export const REQUIRED_UNIQUE_INDEXES: readonly string[] = [
   'proposal_votes_token_unique',             // one ballot per anonymous token
@@ -32,8 +31,7 @@ export const REQUIRED_UNIQUE_INDEXES: readonly string[] = [
 
 /** The required indexes this database does not have. */
 export async function missingDatabaseRules(): Promise<string[]> {
-  const result = await db.execute(sql`SELECT indexname FROM pg_indexes WHERE schemaname = 'public'`);
-  const present = new Set((result.rows as Array<{ indexname: string }>).map((r) => r.indexname));
+  const present = await platformRepo.listIndexNames();
   return REQUIRED_UNIQUE_INDEXES.filter((name) => !present.has(name));
 }
 

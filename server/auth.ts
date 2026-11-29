@@ -7,7 +7,7 @@ import connectPgSimple from "connect-pg-simple";
 import { pool } from "./db";
 import { scrypt, randomBytes, timingSafeEqual } from "crypto";
 import { promisify } from "util";
-import { credentialRepo, userRepo } from "./storage";
+import { communityRepo, credentialRepo, userRepo } from "./storage";
 import { User as SelectUser, registerUserSchema } from "@shared/schema";
 import { isAccentTheme } from "@shared/theme";
 import {
@@ -19,7 +19,6 @@ import {
 import { passwordPolicySchema, User, SafeUser } from "@shared/schema";
 import { isUniqueViolation, violatedConstraint } from "./utils/db-errors";
 import rateLimit from "express-rate-limit";
-import { addMember as addCommunityMember, getGeneralCommunity } from "./utils/community-manager";
 import {
   CURRENT_CONSENT_VERSION,
   validateConsent,
@@ -425,9 +424,9 @@ export function setupAuth(app: Express) {
             // Auto-enrol in the General community, same as local
             // registration. Best-effort: never block a Google signup.
             try {
-              const general = await getGeneralCommunity();
+              const general = await communityRepo.getGeneralCommunity();
               if (general) {
-                await addCommunityMember(general.id, newUser.id);
+                await communityRepo.ensureMember(general.id, newUser.id);
               } else {
                 console.warn(`[enrol] no General community exists — user ${newUser.id} signed up with no community`);
               }
@@ -570,9 +569,9 @@ export function setupAuth(app: Express) {
       // one place to deliberate from day one. Best-effort: a missing General
       // community (e.g. fresh install before seed) must not block signup.
       try {
-        const general = await getGeneralCommunity();
+        const general = await communityRepo.getGeneralCommunity();
         if (general) {
-          await addCommunityMember(general.id, user.id);
+          await communityRepo.ensureMember(general.id, user.id);
         } else {
           console.warn(`[enrol] no General community exists — user ${user.id} registered with no community`);
         }

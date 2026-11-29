@@ -9,9 +9,7 @@
  */
 
 import webpush from 'web-push';
-import { db } from '../db';
-import { pushSubscriptions } from '@shared/schema';
-import { eq } from 'drizzle-orm';
+import { notificationRepo } from '../storage';
 import { logger } from './logger';
 
 let configured = false;
@@ -61,13 +59,11 @@ async function deliver(
       JSON.stringify(payload),
       { TTL: 60 * 60 },
     );
-    await db.update(pushSubscriptions)
-      .set({ lastUsedAt: new Date() })
-      .where(eq(pushSubscriptions.id, sub.id));
+    await notificationRepo.markPushSubscriptionUsed(sub.id);
   } catch (err: any) {
     const status = err?.statusCode ?? err?.status;
     if (status === 404 || status === 410) {
-      await db.delete(pushSubscriptions).where(eq(pushSubscriptions.id, sub.id));
+      await notificationRepo.dropPushSubscription(sub.id);
       return;
     }
     logger.warn('web push delivery failed', {
@@ -85,17 +81,7 @@ async function deliver(
 export async function pushToUsers(userIds: number[], payload: PushPayload): Promise<void> {
   if (!isPushConfigured() || userIds.length === 0) return;
   try {
-    const subs = await db
-      .select({
-        id: pushSubscriptions.id,
-        endpoint: pushSubscriptions.endpoint,
-        p256dh: pushSubscriptions.p256dh,
-        auth: pushSubscriptions.auth,
-        userId: pushSubscriptions.userId,
-      })
-      .from(pushSubscriptions);
-    const wanted = new Set(userIds);
-    const targets = subs.filter(s => wanted.has(s.userId));
+    const targets = await notificationRepo.pushSubscriptionsOf(userIds);
     await Promise.all(targets.map(s => deliver(s, payload)));
   } catch (err: any) {
     logger.warn('pushToUsers failed', { err: err?.message });

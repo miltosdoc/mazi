@@ -29,7 +29,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowLeft, Users, FileText, Vote, Shield, Settings, CheckCircle2, Merge, Plus, Mic, LogOut, MailOpen, Link2, Copy, X } from 'lucide-react';
+import { ArrowLeft, Users, FileText, Vote, Shield, Settings, CheckCircle2, Plus, Mic, LogOut, MailOpen, Link2, Copy, X } from 'lucide-react';
 import { CommunityRoomsSection } from '@/components/livekit/CommunityRoomsSection';
 import { api } from '@/lib/api';
 import { useAuth } from '@/hooks/use-auth';
@@ -48,12 +48,6 @@ import {
 } from '@shared/community-summary';
 import StatusBadge from '@/components/proposal/StatusBadge';
 import { ACTIVE_PROPOSAL_STATES } from '@shared/activity-feed';
-
-interface CommunityForMerge {
-  id: number;
-  name: string;
-  mergedInto: number | null;
-}
 
 interface CommunityMember {
   userId: number;
@@ -92,21 +86,16 @@ export default function CommunityDashboardPage() {
   // Honor ?tab=… so shared links (e.g. conference invites) land on the right tab
   const [activeTab, setActiveTab] = useState<string>(() => {
     const tab = new URLSearchParams(window.location.search).get('tab');
-    return ['overview', 'forum', 'proposals', 'constitution', 'library', 'meetings', 'members', 'about', 'merge'].includes(tab ?? '') ? tab! : 'overview';
+    return ['overview', 'forum', 'proposals', 'constitution', 'library', 'meetings', 'members', 'about'].includes(tab ?? '') ? tab! : 'overview';
   });
   useEffect(() => {
     const tab = new URLSearchParams(urlSearch).get('tab');
-    setActiveTab(['overview', 'forum', 'proposals', 'constitution', 'library', 'meetings', 'members', 'about', 'merge'].includes(tab ?? '') ? tab! : 'overview');
+    setActiveTab(['overview', 'forum', 'proposals', 'constitution', 'library', 'meetings', 'members', 'about'].includes(tab ?? '') ? tab! : 'overview');
   }, [communityId, urlSearch]);
-  const [allCommunities, setAllCommunities] = useState<CommunityForMerge[]>([]);
   const [members, setMembers] = useState<CommunityMember[] | null>(null);
   const [membersHidden, setMembersHidden] = useState(false);
   const [membersLoading, setMembersLoading] = useState(false);
   const [roleUpdating, setRoleUpdating] = useState<Record<number, boolean>>({});
-  const [targetCommunityId, setTargetCommunityId] = useState<number | null>(null);
-  const [merging, setMerging] = useState(false);
-  const [mergeError, setMergeError] = useState<string | null>(null);
-  const [mergeSuccess, setMergeSuccess] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
   const [proposalView, setProposalView] = useState<'active' | 'all' | 'previous'>('active');
   const [pendingRequests, setPendingRequests] = useState<Array<{ id: number; userId: number; message: string | null; createdAt: string; user: { id: number; username: string; name: string | null; profilePicture: string | null } | null }>>([]);
@@ -128,13 +117,9 @@ export default function CommunityDashboardPage() {
     setMembers(null);
     setShowArchived(false);
     setProposalView('active');
-    Promise.all([
-      api.get<CommunitySummary>(`/api/communities/${communityId}/summary`),
-      api.get<CommunityForMerge[]>('/api/communities'),
-    ]).then(([summaryResp, commResp]) => {
+    api.get<CommunitySummary>(`/api/communities/${communityId}/summary`).then((summaryResp) => {
       if (cancelled) return;
       setSummary(summaryResp.data);
-      setAllCommunities(commResp.data);
       // Nothing current but a history: open the topics on "all" rather than an empty list.
       const rows = summaryResp.data.proposals ?? [];
       const current = new Set<string>(ACTIVE_PROPOSAL_STATES);
@@ -262,25 +247,6 @@ export default function CommunityDashboardPage() {
     }
   };
 
-  const handleMerge = async () => {
-    if (!targetCommunityId || !communityId) return;
-    setMerging(true);
-    setMergeError(null);
-    try {
-      await api.post(`/api/communities/${communityId}/merge`, {
-        targetCommunityId,
-      });
-      setMergeSuccess(true);
-      setTimeout(() => {
-        setMergeSuccess(false);
-        window.location.href = `/communities/${targetCommunityId}`;
-      }, 2000);
-    } catch (error: any) {
-      setMergeError(error.response?.data?.message || 'Merge failed');
-    }
-    setMerging(false);
-  };
-
   if (loading) {
     return (
       <AppShell>
@@ -369,7 +335,7 @@ export default function CommunityDashboardPage() {
           <TabsTrigger className="min-h-11 rounded-lg px-4 text-sm" value="meetings">{t('community.liveAction')}</TabsTrigger>
           <TabsTrigger className="min-h-11 rounded-lg px-4 text-sm" value="members">{t('community.tab_members')}</TabsTrigger>
           <TabsTrigger className="min-h-11 rounded-lg px-4 text-sm" value="about">{t('community.aboutTitle')}</TabsTrigger>
-          {(activeTab === 'constitution' || activeTab === 'merge') && <TabsTrigger className="min-h-11 rounded-lg px-4 text-sm" value={activeTab}>{t(activeTab === 'constitution' ? 'community.tab_constitution' : 'community.tab_merge')}</TabsTrigger>}
+          {activeTab === 'constitution' && <TabsTrigger className="min-h-11 rounded-lg px-4 text-sm" value={activeTab}>{t('community.tab_constitution')}</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="overview" className="space-y-6">
@@ -390,7 +356,7 @@ export default function CommunityDashboardPage() {
 
         <TabsContent value="about" className="space-y-5">
           <div className="grid gap-5 sm:grid-cols-2"><CommunityIdentityRail community={community as any} memberCount={memberCount} adminCount={adminCount} canEditAppearance={canManageSettings || !!user?.isAdmin || (community.type === 'autonomous' && isMember)} /><div><CommunityStatsRail memberCount={memberCount} proposalCount={metrics.proposalCount} activeCount={activeProposals.length} decidedCount={metrics.decidedProposalCount} democracyScore={democracyScore} /><CommunityTagsRail communityId={community.id} /></div></div>
-          <div className="flex flex-wrap gap-2"><Button className="min-h-11 rounded-xl" variant="outline" onClick={() => changeTab('constitution')}>{t('community.tab_constitution')}</Button>{canManageSettings && <Button className="min-h-11 rounded-xl" variant="outline" onClick={() => changeTab('merge')}>{t('community.tab_merge')}</Button>}{isMember && currentUserRole !== 'founder' && <Button className="min-h-11 rounded-xl text-destructive" variant="outline" onClick={handleLeave} data-testid="community-leave"><LogOut className="mr-2 h-4 w-4" />{t('community.leave')}</Button>}</div>
+          <div className="flex flex-wrap gap-2"><Button className="min-h-11 rounded-xl" variant="outline" onClick={() => changeTab('constitution')}>{t('community.tab_constitution')}</Button>{isMember && currentUserRole !== 'founder' && <Button className="min-h-11 rounded-xl text-destructive" variant="outline" onClick={handleLeave} data-testid="community-leave"><LogOut className="mr-2 h-4 w-4" />{t('community.leave')}</Button>}</div>
           <CommunityDocumentsRail communityId={community.id} />
           <CommunityActivityRail communityId={community.id} />
         </TabsContent>
@@ -707,55 +673,6 @@ export default function CommunityDashboardPage() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="merge">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Merge className="w-5 h-5" />
-                {t('community.merge_title')}
-              </CardTitle>
-              <CardDescription>{t('community.merge_description')}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {community.mergedInto ? (
-                <div className="p-4 bg-muted rounded-lg">
-                  <p className="text-sm">{t('community.already_merged')}</p>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  <div className="flex flex-col sm:flex-row gap-2">
-                    <select
-                      value={targetCommunityId || ''}
-                      onChange={(e) => setTargetCommunityId(parseInt(e.target.value))}
-                      className="border rounded px-3 py-2 text-sm flex-1 min-w-0"
-                      aria-label={t('community.select_target')}
-                    >
-                      <option value="">{t('community.choose_community')}</option>
-                      {allCommunities
-                        .filter(c => c.id !== community.id && !c.mergedInto)
-                        .map(c => (
-                          <option key={c.id} value={c.id}>{c.name}</option>
-                        ))}
-                    </select>
-                    <Button
-                      onClick={handleMerge}
-                      disabled={!targetCommunityId || merging}
-                      className="shrink-0"
-                    >
-                      {merging ? t('common.loading') : t('community.merge_button')}
-                    </Button>
-                  </div>
-                  {mergeError && (
-                    <p className="text-sm text-destructive">{mergeError}</p>
-                  )}
-                  {mergeSuccess && (
-                    <p className="text-sm text-green-600">{t('community.merge_success')}</p>
-                  )}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
       </Tabs>
     </AppShell>
   );

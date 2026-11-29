@@ -70,9 +70,8 @@ describe('proposal policy', () => {
     });
 
     it('admits the creator even when no founder row exists', () => {
-      // createCommunity in server/utils/community-manager.ts records the
-      // creator of a managed community with role 'admin' and writes no
-      // 'founder' row at all. Trusting the role alone would lock a founder
+      // The General community is created (scripts/create-general-community.ts)
+      // with its creator in the role 'admin' and no 'founder' row at all. Trusting the role alone would lock a founder
       // out of their own community under exactly the policy they chose.
       expect(canSubmitProposal({ policy: 'founder', role: 'admin', isCreator: true })).toBe(true);
       expect(canSubmitProposal({ policy: 'founder', role: undefined, isCreator: true })).toBe(true);

@@ -17,10 +17,10 @@ import 'dotenv/config';
 import { asc, eq, or, isNull } from 'drizzle-orm';
 import { db } from '../server/db';
 import { users } from '../shared/schema';
-import { addMember, createCommunity, getGeneralCommunity } from '../server/utils/community-manager';
+import { communityRepo } from '../server/storage';
 
 async function main() {
-  let general = await getGeneralCommunity();
+  let general = await communityRepo.getGeneralCommunity();
 
   if (!general) {
     const [admin] = await db.select().from(users)
@@ -31,15 +31,18 @@ async function main() {
       console.error('No users exist yet — nothing to do.');
       process.exit(1);
     }
-    general = await createCommunity(
-      'Γενική Κοινότητα',
-      'Η κοινότητα όλων. Κάθε μέλος της πλατφόρμας συμμετέχει αυτόματα — '
+    // A managed community: its founder is its first admin.
+    general = await communityRepo.createCommunityWithFounder({
+      name: 'Γενική Κοινότητα',
+      description: 'Η κοινότητα όλων. Κάθε μέλος της πλατφόρμας συμμετέχει αυτόματα — '
         + 'εδώ συζητάμε τη βελτίωση της ίδιας της πλατφόρμας, δοκιμάζουμε '
         + 'τις δημοσκοπήσεις και φιλοξενούμε ό,τι αφορά όλους.',
-      'managed',
-      founder.id,
-      { isGeneral: true },
-    );
+      type: 'managed',
+      governanceModel: 'admin_team',
+      creatorId: founder.id,
+      adminIds: [founder.id],
+      isGeneral: true,
+    } as any, 'admin');
     console.log(`Created General community #${general.id} (founder user #${founder.id})`);
   } else {
     console.log(`General community already exists: #${general.id} "${general.name}"`);
@@ -52,7 +55,7 @@ async function main() {
     .where(or(isNull(users.accountStatus), eq(users.accountStatus, 'active')))
     .orderBy(asc(users.id));
   for (const u of allUsers) {
-    await addMember(general.id, u.id); // idempotent: select-before-insert
+    await communityRepo.ensureMember(general.id, u.id); // idempotent: the unique index decides
   }
   console.log(`Membership ensured for ${allUsers.length} active users.`);
   process.exit(0);

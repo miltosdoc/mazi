@@ -21,9 +21,8 @@ import {
   hkdfSync,
   randomBytes,
 } from 'node:crypto';
-import { db } from '../db';
-import { blindSigKeys, type BlindSigKey } from '@shared/schema';
-import { eq } from 'drizzle-orm';
+import { keyRepo } from '../storage';
+import type { BlindSigKey } from '@shared/schema';
 import { generateKey, type PrivateKey, type PublicKey } from '@shared/blind-sig';
 
 function loadMasterKey(): Buffer {
@@ -105,35 +104,30 @@ export async function ensureKey(proposalId: number): Promise<PublicKey> {
   }
   const kp = await generateKey();
   const enc = encryptD(kp.d, proposalId);
-  await db.insert(blindSigKeys).values({
-    proposalId,
+  // If another request stored a key a moment ago, that one is returned and
+  // this pair is discarded: every voter must be handed the same public key.
+  const stored = await keyRepo.putProposalKeyIfAbsent(proposalId, {
     publicN: kp.n,
     publicE: kp.e,
     secretDCiphertext: enc.ciphertext,
     secretDIv: enc.iv,
     secretDTag: enc.tag,
-  }).onConflictDoNothing();
-  const reread = await loadRow(proposalId);
-  if (!reread) throw new Error('blind-sig vault: failed to persist key');
-  return { n: reread.publicN, e: reread.publicE };
+  });
+  return { n: stored.publicN, e: stored.publicE };
 }
 
 /** Regenerate a key for a proposal (replaces legacy format). */
 async function regenerateKey(proposalId: number): Promise<PublicKey> {
   const kp = await generateKey();
   const enc = encryptD(kp.d, proposalId);
-  await db.update(blindSigKeys)
-    .set({
-      publicN: kp.n,
-      publicE: kp.e,
-      secretDCiphertext: enc.ciphertext,
-      secretDIv: enc.iv,
-      secretDTag: enc.tag,
-    })
-    .where(eq(blindSigKeys.proposalId, proposalId));
-  const reread = await loadRow(proposalId);
-  if (!reread) throw new Error('blind-sig vault: failed to persist regenerated key');
-  return { n: reread.publicN, e: reread.publicE };
+  const stored = await keyRepo.replaceProposalKey(proposalId, {
+    publicN: kp.n,
+    publicE: kp.e,
+    secretDCiphertext: enc.ciphertext,
+    secretDIv: enc.iv,
+    secretDTag: enc.tag,
+  });
+  return { n: stored.publicN, e: stored.publicE };
 }
 
 /** Load the full private keypair for server-side signing. Server-only. */
@@ -152,10 +146,5 @@ export async function loadPrivateKey(proposalId: number): Promise<PrivateKey> {
 }
 
 async function loadRow(proposalId: number): Promise<BlindSigKey | undefined> {
-  const [row] = await db
-    .select()
-    .from(blindSigKeys)
-    .where(eq(blindSigKeys.proposalId, proposalId))
-    .limit(1);
-  return row;
+  return keyRepo.getProposalKey(proposalId);
 }

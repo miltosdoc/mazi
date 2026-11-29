@@ -6,7 +6,7 @@
 
 import { db } from '../db';
 import { sortitionNotifications, pushSubscriptions } from '../../shared/schema';
-import { eq, and, desc, sql } from 'drizzle-orm';
+import { eq, and, desc, sql, inArray } from 'drizzle-orm';
 
 export interface NotificationListOptions {
   limit: number;
@@ -116,5 +116,29 @@ export class NotificationRepository {
 
   async deletePushSubscription(userId: number, endpoint: string): Promise<void> {
     await db.delete(pushSubscriptions).where(and(eq(pushSubscriptions.endpoint, endpoint), eq(pushSubscriptions.userId, userId)));
+  }
+
+  /** The devices of these members. Only theirs are read, not every subscription on the platform. */
+  async pushSubscriptionsOf(userIds: number[]) {
+    if (userIds.length === 0) return [];
+    return db
+      .select({
+        id: pushSubscriptions.id,
+        endpoint: pushSubscriptions.endpoint,
+        p256dh: pushSubscriptions.p256dh,
+        auth: pushSubscriptions.auth,
+        userId: pushSubscriptions.userId,
+      })
+      .from(pushSubscriptions)
+      .where(inArray(pushSubscriptions.userId, userIds));
+  }
+
+  async markPushSubscriptionUsed(id: number): Promise<void> {
+    await db.update(pushSubscriptions).set({ lastUsedAt: new Date() }).where(eq(pushSubscriptions.id, id));
+  }
+
+  /** Forget a device the push service says is gone. */
+  async dropPushSubscription(id: number): Promise<void> {
+    await db.delete(pushSubscriptions).where(eq(pushSubscriptions.id, id));
   }
 }

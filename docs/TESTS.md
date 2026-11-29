@@ -13,7 +13,7 @@ npx playwright test                    # tests/e2e, against a running server
 SMOKE_BASE_URL=http://localhost:3000 npx tsx scripts/smoke-http.mts
 ```
 
-Acts as members over HTTP: signs up, is refused a handle or address that differs only in case, creates a community, creates and opens a decision, a co-drafted decision, a statute, an election and a poll, files an amendment, casts two anonymous ballots, tries to vote twice, posts in the forum, exports data, deletes an account and signs out. It writes real rows, so use a scratch database.
+Acts as members over HTTP: signs up, is refused a handle or address that differs only in case, creates a community, creates and opens a decision, a co-drafted decision, a statute, an election and a poll, files an amendment, casts two anonymous ballots, tries to vote twice, posts in the forum, removes a member (by an admin in a managed community, by a vote of the members in a self-governed one), exports data, deletes an account and signs out. It writes real rows, so use a scratch database.
 
 Add `SMOKE_PROMOTE_ADMIN=1` and `DATABASE_URL` to also run the polling flow an administrator starts: the question bank, a poll created from it, editing the draft, opening, closing, suppressed results below the anonymity floor, methodology and trends. The script then makes its own first account an administrator directly in the database, because no HTTP path does that.
 
@@ -21,7 +21,7 @@ Add `SMOKE_PROMOTE_ADMIN=1` and `DATABASE_URL` to also run the polling flow an a
 
 Most tests need no database: they exercise pure logic, or read the source to hold a contract in place (a route keeps its auth middleware, a migration creates a column the schema declares, every handler that answers 500 reports the error).
 
-Some need PostgreSQL and skip themselves when `DATABASE_URL` is not set (`tests/setup-env.ts` raises the flag, `tests/helpers/database.ts` reads it), so `npm test` is green on a machine with no database: 707 tests run and 20 are skipped. With a database all 722 run. To run them:
+Some need PostgreSQL and skip themselves when `DATABASE_URL` is not set (`tests/setup-env.ts` raises the flag, `tests/helpers/database.ts` reads it), so `npm test` is green on a machine with no database: most tests run and the ones that query are skipped. With a database all of them run. To run them:
 
 ```bash
 createdb mazi_test

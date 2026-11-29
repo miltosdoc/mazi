@@ -46,7 +46,8 @@ describe('push client', () => {
 
   it('purges 404/410 subscriptions automatically', () => {
     expect(client).toMatch(/status === 404 \|\| status === 410/);
-    expect(client).toMatch(/db\.delete\(pushSubscriptions\)/);
+    expect(client).toMatch(/notificationRepo\.dropPushSubscription\(sub\.id\)/);
+    expect(read('server/storage/notifications.ts')).toMatch(/db\.delete\(pushSubscriptions\)\.where\(eq\(pushSubscriptions\.id, id\)\)/);
   });
 
   it('exposes a pushToUsers fan-out that is non-throwing', () => {

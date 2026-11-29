@@ -21,6 +21,8 @@ export { DiscoveryRepository } from './storage/discovery';
 export { SurveyRepository } from './storage/surveys';
 export { AnalyticsRepository } from './storage/analytics';
 export { CredentialRepository } from './storage/credentials';
+export { MemberRemovalRepository } from './storage/member-removal';
+export { KeyRepository } from './storage/keys';
 
 // Pre-instantiated repository instances (for use in routers)
 import { UserRepository } from './storage/users';
@@ -38,6 +40,8 @@ import { DiscoveryRepository } from './storage/discovery';
 import { SurveyRepository } from './storage/surveys';
 import { AnalyticsRepository } from './storage/analytics';
 import { CredentialRepository } from './storage/credentials';
+import { MemberRemovalRepository } from './storage/member-removal';
+import { KeyRepository } from './storage/keys';
 
 export const userRepo = new UserRepository();
 export const communityRepo = new CommunityRepository();
@@ -54,3 +58,5 @@ export const discoveryRepo = new DiscoveryRepository();
 export const surveyRepo = new SurveyRepository();
 export const analyticsRepo = new AnalyticsRepository();
 export const credentialRepo = new CredentialRepository();
+export const memberRemovalRepo = new MemberRemovalRepository();
+export const keyRepo = new KeyRepository();

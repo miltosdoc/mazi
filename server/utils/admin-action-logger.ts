@@ -7,8 +7,7 @@
  * full context for accountability and transparency.
  */
 
-import { db } from '../db';
-import { adminActions } from '@shared/schema';
+import { platformRepo } from '../storage';
 import type { InsertAdminAction } from '@shared/schema';
 
 // ─── Action Type Enum ───────────────────────────────────────────────────────
@@ -47,12 +46,7 @@ export async function logAdminAction(
     details: details ?? null,
   };
 
-  const [record] = await db
-    .insert(adminActions)
-    .values(insertData)
-    .returning();
-
-  return record.id;
+  return platformRepo.recordAdminAction(insertData);
 }
 
 /**

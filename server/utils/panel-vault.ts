@@ -14,9 +14,8 @@ import {
   hkdfSync,
   randomBytes,
 } from 'node:crypto';
-import { eq } from 'drizzle-orm';
-import { db } from '../db';
-import { panelEnrollmentKeys, type PanelEnrollmentKey } from '@shared/schema';
+import { keyRepo } from '../storage';
+import type { PanelEnrollmentKey } from '@shared/schema';
 import { generateKey, type PrivateKey, type PublicKey } from '@shared/blind-sig';
 
 function loadMasterKey(): Buffer {
@@ -68,45 +67,32 @@ function decryptD(row: PanelEnrollmentKey): string {
 
 /** Public part of the active enrollment key, generating one on first use. */
 export async function ensureEnrollmentKey(): Promise<PublicKey> {
-  const [existing] = await db
-    .select()
-    .from(panelEnrollmentKeys)
-    .where(eq(panelEnrollmentKeys.active, true))
-    .limit(1);
+  const existing = await keyRepo.getActiveEnrollmentKey();
   if (existing) return { n: existing.publicN, e: existing.publicE };
 
+  // Generated before the store is asked, so the slow part does not hold a
+  // database connection. If another request created the key meanwhile, the
+  // store returns that one and this pair is discarded.
   const kp = await generateKey();
-  // Two-step insert: the HKDF info binds to the row id, which we only know
-  // after insert. Insert with placeholder ciphertext, then encrypt + update.
-  const [inserted] = await db.insert(panelEnrollmentKeys).values({
-    publicN: kp.n,
-    publicE: kp.e,
-    secretDCiphertext: 'pending',
-    secretDIv: 'pending',
-    secretDTag: 'pending',
-  }).returning({ id: panelEnrollmentKeys.id });
-  const enc = encryptD(kp.d, inserted.id);
-  await db.update(panelEnrollmentKeys)
-    .set({ secretDCiphertext: enc.ciphertext, secretDIv: enc.iv, secretDTag: enc.tag })
-    .where(eq(panelEnrollmentKeys.id, inserted.id));
-  return { n: kp.n, e: kp.e };
+  const row = await keyRepo.ensureEnrollmentKey(async (id) => {
+    // The private part is sealed to the row's own id.
+    const enc = encryptD(kp.d, id);
+    return { publicN: kp.n, publicE: kp.e, secretDCiphertext: enc.ciphertext, secretDIv: enc.iv, secretDTag: enc.tag };
+  });
+  return { n: row.publicN, e: row.publicE };
 }
 
 /** Full private keypair of the active key, for server-side blind signing. */
 export async function loadEnrollmentPrivateKey(): Promise<PrivateKey> {
   await ensureEnrollmentKey();
-  const [row] = await db
-    .select()
-    .from(panelEnrollmentKeys)
-    .where(eq(panelEnrollmentKeys.active, true))
-    .limit(1);
+  const row = await keyRepo.getActiveEnrollmentKey();
   if (!row) throw new Error('panel vault: no active enrollment key');
   return { n: row.publicN, e: row.publicE, d: decryptD(row) };
 }
 
 /** Every key (active first) — registration verifies against all of them. */
 export async function loadAllEnrollmentPublicKeys(): Promise<PublicKey[]> {
-  const rows = await db.select().from(panelEnrollmentKeys);
+  const rows = await keyRepo.listEnrollmentKeys();
   return rows
     .sort((a, b) => Number(b.active) - Number(a.active))
     .map((r) => ({ n: r.publicN, e: r.publicE }));

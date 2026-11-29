@@ -17,7 +17,6 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import type { User } from '@shared/schema';
 import { requireAuth } from '../auth';
 import { communityRepo, userRepo } from '../storage';
-import { addMember, getGeneralCommunity } from '../utils/community-manager';
 import { isContentPublic } from '../utils/community-visibility';
 import {
   DiscordError, connect, disconnect, getConnection, normalizeWebhookUrl, sendTestMessage, setAllowPrivate,
@@ -120,8 +119,8 @@ async function findOrCreateUser(profile: DiscordProfile): Promise<SignInResult> 
   } as any);
 
   try {
-    const general = await getGeneralCommunity();
-    if (general) await addMember(general.id, user.id);
+    const general = await communityRepo.getGeneralCommunity();
+    if (general) await communityRepo.ensureMember(general.id, user.id);
     else console.warn(`[enrol] no General community exists — user ${user.id} signed up with no community`);
   } catch (err: any) {
     console.error(`[enrol] General-community enrolment failed for Discord user ${user.id}: ${err?.message}`);

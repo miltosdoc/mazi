@@ -167,15 +167,14 @@ export function registerCommunitiesRoutes(app: Express): void {
   app.post("/api/communities", requireAuth, async (req: any, res) => {
     try {
       const communitySettings = sanitizeCommunityCreateInput(req.body);
-      const community = await communityRepo.createCommunity({
+      // The community and its founder's membership are written together.
+      const community = await communityRepo.createCommunityWithFounder({
         ...communitySettings,
         creatorId: req.user.id,
       });
-      // Auto-add creator as founder
-      await communityRepo.addCommunityMember(community.id, req.user.id, 'founder');
       res.status(201).json(community);
     } catch (error) {
-      console.error('[create-community]', error);
+      reportRouteError(req, error);
       res.status(500).json({ message: "Failed to create community" });
     }
   });
@@ -767,7 +766,7 @@ export function registerCommunitiesRoutes(app: Express): void {
   };
   const removalFailure = (res: Response, error: unknown, fallback: string) => {
     if (error instanceof RemovalError) return res.status(error.status).json({ message: error.message });
-    console.error(`[removal] ${fallback}:`, error);
+    reportRouteError(res.req, error);
     return res.status(500).json({ message: fallback });
   };
 
@@ -927,56 +926,6 @@ export function registerCommunitiesRoutes(app: Express): void {
   });
 
   // ─── Proposal Routes ────────────────────────────────────────────
-  app.post("/api/communities/:id/merge", requireAuth, async (req: any, res) => {
-    try {
-      const communityId = parseInt(req.params.id);
-      const userId = req.user.id;
-      // Check if user is admin or founder of the source community
-      const role = await communityRepo.getCommunityMemberRole(communityId, userId);
-      if (role !== 'admin' && role !== 'founder') {
-        return res.status(403).json({ message: "Only admin or founder can merge communities" });
-      }
-      const { targetCommunityId } = req.body;
-      if (!targetCommunityId || typeof targetCommunityId !== 'number') {
-        return res.status(400).json({ message: "targetCommunityId is required and must be a number" });
-      }
-      // Validate target community exists
-      const target = await communityRepo.getCommunity(targetCommunityId);
-      if (!target) {
-        return res.status(404).json({ message: "Target community not found" });
-      }
-      // Perform merge
-      const result = await communityRepo.mergeCommunities(communityId, targetCommunityId);
-      if (!result.success) {
-        return res.status(400).json({
-          message: "Merge failed",
-          errors: result.errors,
-        });
-      }
-      res.json({
-        message: "Communities merged successfully",
-        result: {
-          sourceId: result.sourceId,
-          targetId: result.targetId,
-          membersTransferred: result.membersTransferred,
-          proposalsTransferred: result.proposalsTransferred,
-        },
-      });
-    } catch (error) {
-      reportRouteError(req, error);
-      res.status(500).json({ message: "Failed to merge communities" });
-    }
-  });
-  app.get("/api/communities/:id/merged", async (req, res) => {
-    try {
-      const communityId = parseInt(req.params.id);
-      const merged = await communityRepo.getMergedCommunities(communityId);
-      res.json(merged);
-    } catch (error) {
-      reportRouteError(req, error);
-      res.status(500).json({ message: "Failed to fetch merged communities" });
-    }
-  });
   app.post("/api/communities/:id/sortition", requireAuth, async (req: any, res) => {
     try {
       const communityId = parseInt(req.params.id);

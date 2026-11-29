@@ -11,8 +11,7 @@
  * MUST NOT be reachable without the admin actually being authenticated
  * as an admin (the route layer is responsible for that gate).
  */
-import { db } from '../db';
-import { adminAuditLog } from '@shared/schema';
+import { platformRepo } from '../storage';
 
 export interface AdminAuditInput {
   adminId: number;
@@ -25,7 +24,7 @@ export interface AdminAuditInput {
 
 export async function logAdminAction(input: AdminAuditInput): Promise<void> {
   try {
-    await db.insert(adminAuditLog).values({
+    await platformRepo.recordAdminAudit({
       adminId: input.adminId,
       action: input.action,
       targetUserId: input.targetUserId ?? null,

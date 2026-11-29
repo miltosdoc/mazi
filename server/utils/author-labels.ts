@@ -12,9 +12,7 @@
  * callers render the numeric fallback for those.
  */
 
-import { db } from '../db';
-import { users } from '@shared/schema';
-import { inArray } from 'drizzle-orm';
+import { userRepo } from '../storage';
 
 export interface AuthorLabel {
   authorName: string | null;
@@ -25,10 +23,7 @@ export interface AuthorLabel {
 export async function authorLabelsFor(ids: number[]): Promise<Map<number, AuthorLabel>> {
   const unique = [...new Set(ids.filter((id) => typeof id === 'number' && Number.isFinite(id)))];
   if (unique.length === 0) return new Map();
-  const rows = await db
-    .select({ id: users.id, name: users.name, username: users.username })
-    .from(users)
-    .where(inArray(users.id, unique));
+  const rows = await userRepo.getPublicNames(unique);
   return new Map(rows.map((r) => [r.id, { authorName: r.name ?? null, authorUsername: r.username ?? null }]));
 }
 

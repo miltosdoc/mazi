@@ -12,7 +12,7 @@ const DOMAINS = {
   amendments: {
     router: "routers/amendments.ts",
     storage: "storage/amendments.ts",
-    utils: ["amendment-merger.ts", "amendment-similarity.ts"]
+    utils: [ "amendment-similarity.ts"]
   },
   sortition: {
     router: "routers/sortition.ts",
@@ -27,7 +27,7 @@ const DOMAINS = {
   communities: {
     router: "routers/communities.ts",
     storage: "storage/communities.ts",
-    utils: ["community-manager.ts"]
+    utils: []
   },
   users: {
     router: "routers/users.ts",
@@ -158,15 +158,13 @@ for (const dir of ["utils", "storage", "voting", "economy"]) {
 // server/utils is for domain logic that is not a query, yet these files still
 // import the database client. They are listed so the list can only shrink: a
 // new one fails the check, and so does a listed file that no longer does it.
-const UTILS_WITH_DIRECT_DB = [
-  "admin-action-logger.ts", "admin-audit.ts", "ai-merger.ts", "amendment-merger.ts",
-  "amendment-processor.ts", "author-labels.ts", "blind-sig-vault.ts", "chain-anchor.ts",
-  "community-manager.ts", "community-visibility.ts", "conference-notify.ts", "constitution-ai.ts",
-  "constitution.ts", "database-guard.ts", "debate.ts", "discord.ts", "email-service.ts",
-  "job-handlers.ts", "job-queue.ts", "media-scripts.ts", "member-removal.ts", "notifications.ts",
-  "option-collection.ts", "osm-seed.ts", "panel-vault.ts", "panel.ts", "proposal-state-machine.ts",
-  "push-client.ts", "sortition-timeout.ts", "sortition.ts", "survey-engine.ts", "survey-module.ts",
-  "survey-results.ts", "sweep-claim.ts", "vote-chain.ts",
+const UTILS_WITH_DIRECT_DB = [ "ai-merger.ts",
+  "amendment-processor.ts", "chain-anchor.ts",
+  "community-visibility.ts", "constitution-ai.ts",
+  "constitution.ts", "debate.ts", "discord.ts", "email-service.ts",
+  "job-handlers.ts", "job-queue.ts", "media-scripts.ts", "notifications.ts",
+  "option-collection.ts", "osm-seed.ts", "panel.ts", "proposal-state-machine.ts", "sortition.ts", "survey-engine.ts", "survey-module.ts",
+  "survey-results.ts", "vote-chain.ts",
 ];
 const utilsDir = path.join(__dirname, "..", "server", "utils");
 const utilFiles = fs.readdirSync(utilsDir).filter((f) => f.endsWith(".ts"));

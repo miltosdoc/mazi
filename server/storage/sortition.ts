@@ -6,7 +6,7 @@
 
 import { db } from '../db';
 import { sortitionBodies, sortitionMembers, sortitionAttendance, communityMembers, users, type SortitionBody, type InsertSortitionBody, type SortitionMember, type SortitionAttendance } from '../../shared/schema';
-import { eq, and, desc, inArray } from 'drizzle-orm';
+import { eq, and, desc, inArray, sql } from 'drizzle-orm';
 
 export class SortitionRepository {
 
@@ -286,5 +286,19 @@ private async bodyIdsForProposal(proposalId: number): Promise<number[]> {
       }
       return body;
     });
+  }
+
+  /** How many seats on this body have not answered yet. */
+  async countNonResponders(bodyId: number): Promise<number> {
+    const [row] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(sortitionMembers)
+      .where(and(eq(sortitionMembers.bodyId, bodyId), eq(sortitionMembers.responded, false)));
+    return row?.count ?? 0;
+  }
+
+  /** Move the moment the response clock started; the deadline is derived from it. */
+  async setSelectedAt(bodyId: number, selectedAt: Date): Promise<void> {
+    await db.update(sortitionBodies).set({ selectedAt }).where(eq(sortitionBodies.id, bodyId));
   }
 }
