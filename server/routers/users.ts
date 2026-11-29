@@ -192,7 +192,17 @@ export function registerUsersRoutes(app: Express): void {
     }
   });
   // Analytics Dashboard Endpoints (Public - Platform Statistics)
-  app.post("/api/user/verify-govgr", requireAuth, multer({ storage: multer.memoryStorage() }).single('file'), async (req: any, res) => {
+  // Gov.gr identity verification is inherited from AgoraX and is off in Mazi
+  // unless the operator switches it on: no screen offers it, and the consent
+  // text (shared/consent.ts) no longer asks members to agree to it. An
+  // operator who sets GOVGR_VERIFICATION=on must put it back into the consent
+  // text first. Removing an existing verification (DELETE below) always works.
+  const requireGovgrEnabled = (_req: any, res: any, next: any) => {
+    if (/^(on|1|true|yes)$/i.test(process.env.GOVGR_VERIFICATION?.trim() ?? '')) return next();
+    res.status(404).json({ message: "Identity verification through Gov.gr is not offered on this instance" });
+  };
+
+  app.post("/api/user/verify-govgr", requireAuth, requireGovgrEnabled, multer({ storage: multer.memoryStorage() }).single('file'), async (req: any, res) => {
     try {
       const file = req.file;
       if (!file) {
@@ -312,7 +322,7 @@ export function registerUsersRoutes(app: Express): void {
 
   // The per-account code the user must include in the declaration's free
   // text before uploading it. Stable per account, so retries are painless.
-  app.get("/api/user/verify-govgr/challenge", requireAuth, async (req: any, res) => {
+  app.get("/api/user/verify-govgr/challenge", requireAuth, requireGovgrEnabled, async (req: any, res) => {
     try {
       const { govgrChallengeCode } = await import('../utils/govgr-challenge');
       res.json({ code: govgrChallengeCode(req.user.id) });

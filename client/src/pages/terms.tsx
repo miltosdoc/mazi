@@ -61,10 +61,11 @@ function GreekTerms() {
       <section>
         <h2 className="text-xl font-semibold text-foreground mb-3">1. Περιγραφή υπηρεσίας</h2>
         <p>
-          Το Mazi είναι μια κλειστή πλατφόρμα διαβουλευτικής δημοκρατίας (Σουηδία). Επιτρέπει σε
-          επαληθευμένα μέλη να υποβάλλουν προτάσεις, να καταθέτουν
-          τροπολογίες, να συμμετέχουν σε διαβούλευση, σε κληρωτά σώματα κρίσης, και να ψηφίζουν
-          συμβουλευτικά για το τελικό κείμενο μιας πρότασης.
+          Το Mazi είναι μια πλατφόρμα (με έδρα τη Σουηδία) όπου ένας σύλλογος, μια γειτονιά ή μια
+          ομάδα συζητά, ψηφίζει και αποφασίζει. Τα μέλη μιας κοινότητας υποβάλλουν προτάσεις,
+          καταθέτουν τροπολογίες, συμμετέχουν σε διαβούλευση και σε κληρωτά σώματα κρίσης, και
+          ψηφίζουν για αποφάσεις, καταστατικά, εκλογές και δημοσκοπήσεις. Για τη νομική ισχύ των
+          αποτελεσμάτων, δείτε την παράγραφο 7.
         </p>
       </section>
 
@@ -75,9 +76,8 @@ function GreekTerms() {
         <ul className="list-disc pl-6 space-y-2">
           <li>Δικαίωμα υποβολής προτάσεων σε κοινότητες όπου είστε μέλος.</li>
           <li>Δικαίωμα κατάθεσης τροπολογιών (βελτίωση, προσθήκη, αφαίρεση, αντιπρόταση).</li>
-          <li>Δικαίωμα ψήφου σε συμβουλευτικές ψηφοφορίες της κοινότητάς σας.</li>
+          <li>Δικαίωμα ψήφου στις ψηφοφορίες της κοινότητάς σας.</li>
           <li>Δικαίωμα δήλωσης ενδιαφέροντος για κληρωτό σώμα.</li>
-          <li>Δικαίωμα προαιρετικής ταυτοποίησης μέσω Gov.gr.</li>
           <li>Υποχρέωση μη μεταβίβασης των στοιχείων σύνδεσής σας — ένα μέλος, ένας λογαριασμός.</li>
           <li>Υποχρέωση τήρησης κοσμιότητας στις διαβουλεύσεις.</li>
           <li>Υποχρέωση τήρησης της ισχύουσας νομοθεσίας και σεβασμού των δικαιωμάτων τρίτων στο περιεχόμενο που υποβάλλετε.</li>
@@ -97,7 +97,7 @@ function GreekTerms() {
           Κάθε πρόταση περνά από αυτόματο έλεγχο πριν δημοσιευθεί. Ο έλεγχος αυτός μπορεί να
           σταματήσει μια πρόταση <strong className="text-foreground">μόνο</strong> για παραβίαση της
           παραγράφου 6 παρακάτω. Δεν κρίνει αν μια πρόταση είναι ρεαλιστική, ολοκληρωμένη,
-          τεκμηριωμένη ή πολιτικά ορθή — αυτά τα κρίνει η κοινότητα στη διαβούλευση και στην κάλπη.
+          τεκμηριωμένη ή σωστή — αυτά τα κρίνει η κοινότητα στη διαβούλευση και στην κάλπη.
         </p>
         <p>
           Ο έλεγχος αποδίδει και μια συμβουλευτική βαθμολογία σαφήνειας, ορατή σε εσάς και στην
@@ -251,7 +251,7 @@ function GreekTerms() {
           <a href="/report-content" className="text-primary hover:underline">φόρμας αναφοράς περιεχομένου</a>,
           χωρίς λογαριασμό ή συμμετοχή στην κοινότητα. Αναφέρετε τον ακριβή σύνδεσμο ή τη θέση
           του περιεχομένου, εξηγήστε γιατί το θεωρείτε παράνομο και προσθέστε τυχόν στοιχεία που
-          βοηθούν την εξέταση. Η διαφωνία με μια πολιτική άποψη δεν αποτελεί από μόνη της λόγο
+          βοηθούν την εξέταση. Η διαφωνία με μια άποψη δεν αποτελεί από μόνη της λόγο
           αναφοράς ως παράνομης.
         </p>
         <p className="mb-3">
@@ -288,9 +288,11 @@ function EnglishTerms() {
       <section>
         <h2 className="text-xl font-semibold text-foreground mb-3">1. Service description</h2>
         <p>
-          Mazi is a closed deliberative-democracy platform (Sweden). It allows verified members to submit proposals, file amendments, participate in
-          deliberation, serve on sortition (randomly selected) review bodies, and vote consultatively on
-          a proposal's final text.
+          Mazi is a platform (based in Sweden) where an association, a neighbourhood or a group
+          discusses, votes and decides. The members of a community submit proposals, file amendments,
+          take part in deliberation and in sortition (randomly selected) review bodies, and vote on
+          decisions, statutes, elections and polls. For the legal status of results, see
+          section 7.
         </p>
       </section>
 
@@ -301,9 +303,8 @@ function EnglishTerms() {
         <ul className="list-disc pl-6 space-y-2">
           <li>Right to submit proposals in communities where you are a member.</li>
           <li>Right to file amendments (improvement, addition, removal, counter-proposal).</li>
-          <li>Right to vote in your community's consultative votes.</li>
+          <li>Right to vote in your community's votes.</li>
           <li>Right to volunteer for a sortition body.</li>
-          <li>Right to optional Gov.gr identity verification.</li>
           <li>Obligation not to share your credentials — one member, one account.</li>
           <li>Obligation to keep deliberation civil.</li>
           <li>Obligation to comply with applicable law and respect others' rights in the content you submit.</li>
@@ -322,7 +323,7 @@ function EnglishTerms() {
         <p className="mb-3">
           Every proposal passes an automated check before publication. That check may stop a proposal
           <strong className="text-foreground"> only</strong> for a breach of section 6 below. It does
-          not judge whether a proposal is realistic, complete, well-argued or politically sound —
+          not judge whether a proposal is realistic, complete, well-argued or right —
           the community judges those, in deliberation and at the ballot.
         </p>
         <p>
@@ -474,7 +475,7 @@ function EnglishTerms() {
           <a href="/report-content" className="text-primary hover:underline">content reporting form</a>,
           without an account or community membership. Identify the exact link or location of the
           content, explain why you believe it is illegal and include any evidence that helps its
-          review. Disagreement with a political opinion alone is not grounds for reporting it as
+          review. Disagreement with an opinion alone is not grounds for reporting it as
           illegal.
         </p>
         <p className="mb-3">

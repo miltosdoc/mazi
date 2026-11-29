@@ -1,5 +1,7 @@
 # Mazi — Compliance Documentation
 
+> **Read [MAZI_ANNEX.md](MAZI_ANNEX.md) first.** The documents below were written for AgoraX and renamed; they have not been re-assessed for Mazi. The annex lists what differs and what must be closed before launch.
+
 **Purpose:** GDPR compliance evidence for the closed direct-democracy instance (≤1000 verified members).
 
 **Controller:** Platform operator (Sweden)
